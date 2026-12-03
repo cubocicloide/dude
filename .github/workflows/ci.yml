@@ -99,12 +99,29 @@ jobs:
           pnpm --dir packages/dude pack --pack-destination "$RUNNER_TEMP/dude-packs"
           pnpm --dir stacks/react-native-firebase pack --pack-destination "$RUNNER_TEMP/dude-packs"
 
-      - name: Scaffold and install a generated project
+      - name: Scaffold a generated project
         run: |
           node packages/dude/bin/dude.mjs init --stack ./stacks/react-native-firebase --yes "$RUNNER_TEMP/react-native-firebase-smoke"
           node scripts/prepare-react-native-smoke.mjs "$RUNNER_TEMP/react-native-firebase-smoke" "$RUNNER_TEMP/dude-packs"
           pnpm exec prettier --check "$RUNNER_TEMP/react-native-firebase-smoke/pnpm-workspace.yaml"
-          pnpm --dir "$RUNNER_TEMP/react-native-firebase-smoke" install --no-frozen-lockfile
+
+      # Install from inside the project, as a user would. `pnpm --dir <project>`
+      # run from the repo root uses the repo's pinned pnpm (9.x via corepack),
+      # which ignores the `overrides` that prepare-react-native-smoke.mjs writes
+      # to pnpm-workspace.yaml — pnpm then fetched @cubocicloide/dude from the
+      # registry, which fails on a release PR whose CLI version is unpublished
+      # and silently tested the published CLI otherwise.
+      - name: Install the generated project
+        working-directory: ${{ runner.temp }}/react-native-firebase-smoke
+        run: |
+          pnpm --version
+          pnpm install --no-frozen-lockfile
+          # Fail if the CLI came from the registry instead of the local pack.
+          if ls node_modules/.pnpm | grep -qE '^@cubocicloide\+dude@[0-9]'; then
+            echo "::error::@cubocicloide/dude was resolved from the registry, not the local pack"
+            exit 1
+          fi
+          ls node_modules/.pnpm | grep -E '^@cubocicloide\+dude@file'
 
       - name: Validate the generated project
         working-directory: ${{ runner.temp }}/react-native-firebase-smoke

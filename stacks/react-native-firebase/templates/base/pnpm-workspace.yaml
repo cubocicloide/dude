@@ -5,4 +5,9 @@ allowBuilds:
   '@firebase/util': true
   esbuild: true
   protobufjs: true
+  # Optional native regex engine of superstatic (firebase-tools' Hosting
+  # emulator), which falls back to JS RegExp without it. This stack only runs
+  # the Auth and Firestore emulators, so skip the native build — pnpm 11+ in CI
+  # fails on build scripts nobody has approved or denied.
+  re2: false
   unrs-resolver: true
