@@ -36,11 +36,11 @@ nav:
   - Stacks:
       - Overview: stacks/index.md
       - airflow: stacks/airflow.md
-      - expo-firebase: stacks/expo-firebase.md
       - fastmcp: stacks/fastmcp.md
       - frappe: stacks/frappe.md
       - react-django: stacks/react-django.md
       - react-fastapi: stacks/react-fastapi.md
+      - react-native-firebase: stacks/react-native-firebase.md
       - tauri: stacks/tauri.md
   # <!-- composed:stacks:end -->
   - Command reference: commands.md

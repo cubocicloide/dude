@@ -1,9 +1,9 @@
 {
   "schema": "dude.stack/1",
-  "id": "expo-firebase",
-  "package": "@cubocicloide/stack-expo-firebase",
-  "description": "A universal Expo app with Firebase Authentication and Firestore.",
-  "tagline": "A universal Expo app for Android, iOS and web with Firebase Auth and Firestore.",
+  "id": "react-native-firebase",
+  "package": "@cubocicloide/stack-react-native-firebase",
+  "description": "A universal React Native app (Expo) with Firebase Authentication and Firestore via the Firebase JS SDK.",
+  "tagline": "A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.",
   "technologies": [
     "Expo SDK 57",
     "React Native 0.86",
@@ -19,7 +19,7 @@
   "iac": null,
   "iacTargets": [],
   "init": {
-    "command": "dude init my-app --stack expo-firebase",
+    "command": "dude init my-app --stack react-native-firebase",
     "variables": [
       {
         "name": "projectName",

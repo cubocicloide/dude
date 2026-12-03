@@ -3,11 +3,11 @@ import { Project } from '@cubocicloide/dude/testing'
 
 let project: Project
 
-describe('expo-firebase scaffold', () => {
+describe('react-native-firebase scaffold', () => {
   beforeAll(() => {
     project = Project.scaffold({
-      stack: './stacks/expo-firebase',
-      prefix: 'dude-expo-firebase-',
+      stack: './stacks/react-native-firebase',
+      prefix: 'dude-react-native-firebase-',
     })
   }, 60_000)
 

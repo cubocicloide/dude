@@ -177,12 +177,7 @@ export const doctorCommand: StackCommandDef = {
       ])
     }
     const eas = capture('eas', ['--version'])
-    rows.push([
-      'EAS CLI (optional)',
-      eas != null,
-      eas ?? 'not global; builds use pnpm dlx',
-      false,
-    ])
+    rows.push(['EAS CLI (optional)', eas != null, eas ?? 'not global; builds use pnpm dlx', false])
     const java = capture('java', ['-version'])
     const javaMajor = Number(java?.match(/version "(\d+)/)?.[1] ?? 0)
     rows.push(['Java >= 21', javaMajor >= 21, java ?? 'missing', true])

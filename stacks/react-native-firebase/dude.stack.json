@@ -1,5 +1,5 @@
 {
-  "name": "expo-firebase",
+  "name": "react-native-firebase",
   "version": "0.1.0",
   "minDudeVersion": "0.17.2",
   "entry": "dist/index.js",

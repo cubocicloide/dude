@@ -1,7 +1,7 @@
 {
-  "name": "@cubocicloide/stack-expo-firebase",
+  "name": "@cubocicloide/stack-react-native-firebase",
   "version": "0.1.0",
-  "description": "Expo + Firebase universal app stack plugin for the dude CLI.",
+  "description": "React Native (Expo) + Firebase universal app stack plugin for the dude CLI. Uses the Firebase JS SDK, not @react-native-firebase.",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -12,6 +12,11 @@
     "dude.stack.json",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cubocicloide/dude.git",
+    "directory": "stacks/react-native-firebase"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
     "access": "public"
@@ -30,10 +35,10 @@
     "pathe": "^1.1.2"
   },
   "devDependencies": {
-    "@types/node": "^26.2.0",
+    "@types/node": "^26.6.11",
     "tsup": "^8.3.0",
     "typescript": "^5.6.3",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=20.19"

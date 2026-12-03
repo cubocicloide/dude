@@ -33,7 +33,7 @@ body:
         - react-fastapi
         - react-django
         - fastmcp
-        - expo-firebase
+        - react-native-firebase
         - tauri
         - frappe
         - airflow

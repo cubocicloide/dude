@@ -8,8 +8,8 @@
       "package": "@cubocicloide/stack-fastmcp",
       "minimumSupported": "0.1.0"
     },
-    "expo-firebase": {
-      "package": "@cubocicloide/stack-expo-firebase",
+    "react-native-firebase": {
+      "package": "@cubocicloide/stack-react-native-firebase",
       "minimumSupported": "0.1.0"
     },
     "tauri": {

@@ -1,11 +1,11 @@
 <!-- GENERATED FILE — do not edit.
      Produced by scripts/compose-docs.mjs from each stack's `docs` manifest.
      Change the manifest in stacks/<id>/src/index.ts, then run `make docs-data`.
-     docs/docs/stacks/expo-firebase.md -->
+     docs/docs/stacks/react-native-firebase.md -->
 
-# `expo-firebase`
+# `react-native-firebase`
 
-A universal Expo app for Android, iOS and web with Firebase Auth and Firestore.
+A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.
 
 **Built with:** `Expo SDK 57` · `React Native 0.86` · `Expo Router` · `Firebase 12`
 
@@ -14,7 +14,7 @@ A universal Expo app for Android, iOS and web with Firebase Auth and Firestore.
 ## Scaffold it
 
 ```bash
-dude init my-app --stack expo-firebase
+dude init my-app --stack react-native-firebase
 ```
 
 The questions `dude init` asks for this stack — pass the matching flag to
@@ -63,7 +63,7 @@ Every scaffolded project gets its own documentation site, served with
 
 ## Versions
 
-- **Package:** [`@cubocicloide/stack-expo-firebase`](https://www.npmjs.com/package/@cubocicloide/stack-expo-firebase)
+- **Package:** [`@cubocicloide/stack-react-native-firebase`](https://www.npmjs.com/package/@cubocicloide/stack-react-native-firebase)
 - **Requires dude:** `>= 0.17.2`
 
 Both the CLI and the stack are pinned per project, so different projects can

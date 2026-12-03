@@ -21,10 +21,11 @@ import {
 import { lintCommand } from './commands/lint/index.js'
 
 export default defineStack({
-  name: 'expo-firebase',
+  name: 'react-native-firebase',
   version: '0.1.0',
   minDudeVersion: '0.17.2',
-  description: 'A universal Expo app with Firebase Authentication and Firestore.',
+  description:
+    'A universal React Native app (Expo) with Firebase Authentication and Firestore via the Firebase JS SDK.',
   variables: [
     {
       name: 'projectName',
@@ -35,7 +36,8 @@ export default defineStack({
     },
   ],
   docs: {
-    tagline: 'A universal Expo app for Android, iOS and web with Firebase Auth and Firestore.',
+    tagline:
+      'A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.',
     useCases: [
       'A universal Android, iOS and web product built from one React Native codebase',
       'An Expo Go-friendly app with Firebase email/password authentication and Firestore',
