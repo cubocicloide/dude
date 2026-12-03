@@ -485,7 +485,7 @@ workflow above).
 | `release.yml` | Changesets publish to the `next` dist-tag |
 | `docs.yml` | build `docs/` (`--strict`) + deploy to Pages (inert until Pages is enabled) |
 | `stale.yml` | age out inactive issues/PRs (60/14 days; exempt `pinned`/`security`/`roadmap`/milestone/assignee) |
-| `greetings.yml` | welcome first-time contributors |
+| `greetings.yml` | welcome first-time issue authors (issues only — `pull_request_target` is blocked by default on public repos) |
 | `dependabot.yml` | weekly grouped npm + github-actions updates |
 
 > **Promoting triage to CI.** If volume outgrows on-demand triage, the same

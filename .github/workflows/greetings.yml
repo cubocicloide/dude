@@ -1,17 +1,22 @@
 name: Greetings
 
-# Welcome first-time contributors and point them at the docs and conventions.
-# Only fires on a person's *first* issue or PR in this repo.
+# Welcome first-time issue authors and point them at the right channels.
+# Only fires on a person's *first* issue in this repo.
+#
+# Issues only, on purpose. Greeting pull requests needed `pull_request_target`
+# (a fork PR's `pull_request` token cannot comment), and GitHub blocks that
+# trigger by default on public repositories since 2026-12-02 — the whole
+# workflow then failed at startup, issues included. First-time PR authors are
+# welcomed by .github/pull_request_template.md instead, which points at
+# CONTRIBUTING.md and carries the changeset reminder. Do not re-add
+# `pull_request_target` here without an explicit Actions policy allowing it.
 
 on:
   issues:
     types: [opened]
-  pull_request_target:
-    types: [opened]
 
 permissions:
   issues: write
-  pull-requests: write
 
 jobs:
   greeting:
@@ -39,10 +44,3 @@ jobs:
             • Our [docs](https://github.com/cubocicloide/dude#documentation) cover
             most workflows. A maintainer will take a look soon — thanks for the
             report!
-          pr_message: >
-            🎉 Thanks for your first pull request to **dude**! Please make sure
-            you've skimmed
-            [CONTRIBUTING.md](https://github.com/cubocicloide/dude/blob/master/CONTRIBUTING.md)
-            and the PR checklist. If your change touches a published package,
-            don't forget a changeset (`make changeset`). A maintainer will review
-            shortly — welcome aboard!
