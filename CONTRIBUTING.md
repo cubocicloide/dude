@@ -216,8 +216,10 @@ Repo maintenance is split into two halves by design.
   `security`, or `roadmap` labels, a milestone, or an assignee.
 - **Dependabot** (`.github/dependabot.yml`) opens weekly, grouped dependency
   and GitHub-Actions update PRs.
-- **Greetings** (`.github/workflows/greetings.yml`) welcomes first-time
-  contributors.
+- **Greetings** (`.github/workflows/greetings.yml`) welcomes first-time issue
+  authors. First-time pull-request authors are greeted by the PR template
+  instead: GitHub blocks `pull_request_target`, the trigger a fork-PR comment
+  needs, by default on public repositories.
 
 **On-demand AI, run locally by maintainers (your own Claude session):**
 
