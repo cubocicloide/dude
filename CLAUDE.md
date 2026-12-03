@@ -422,6 +422,13 @@ make promote PKG=stack-react-fastapi          # promote what `next` points to
 make dist-tags                                # inspect all channels
 ```
 
+Publishing uses npm **trusted publishing** (OIDC) — there is no npm token in CI.
+Each package's Trusted Publisher on npmjs.com is bound to this repository and to
+`.github/workflows/release.yml`, and provenance requires `repository.url` in each
+`package.json` to match the repository. Renaming the workflow file, or adding a
+package without its own Trusted Publisher, breaks publishing. Promotion
+(`make promote`) still runs locally with your own npm auth.
+
 See `.claude/skills/release/` (publish) and `.claude/skills/promote-stable/`
 (promotion) for the step-by-step flows. Rollback = re-promote the previous
 version. A brand-new package has no `latest` tag until its first promotion —

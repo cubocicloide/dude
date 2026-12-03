@@ -131,8 +131,12 @@ make promote PKG=<name>          # e.g. PKG=stack-react-fastapi
 
 - Do **not** manually edit `package.json` version fields — changeset tooling
   manages these.
-- Do **not** run `pnpm publish` locally — the CI job handles npmjs auth via the
-  `NPM_TOKEN` secret.
+- Do **not** run `pnpm publish` locally — the CI job publishes through npm
+  **trusted publishing** (OIDC): no npm token exists in the repo or its secrets.
+  Each package has a Trusted Publisher on npmjs.com bound to
+  `cubocicloide/dude` + `release.yml`. A publish failing with `ENEEDAUTH`/`E404`
+  means that binding is missing or wrong for the package named in the error, or
+  its `repository.url` no longer matches the repository.
 - The `CHANGELOG.md` in each package is auto-generated from changeset summaries;
   the "Unreleased" section in `stacks/react-fastapi/CHANGELOG.md` is a
   hand-maintained supplement for in-progress notes.
