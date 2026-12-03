@@ -1,0 +1,9 @@
+node_modules
+.expo
+dist
+coverage
+docs/site
+pnpm-lock.yaml
+# Agent guidance shipped verbatim across dude stacks (rules, skills, agents) —
+# keep it byte-identical to its source instead of reformatting it per project.
+.claude

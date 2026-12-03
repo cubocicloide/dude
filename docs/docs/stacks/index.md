@@ -37,6 +37,10 @@ React (Vite) frontend with a Django REST Framework backend — optional S3 stora
 
 React (Vite) frontend with a FastAPI backend — Postgres, Celery, and Kubernetes IaC on AWS or Azure when you need them.
 
+### [`react-native-firebase`](react-native-firebase.md)
+
+A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.
+
 ### [`tauri`](tauri.md)
 
 A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/Android targets.
@@ -52,6 +56,7 @@ A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/An
 | [`frappe`](frappe.md) | `aws-ecs` | `APP`, `DT`, `PY` | 11 | `>= 0.1.0` |
 | [`react-django`](react-django.md) | `aws-ecs` | `BE`, `E2E`, `FE` | 33 | `>= 0.1.0` |
 | [`react-fastapi`](react-fastapi.md) | `aws-eks`<br>`azure-aks`<br>`azure-aca` | `BE`, `E2E`, `FE` | 30 | `>= 0.1.0` |
+| [`react-native-firebase`](react-native-firebase.md) | — | `FB`, `RN` | 10 | `>= 0.17.2` |
 | [`tauri`](tauri.md) | — | `BE`, `FE` | 23 | `>= 0.1.0` |
 
 ## Choosing a stack
@@ -74,6 +79,9 @@ A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/An
 | A Python + TypeScript team that wants Kubernetes-grade IaC (AWS EKS or Azure AKS) once it scales | [`react-fastapi`](react-fastapi.md) |
 | A project whose hosting cloud is the customer’s decision, not the code’s | [`react-fastapi`](react-fastapi.md) |
 | Background/async work (Celery + Celery Beat) without leaving the Python backend | [`react-fastapi`](react-fastapi.md) |
+| A universal Android, iOS and web product built from one React Native codebase | [`react-native-firebase`](react-native-firebase.md) |
+| An Expo Go-friendly app with Firebase email/password authentication and Firestore | [`react-native-firebase`](react-native-firebase.md) |
+| A mobile team that wants local Firebase emulators and EAS build profiles from day one | [`react-native-firebase`](react-native-firebase.md) |
 | A cross-platform desktop app (macOS/Windows/Linux) with a native feel and small binaries | [`tauri`](tauri.md) |
 | The same codebase extended to iOS and Android | [`tauri`](tauri.md) |
 | A React + Ant Design UI backed by a Rust core for performance-sensitive logic | [`tauri`](tauri.md) |

@@ -8,6 +8,10 @@
       "package": "@cubocicloide/stack-fastmcp",
       "minimumSupported": "0.1.0"
     },
+    "react-native-firebase": {
+      "package": "@cubocicloide/stack-react-native-firebase",
+      "minimumSupported": "0.1.0"
+    },
     "tauri": {
       "package": "@cubocicloide/stack-tauri",
       "minimumSupported": "0.1.0"

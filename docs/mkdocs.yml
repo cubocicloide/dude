@@ -40,6 +40,7 @@ nav:
       - frappe: stacks/frappe.md
       - react-django: stacks/react-django.md
       - react-fastapi: stacks/react-fastapi.md
+      - react-native-firebase: stacks/react-native-firebase.md
       - tauri: stacks/tauri.md
   # <!-- composed:stacks:end -->
   - Command reference: commands.md
