@@ -7,6 +7,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Required by npm trusted publishing: npm exchanges the workflow's OIDC token
+  # for a short-lived publish credential. There is no npm token in this repo.
   id-token: write
 
 jobs:
@@ -21,12 +23,21 @@ jobs:
       - name: Enable corepack
         run: corepack enable
 
+      # No `registry-url` here on purpose: it only writes an .npmrc that reads
+      # NODE_AUTH_TOKEN (and fills in a placeholder when that is unset). Publishing
+      # authenticates through OIDC instead; each package's publishConfig already
+      # points at registry.npmjs.org.
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
-          scope: '@cubocicloide'
+
+      # Trusted publishing needs npm >= 11.5.1; Node 22 bundles npm 10. pnpm 9's
+      # `pnpm publish` (which changesets calls) shells out to this npm.
+      - name: Upgrade npm for trusted publishing
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -38,6 +49,12 @@ jobs:
       # `latest` (stable) only moves via an explicit promotion:
       #   make promote PKG=<name> [VERSION=<v>]
       # See .claude/skills/promote-stable/ and README "Releasing".
+      #
+      # Auth: npm trusted publishing (OIDC). Every published package has a
+      # Trusted Publisher on npmjs.com bound to this repository and to this
+      # workflow file — renaming release.yml breaks publishing until each one is
+      # recreated. Provenance attestations are generated automatically; they
+      # require `repository.url` in each package.json to match this repository.
       - name: Create Release Pull Request or Publish
         uses: changesets/action@v2
         with:
@@ -45,6 +62,3 @@ jobs:
           version-script: pnpm version-packages
           commit-message: 'chore: release packages'
           pr-title: 'chore: release packages'
-        env:
-          # NPM_TOKEN: publish to npmjs.com (automation token, repo secret).
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

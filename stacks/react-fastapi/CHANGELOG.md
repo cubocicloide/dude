@@ -1,5 +1,32 @@
 # @cubocicloide/stack-react-fastapi
 
+## 13.5.3
+
+### Patch Changes
+
+- 5f68572: Make the IaC runner image build resilient to transient DNS/connection failures.
+  The runner Dockerfiles download terraform/kubectl/helm/k9s/aws with `curl --retry
+--retry-connrefused`, but those flags do not retry DNS-resolution failures (curl
+  exit 6) — so a transient Docker Desktop / host resolver hiccup on a CDN-fronted
+  host (e.g. `releases.hashicorp.com`, `get.helm.sh`) aborted `dude iac bootstrap`
+  on first use. Add `--retry-all-errors` so resolution and connection flakes are
+  retried like any other transient error.
+- 980985e: Default the aws-eks RDS instance to gp3 storage. The Terraform RDS module did
+  not set `storage_type`, so AWS fell back to gp2 and `dude iac apply` could fail
+  with `InsufficientDBInstanceCapacity: ... no Availability Zones with sufficient
+capacity ... storage type : gp2 for db.t4g.micro`. Add a `db_storage_type`
+  variable (default `gp3`), pass it to the module, and set it in the dev tfvars —
+  gp3 is the current-generation general-purpose SSD, cheaper than gp2 and with far
+  better small-instance capacity availability. This brings react-fastapi in line
+  with the react-django, frappe and airflow stacks, which already pin gp3.
+
+## 13.5.2
+
+### Patch Changes
+
+- Updated dependencies [f3cdc43]
+  - @cubocicloide/dude@0.18.1
+
 ## 13.5.1
 
 ### Patch Changes

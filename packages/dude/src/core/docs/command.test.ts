@@ -60,6 +60,9 @@ let stdout: string[] = []
 beforeEach(() => {
   stderr = []
   stdout = []
+  // Since Vitest 3, restoreAllMocks() only restores vi.spyOn spies: it no longer
+  // clears the call history of module-level vi.fn() mocks, so do it here.
+  vi.clearAllMocks()
   dockerInfo.mockReturnValue({ error: null, status: 0 })
   spawnMock.mockReturnValue({
     pid: 1234,
