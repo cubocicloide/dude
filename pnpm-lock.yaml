@@ -30,8 +30,8 @@ importers:
         specifier: ^0.7.0
         version: 0.7.0
       '@modelcontextprotocol/sdk':
-        specifier: ^1.32.0
-        version: 1.32.0(zod@4.5.1)
+        specifier: ^1.32.2
+        version: 1.32.2(zod@4.5.1)
       citty:
         specifier: ^0.2.2
         version: 0.2.2
@@ -641,8 +641,8 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
-  '@modelcontextprotocol/sdk@1.32.0':
-    resolution: {integrity: sha512-8BviX/hK4Gd2eL1KdTwm0gfl4d3wdoErW0Jd00h6nomUAtk6IJk5vwQJc6kfWtJTzN5OEV/lgIiJKI8fiDGAlA==}
+  '@modelcontextprotocol/sdk@1.32.2':
+    resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
     engines: {node: '>=18'}
     peerDependencies:
       '@cfworker/json-schema': ^4.1.1
@@ -2050,7 +2050,7 @@ snapshots:
       tinyglobby: 0.2.16
       yaml: 2.9.0
 
-  '@modelcontextprotocol/sdk@1.32.0(zod@4.5.1)':
+  '@modelcontextprotocol/sdk@1.32.2(zod@4.5.1)':
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.23)
       ajv: 8.20.0
