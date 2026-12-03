@@ -1,5 +1,12 @@
 # @cubocicloide/stack-frappe
 
+## 2.2.6
+
+### Patch Changes
+
+- Updated dependencies [11b2e1d]
+  - @cubocicloide/dude@0.18.2
+
 ## 2.2.5
 
 ### Patch Changes

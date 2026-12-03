@@ -1,5 +1,12 @@
 # @cubocicloide/stack-react-django
 
+## 3.4.7
+
+### Patch Changes
+
+- Updated dependencies [11b2e1d]
+  - @cubocicloide/dude@0.18.2
+
 ## 3.4.6
 
 ### Patch Changes
