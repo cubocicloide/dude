@@ -46,8 +46,9 @@ jobs:
         run: pnpm run build
 
       # Publishes every package under the `next` dist-tag (candidate channel).
-      # `latest` (stable) only moves via an explicit promotion:
-      #   make promote PKG=<name> [VERSION=<v>]
+      # `latest` (stable) only moves via an explicit promotion, run locally by
+      # a maintainer (npm requires 2FA):
+      #   make promote-all | make promote PKG=<name> [VERSION=<v>]
       # See .claude/skills/promote-stable/ and README "Releasing".
       #
       # Auth: npm trusted publishing (OIDC). Every published package has a

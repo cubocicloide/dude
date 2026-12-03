@@ -364,6 +364,7 @@ default)** — run any without `--env` to list the environments discovered under
 | `make dev-init`   | Scaffold `private/examples/test-local/` from local stack |
 | `make changeset`  | Record a changeset for the next release                  |
 | `make release`    | Publish to npmjs.com (lands on the `next` channel)       |
+| `make promote-all`| Promote every package whose `next` is newer than `latest` |
 | `make promote`    | Promote a published version to stable — `PKG=<name>`     |
 | `make dist-tags`  | Show release channels of every publishable package       |
 | `make clean`      | Remove `dist/` and `node_modules/`                       |
@@ -417,23 +418,29 @@ make changeset    # interactively bump versions (patch/minor/major)
 #    would shadow the published package inside the clone)
 cd "$(mktemp -d)" && dude init my-check --stack react-fastapi --next --yes
 
-# 3. Promote to stable once verified (needs npm publish auth on @cubocicloide —
-#    set NPM_TOKEN in a repo-root .env, gitignored, or run `npm login`)
-make promote PKG=stack-react-fastapi          # promote what `next` points to
-make dist-tags                                # inspect all channels
+# 3. Promote to stable once verified — the maintainer runs this in their own
+#    terminal: npm asks for 2FA on every dist-tag write (browser, or OTP=<code>)
+make promote-all                              # every package whose `next` is newer
+make promote PKG=stack-react-fastapi          # or one package
+make dist-tags                                # inspect all channels (no auth)
 ```
 
 Publishing uses npm **trusted publishing** (OIDC) — there is no npm token in CI.
 Each package's Trusted Publisher on npmjs.com is bound to this repository and to
 `.github/workflows/release.yml`, and provenance requires `repository.url` in each
 `package.json` to match the repository. Renaming the workflow file, or adding a
-package without its own Trusted Publisher, breaks publishing. Promotion
-(`make promote`) still runs locally with your own npm auth.
+package without its own Trusted Publisher, breaks publishing. Promotion still
+runs locally with the maintainer's own `npm login`. `NPM_TOKEN` in `.env` is an
+optional override, and an expired one is detected and ignored. Promotion needs
+2FA, which a coding agent cannot complete: hand the maintainer the command
+instead of running it.
 
 See `.claude/skills/release/` (publish) and `.claude/skills/promote-stable/`
 (promotion) for the step-by-step flows. Rollback = re-promote the previous
-version. A brand-new package has no `latest` tag until its first promotion —
-`dude init` refuses it with a hint to use `--next`.
+version. npm sets `latest` on a package's very first publish whatever `--tag`
+says, so a brand-new package's `latest` points at its name-reserving placeholder
+until its first real version is promoted. See "Adding a new stack" in
+`.claude/rules/001-monorepo-layout.md`.
 
 ---
 

@@ -138,6 +138,7 @@ section. The ones you'll reach for most:
 | `make test-stack` | Test the stack package only                                          |
 | `make check`      | `lint + typecheck + test` — the CI pre-flight                        |
 | `make changeset`  | Record a changeset for the next release                              |
+| `make promote-all`| Promote every package whose `next` is newer than `latest`            |
 | `make promote`    | Promote a published version to stable — `PKG=<name> [VERSION=<v>]`   |
 | `make dist-tags`  | Show the release channels of every publishable package               |
 | `make clean`      | Remove `dist/`, `node_modules/`, `.turbo/`                           |
@@ -192,14 +193,18 @@ dude init my-check --stack react-fastapi --next --yes
 cd my-check && pnpm install && dude lint
 ```
 
-**3. Promote to stable** — once the candidate has proven itself (needs npm
-publish auth on the `@cubocicloide` scope; `make promote`/`make dist-tags` use
-`NPM_TOKEN` from a repo-root `.env`, gitignored, falling back to your `npm login`):
+**3. Promote to stable** — once the candidate has proven itself. Promotion needs
+publish rights on the `@cubocicloide` scope, normally your `npm login`. An
+`NPM_TOKEN` in a repo-root `.env` (gitignored) overrides it, and is ignored with
+a warning if it has expired. npm asks for 2FA on every dist-tag write, so run
+this in your own terminal: npm opens the browser, or pass `OTP=<code>` from your
+authenticator app.
 
 ```bash
-make promote PKG=stack-react-fastapi          # promote what `next` points to
+make promote-all                              # every package whose `next` is newer
+make promote PKG=stack-react-fastapi          # or one package
 make promote PKG=dude VERSION=0.15.0          # or a specific version
-make dist-tags                                # inspect all channels
+make dist-tags                                # inspect all channels (no auth)
 ```
 
 Promotion only moves the `latest` dist-tag — nothing is republished. Rollback
