@@ -4,10 +4,11 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-# Optional local secrets (gitignored). NPM_TOKEN — an npmjs.com automation token
-# used by `make promote`/`make dist-tags`/`make release` so maintainers don't
-# need an interactive `npm login`. If unset, those targets fall back to whatever
-# npm auth is already configured (e.g. after `npm login`).
+# Optional local secrets (gitignored). NPM_TOKEN — an npmjs.com token with
+# publish rights on @cubocicloide, used by `make promote`/`make promote-all`
+# instead of your `npm login`. Optional: the default is your own `npm login`.
+# An invalid or expired NPM_TOKEN is detected and ignored (with a warning).
+# CI does not use it: publishing goes through npm trusted publishing (OIDC).
 -include .env
 export NPM_TOKEN
 
@@ -244,34 +245,48 @@ release: ## Build and publish updated packages to npmjs (emergency/manual only �
 # channel. `latest` (the stable channel — what `dude init` resolves by default)
 # only moves when a maintainer explicitly promotes a verified version:
 #
-#   make promote PKG=stack-react-fastapi              # promote current `next`
-#   make promote PKG=dude VERSION=0.15.0              # promote a specific version
+#   make promote-all                                  # every package whose `next` is newer
+#   make promote PKG=stack-react-fastapi              # one package, current `next`
+#   make promote PKG=dude VERSION=0.15.0              # a specific version (rollback)
 #
-# Promotion writes an npmjs dist-tag, so it needs npm publish auth on the
-# @cubocicloide scope: either `npm login`, or NPM_TOKEN in .env (an npmjs
-# automation token) which these targets pick up automatically.
+# Promotion writes an npmjs dist-tag, so it needs publish rights on the
+# @cubocicloide scope — normally your own `npm login`. npm asks for 2FA on every
+# dist-tag write: run these targets in YOUR terminal (npm opens the browser, or
+# prompts for a code), or pass OTP=<code> from your authenticator app. A coding
+# agent has no interactive terminal, so it fails with EOTP — hand it the command.
 
-# Shell prelude shared by promote/dist-tags: if NPM_TOKEN is set, point npm at a
-# throwaway userconfig carrying the auth line (never touches ~/.npmrc).
-NPM_AUTH_PRELUDE = if [ -n "$$NPM_TOKEN" ]; then \
-		tmpnpmrc=$$(mktemp); \
+# Shell prelude shared by the promote targets:
+# - OTP=<code> is forwarded to npm as npm_config_otp;
+# - NPM_TOKEN (from .env) is used through a throwaway userconfig (never touching
+#   ~/.npmrc) only if it actually authenticates — an expired token is ignored
+#   with a warning instead of shadowing a working `npm login`;
+# - fails early, with the fix, when no npm auth works at all.
+NPM_AUTH_PRELUDE = if [ -n "$(OTP)" ]; then export npm_config_otp="$(OTP)"; fi; \
+	if [ -n "$$NPM_TOKEN" ]; then \
+		tmpnpmrc=$$(mktemp); trap 'rm -f "$$tmpnpmrc"' EXIT; \
 		printf '//registry.npmjs.org/:_authToken=%s\n' "$$NPM_TOKEN" > "$$tmpnpmrc"; \
-		export npm_config_userconfig="$$tmpnpmrc"; \
-		trap 'rm -f "$$tmpnpmrc"' EXIT; \
+		if npm_config_userconfig="$$tmpnpmrc" npm whoami --registry=https://registry.npmjs.org >/dev/null 2>&1; then \
+			export npm_config_userconfig="$$tmpnpmrc"; \
+		else \
+			printf "  \033[33m!\033[0m  NPM_TOKEN in .env is invalid or expired — ignoring it and using your npm login.\n"; \
+		fi; \
+	fi; \
+	if ! npm whoami --registry=https://registry.npmjs.org >/dev/null 2>&1; then \
+		printf "  \033[31m✗\033[0m  Not authenticated to npmjs — run \`npm login\` (or put a valid NPM_TOKEN in .env).\n"; \
+		exit 1; \
 	fi
 
+# Printed when a dist-tag write fails: almost always 2FA in a non-interactive shell.
+NPM_PROMOTE_HINT = printf "     If npm asked for a one-time password (EOTP): run this in your own terminal\n     so npm can open the browser, or pass OTP=<code> from your authenticator app.\n     Re-running is safe: packages already promoted are skipped by promote-all.\n"
+
 .PHONY: promote
-promote: ## Promote a published version to stable — make promote PKG=<name> [VERSION=<x.y.z>]
+promote: ## Promote one published version to stable — make promote PKG=<name> [VERSION=<x.y.z>] [OTP=<code>]
 	@if [ -z "$(PKG)" ]; then \
-		printf "  \033[31m✗\033[0m  Usage: make promote PKG=<name> [VERSION=<x.y.z>]\n"; \
-		printf "     e.g. make promote PKG=stack-react-fastapi\n"; \
+		printf "  \033[31m✗\033[0m  Usage: make promote PKG=<name> [VERSION=<x.y.z>] [OTP=<code>]\n"; \
+		printf "     e.g. make promote PKG=stack-react-fastapi — or make promote-all\n"; \
 		exit 1; \
 	fi
 	@$(NPM_AUTH_PRELUDE); \
-	if ! npm whoami --registry=https://registry.npmjs.org >/dev/null 2>&1; then \
-		printf "  \033[31m✗\033[0m  Not authenticated to npmjs — run \`npm login\` or set NPM_TOKEN in .env.\n"; \
-		exit 1; \
-	fi; \
 	name="$(PKG)"; case "$$name" in @*) ;; *) name="@cubocicloide/$$name";; esac; \
 	version="$(VERSION)"; \
 	if [ -z "$$version" ]; then \
@@ -284,16 +299,39 @@ promote: ## Promote a published version to stable — make promote PKG=<name> [V
 	current=$$(npm view "$$name" dist-tags.latest 2>/dev/null); \
 	printf "  \033[33m→\033[0m  Promoting %s@%s to \`latest\` (currently: %s)\n" "$$name" "$$version" "$${current:-none}"; \
 	npm dist-tag add "$$name@$$version" latest || { \
-		printf "  \033[31m✗\033[0m  Promotion failed — is your npm auth valid (publish rights on the @cubocicloide scope)?\n"; \
+		printf "  \033[31m✗\033[0m  Promotion of %s failed.\n" "$$name"; \
+		$(NPM_PROMOTE_HINT); \
 		exit 1; \
 	}; \
 	printf "  \033[32m✓\033[0m  Channels now:\n"; \
 	npm dist-tag ls "$$name" | sed 's/^/     /'
 
+.PHONY: promote-all
+promote-all: ## Promote every package whose `next` is newer than `latest` — make promote-all [OTP=<code>]
+	@$(NPM_AUTH_PRELUDE); \
+	candidates=$$(node scripts/promotion-candidates.mjs) || exit 1; \
+	if [ -z "$$candidates" ]; then \
+		printf "  \033[32m✓\033[0m  Nothing to promote: every \`latest\` is already up to date.\n"; \
+		exit 0; \
+	fi; \
+	printf "\n  \033[1mTo promote:\033[0m\n"; \
+	printf '%s\n' "$$candidates" | while read -r name next latest; do \
+		printf "     %s  %s → %s\n" "$$name" "$$latest" "$$next"; \
+	done; \
+	printf "\n"; \
+	while read -r name next latest <&3; do \
+		printf "  \033[33m→\033[0m  %s@%s → latest\n" "$$name" "$$next"; \
+		npm dist-tag add "$$name@$$next" latest || { \
+			printf "  \033[31m✗\033[0m  Stopped at %s.\n" "$$name"; \
+			$(NPM_PROMOTE_HINT); \
+			exit 1; \
+		}; \
+	done 3<<< "$$candidates"; \
+	printf "\n  \033[32m✓\033[0m  Done. Check the channels with \`make dist-tags\`.\n"
+
 .PHONY: dist-tags
 dist-tags: ## Show release channels (dist-tags) of every publishable package
-	@$(NPM_AUTH_PRELUDE); \
-	for dir in packages/* stacks/*; do \
+	@for dir in packages/* stacks/*; do \
 		name=$$(node -p "require('./$$dir/package.json').name" 2>/dev/null); \
 		[ -n "$$name" ] || continue; \
 		printf "\n  \033[1m%s\033[0m\n" "$$name"; \

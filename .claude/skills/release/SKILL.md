@@ -112,8 +112,12 @@ Once the candidate has been verified in real use (maintainers run it via
 **`promote-stable`** skill or directly:
 
 ```bash
-make promote PKG=<name>          # e.g. PKG=stack-react-fastapi
+make promote-all                 # every package whose `next` is newer than `latest`
+make promote PKG=<name>          # or one, e.g. PKG=stack-react-fastapi
 ```
+
+Promotion needs 2FA on npm, so the maintainer runs it in their own terminal —
+see the `promote-stable` skill.
 
 ---
 
