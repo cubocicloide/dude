@@ -24,6 +24,14 @@ paths:
 3. Export the stack contract from `stacks/<stack-name>/src/index.ts`.
 4. The `stacks/*` glob in `pnpm-workspace.yaml` picks it up automatically.
 5. Add a build entry in `turbo.json` if non-standard.
+6. Give its `package.json` the same `repository` block as the other packages
+   (`url` = this repository, `directory` = the package path) — provenance fails
+   without it.
+7. Publishing is OIDC-only (npm trusted publishing): a package with no Trusted
+   Publisher on npmjs.com cannot be published by CI. The Trusted Publisher form
+   lives in the package's own settings, so a brand-new package has to exist on
+   npm first — coordinate the first publish with the maintainer, then add its
+   Trusted Publisher (`cubocicloide/dude`, `release.yml`, "Allow npm publish").
 
 ## Directory rules
 

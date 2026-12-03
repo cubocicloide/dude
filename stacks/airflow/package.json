@@ -12,6 +12,11 @@
     "dude.stack.json",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cubocicloide/dude.git",
+    "directory": "stacks/airflow"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
     "access": "public"

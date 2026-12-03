@@ -11,6 +11,11 @@
     "bin",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cubocicloide/dude.git",
+    "directory": "packages/dude-launcher"
+  },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
     "access": "public"
