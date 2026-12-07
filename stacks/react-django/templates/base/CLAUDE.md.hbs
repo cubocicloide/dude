@@ -180,6 +180,7 @@ served at http://localhost:8000/api/docs/ (Scalar).
 
 All scanners run inside Docker — no host-level tool installation required.
 New findings cause a non-zero exit; known/accepted findings (baseline) do not.
+A scanner that writes no report fails the scan with exit 2.
 
 | Command                                          | What it does                                                  |
 |--------------------------------------------------|---------------------------------------------------------------|
@@ -196,7 +197,7 @@ New findings cause a non-zero exit; known/accepted findings (baseline) do not.
 - `bandit` — Python AST (backend only)
 - `semgrep` — multi-language rules incl. `p/django` (backend + frontend)
 - `trivy-fs` — filesystem: vulns, IaC misconfigs, secrets
-- `trivy-image` — container image CVEs (requires built image)
+- `trivy-image` — container image CVEs of the `backend` image: run `dude up --build` first, or name another with `TRIVY_TARGET_IMAGE`
 
 **Baseline workflow**:
 1. `dude security scan` — review new findings

@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import {
+  BANDIT_EXCLUDE,
   banditAdapter,
+  composeImage,
   semgrepAdapter,
   trivyFsAdapter,
   trivyImageAdapter,
@@ -218,6 +220,19 @@ describe('buildCommand', () => {
     expect(cmd.join(' ')).toContain('/src/.dude/sec-run/bandit.json')
   })
 
+  it('bandit skips virtualenvs, node_modules and the tests packages', () => {
+    const script = banditAdapter.buildCommand(ROOT, RUN, OPTS).at(-1) ?? ''
+    expect(script).toContain(`--exclude '${BANDIT_EXCLUDE}'`)
+    expect(BANDIT_EXCLUDE.split(',')).toEqual(['*/.venv/*', '*/node_modules/*', '*/tests/*'])
+  })
+
+  it('trivy-image runs from the project root, so its ignore file is found', () => {
+    const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, OPTS)
+    const w = cmd.indexOf('-w')
+    expect(cmd[w + 1]).toBe('/src')
+    expect(w).toBeLessThan(cmd.indexOf('image'))
+  })
+
   it('trivy-fs skips noisy dirs and outputs JSON', () => {
     const cmd = trivyFsAdapter.buildCommand(ROOT, RUN, OPTS)
     expect(cmd).toContain('--skip-dirs')
@@ -244,10 +259,26 @@ describe('buildCommand', () => {
       expect(cmd).toContain('env-image:v1')
     })
 
-    it('defaults to <cachePrefix>-web:latest', () => {
+    it('defaults to the backend image docker compose builds', () => {
       delete process.env[ENV]
       const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, OPTS)
-      expect(cmd).toContain('myproj-web:latest')
+      expect(cmd.at(-1)).toBe('myproj-backend:latest')
+    })
+
+    it('names the image to build when it writes no report', () => {
+      delete process.env[ENV]
+      const hint = trivyImageAdapter.noReportHint?.(OPTS) ?? ''
+      expect(hint).toContain('myproj-backend:latest')
+      expect(hint).toContain('dude up --build')
+      expect(hint).toContain('TRIVY_TARGET_IMAGE')
+    })
+  })
+
+  describe('composeImage', () => {
+    it('names the image as compose does: lowercased, invalid characters dropped', () => {
+      expect(composeImage('myproj', 'backend')).toBe('myproj-backend:latest')
+      expect(composeImage('My.Project', 'backend')).toBe('myproject-backend:latest')
+      expect(composeImage('_my-proj', 'frontend')).toBe('my-proj-frontend:latest')
     })
   })
 })

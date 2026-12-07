@@ -7,7 +7,7 @@ import { type Finding, Severity, parseSeverity } from './models.js'
 export interface AdapterOpts {
   /** Used as a prefix for Docker named volumes (e.g. the project directory name). */
   cachePrefix: string
-  /** Override the Docker image tag for `trivy-image`. Defaults to `<cachePrefix>-web:latest`. */
+  /** Override the Docker image tag for `trivy-image`. Defaults to the `backend` image `dude up --build` builds. */
   targetImage?: string
 }
 
@@ -15,6 +15,8 @@ export interface Adapter {
   name: string
   buildCommand(projectRoot: string, runDir: string, opts: AdapterOpts): string[]
   parse(data: unknown): Finding[]
+  /** What to do when the scanner writes no report, when the usual cause is known. */
+  noReportHint?(opts: AdapterOpts): string
 }
 
 // ── Shared helpers ─────────────────────────────────────────────────────────────
@@ -36,6 +38,13 @@ function banditComponent(filePath: string): string {
   return filePath.startsWith('backend/') ? 'backend' : 'repo'
 }
 
+/**
+ * Paths bandit skips, as globs matched against the whole path (`*` crosses `/`).
+ * A virtualenv or node_modules inside the scanned tree is third-party code, and
+ * the tests live in a `tests/` package wherever the stack puts one.
+ */
+export const BANDIT_EXCLUDE = '*/.venv/*,*/node_modules/*,*/tests/*'
+
 export const banditAdapter: Adapter = {
   name: 'bandit',
   buildCommand(projectRoot, runDir, opts) {
@@ -43,7 +52,7 @@ export const banditAdapter: Adapter = {
     const banditCmd =
       'pip install --quiet --disable-pip-version-check bandit[toml]==1.7.9 && ' +
       `bandit -r backend -f json -o ${report} ` +
-      "--exclude 'backend/tests'"
+      `--exclude '${BANDIT_EXCLUDE}'`
     return [
       'docker',
       'run',
@@ -229,13 +238,17 @@ const TRIVY_SKIP_DIRS = 'node_modules,private,staticfiles,e2e/reports,.venv,.ter
 /** Trivy's ignore file, when the project ships one (see `security/.trivyignore.yaml`). */
 const TRIVY_IGNORE_FILE = 'security/.trivyignore.yaml'
 
+/** `--ignorefile` for trivy-fs and trivy-image, when the project ships the file. */
+function trivyIgnoreArgs(projectRoot: string): string[] {
+  return existsSync(path.join(projectRoot, TRIVY_IGNORE_FILE))
+    ? ['--ignorefile', TRIVY_IGNORE_FILE]
+    : []
+}
+
 export const trivyFsAdapter: Adapter = {
   name: 'trivy-fs',
   buildCommand(projectRoot, runDir, opts) {
     const report = reportInContainer(projectRoot, runDir, 'trivy-fs')
-    const ignoreFile = existsSync(path.join(projectRoot, TRIVY_IGNORE_FILE))
-      ? ['--ignorefile', TRIVY_IGNORE_FILE]
-      : []
     return [
       'docker',
       'run',
@@ -262,7 +275,7 @@ export const trivyFsAdapter: Adapter = {
       // flag the report is dominated by findings inside the upstream VPC/EKS
       // modules (AVD-AWS-0104, AVD-AWS-0130), which nobody here can act on.
       '--tf-exclude-downloaded-modules',
-      ...ignoreFile,
+      ...trivyIgnoreArgs(projectRoot),
       '.',
     ]
   },
@@ -346,12 +359,33 @@ export const trivyFsAdapter: Adapter = {
 
 // ── Trivy Image ───────────────────────────────────────────────────────────────
 
+/**
+ * The image docker compose builds for a service: `<project>-<service>`, the
+ * project being the directory name lowercased, without the characters compose
+ * does not allow in a project name.
+ */
+export function composeImage(projectDir: string, service: string): string {
+  const project = projectDir
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .replace(/^[^a-z0-9]+/, '')
+  return `${project}-${service}:latest`
+}
+
+/** The image trivy-image scans: the option, `TRIVY_TARGET_IMAGE`, else the `backend` image. */
+function trivyTargetImage(opts: AdapterOpts): string {
+  return (
+    opts.targetImage ??
+    process.env['TRIVY_TARGET_IMAGE'] ??
+    composeImage(opts.cachePrefix, 'backend')
+  )
+}
+
 export const trivyImageAdapter: Adapter = {
   name: 'trivy-image',
   buildCommand(projectRoot, runDir, opts) {
     const report = reportInContainer(projectRoot, runDir, 'trivy-image')
-    const targetImage =
-      opts.targetImage ?? process.env['TRIVY_TARGET_IMAGE'] ?? `${opts.cachePrefix}-web:latest`
+    const targetImage = trivyTargetImage(opts)
     return [
       'docker',
       'run',
@@ -362,6 +396,9 @@ export const trivyImageAdapter: Adapter = {
       `${projectRoot}:/src`,
       '-v',
       `${opts.cachePrefix}-trivy-cache:/root/.cache/`,
+      // The ignore file is a path relative to the project root.
+      '-w',
+      '/src',
       TRIVY_IMAGE,
       'image',
       '--format',
@@ -370,8 +407,16 @@ export const trivyImageAdapter: Adapter = {
       report,
       '--severity',
       'MEDIUM,HIGH,CRITICAL',
+      ...trivyIgnoreArgs(projectRoot),
       targetImage,
     ]
+  },
+  noReportHint(opts) {
+    return (
+      `trivy-image scans a built image, ${trivyTargetImage(opts)}: build it with ` +
+      '`dude up --build`, name another with TRIVY_TARGET_IMAGE, or leave trivy-image ' +
+      'out with --only bandit,semgrep,trivy-fs.'
+    )
   },
   parse(data) {
     if (typeof data !== 'object' || data === null) return []

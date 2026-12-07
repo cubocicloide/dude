@@ -35,7 +35,10 @@ interface Variant {
 const POSTGRES_FILES = ['.dude/commands/reset.ts']
 const S3_FILES = ['backend/apps/files/models.py', 'backend/apps/files/views.py']
 const CELERY_FILES = ['backend/config/celery.py', 'backend/apps/core/tasks.py']
-const CELERYBEAT_FILES = ['backend/apps/core/tasks_scheduled.py']
+const CELERYBEAT_FILES = [
+  'backend/apps/core/tasks_scheduled.py',
+  'backend/apps/core/tests/test_beat_schedule.py',
+]
 
 const VARIANTS: Variant[] = [
   {
