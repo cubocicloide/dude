@@ -2,15 +2,167 @@ openapi: 3.0.3
 info:
   title: {{projectName}} API
   version: 1.0.0
+  description: >-
+    The **{{projectName}}** HTTP API. It is consumed by the {{projectName}} web
+    frontend and by any
+
+    service you authorise. Every response is JSON; every path below is relative
+    to
+
+    `/api/`.
+
+
+    <!-- TODO: replace this paragraph with what the API actually is — the domain
+    in
+
+    plain words, who calls it, and what a caller can accomplish with it. If it
+    is
+
+    internal-only, say so here rather than making integrators discover it from a
+    401. -->
+
+
+    ## Authentication
+
+
+    The scaffold ships Django REST Framework's default authenticators —
+    **session
+
+    cookie** and **HTTP Basic**. Every endpoint requires an authenticated user
+    unless
+
+    its view opts out with an explicit `permission_classes` declaration.
+
+
+    Session (browser, same-origin — what the frontend uses):
+
+
+    ```
+
+    Cookie: sessionid=<session-id>
+
+    X-CSRFToken: <csrf-token>
+
+    ```
+
+
+    HTTP Basic (scripts and `curl`):
+
+
+    ```
+
+    Authorization: Basic <base64(username:password)>
+
+    ```
+
+
+    Create a user with `dude db superuser`, then log in at `/admin/` to get a
+    session.
+
+
+    <!-- TODO: swap in the real scheme before exposing this API. Add
+
+    `DEFAULT_AUTHENTICATION_CLASSES` to `REST_FRAMEWORK` in
+
+    `config/settings/base.py` (e.g. `djangorestframework-simplejwt`), then
+    document
+
+    the exact header verbatim here, plus token lifetimes and how a caller
+    obtains
+
+    credentials. Prefix mistakes are the most common integration failure — spell
+    the
+
+    header out, do not paraphrase it. -->
+
+
+    ## Base URLs
+
+
+    | Environment | Base URL |
+
+    | --- | --- |
+
+    | Local development | `http://localhost:8000` |
+
+
+    <!-- TODO: add the deployed environments and mirror them in `SERVERS`
+
+    (`SPECTACULAR_SETTINGS`, `config/settings/base.py`) so the **Test Request**
+
+    panel can target them. -->
+
+
+    ## Conventions
+
+
+    - **Trailing slashes are required.** DRF's routers register `/api/users/`,
+    not
+      `/api/users`. Without the slash Django replies `301` and most HTTP clients drop
+      the request body on the redirect.
+    - **Pagination** — list endpoints return an envelope, never a bare array:
+      `{"count": 123, "next": "…?page=3", "previous": "…?page=1", "results": [...]}`.
+      Page size is 50; select a page with `?page=<n>`. `next`/`previous` are `null` at
+      the ends.
+    - **Timestamps** — ISO-8601 with an offset, always UTC
+    (`2026-01-31T09:15:00Z`).
+
+    - **IDs** — sequential integers, not UUIDs. Do not assume they are
+    unguessable.
+
+    - **Errors** — two distinct body shapes:
+      - non-field failures (401, 403, 404, 405, throttled): `{"detail": "Not found."}`
+      - validation failures (400): a map of field name → list of messages,
+        `{"email": ["Enter a valid email address."]}`, with non-field problems under
+        the `non_field_errors` key.
+    - **Files** — uploads are `multipart/form-data` on the `file` field. The
+    response
+      never contains the binary: it returns metadata plus `url`, a **presigned link
+      that expires**. Fetch it fresh from the API rather than storing it.
+
+    ## Lifecycle
+
+
+    <!-- TODO: this section carries the most weight in the whole reference, and
+    the
+
+    scaffold cannot write it for you. Describe the state machine a caller must
+
+    respect: which state an object starts in, what each transition requires as a
+
+    precondition, what locks afterwards, and which status code a premature call
+
+    gets. Per-endpoint docs cannot express this; leaving it out is what makes
+
+    integrators guess. Delete this section only if the domain genuinely has no
+
+    stateful objects. -->
+
+
+    ## Status
+
+
+    - The API is **unversioned**. Breaking changes ship without a path bump —
+    pin
+      nothing, read the changelog.
+    - `GET /api/health/` is the only unauthenticated endpoint. It is a liveness
+    probe,
+      not a status page: it reports that the process is up, not that the database is.
+    - File storage runs against MinIO locally and S3 in deployed environments.
+    Presigned
+      URL lifetimes differ between the two.
+    - No webhooks, no rate limiting, and no API keys yet.
 paths:
   /api/health/:
     get:
       operationId: health_retrieve
-      description: Health-check endpoint.
+      description: 'Returns `{"status": "ok"}` while the process is accepting
+        requests. This is a liveness probe, not a status page — it does not test
+        the database, the cache or any downstream service. The only endpoint
+        that needs no credentials.'
+      summary: Check service health
       tags:
-        - health
-      security:
-        - {}
+        - Health
       responses:
         "200":
           content:
@@ -21,7 +173,11 @@ paths:
   /api/users/:
     get:
       operationId: users_list
-      description: List (paginated) and retrieve users.
+      description: Paginated and ordered by `id` ascending. Select a page with
+        `?page=<n>`; the page size is fixed at 50. Results always come back in
+        the envelope (`count`, `next`, `previous`, `results`), never as a bare
+        array.
+      summary: List users
       parameters:
         - name: page
           required: false
@@ -30,8 +186,10 @@ paths:
           schema:
             type: integer
       tags:
-        - users
+        - Users
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -43,17 +201,21 @@ paths:
   /api/users/{id}/:
     get:
       operationId: users_retrieve
-      description: List (paginated) and retrieve users.
+      description: 'An unknown id returns `404` with `{"detail": "No User matches the
+        given query."}`.'
+      summary: Retrieve a user
       parameters:
-        - name: id
-          in: path
-          required: true
-          description: A unique integer value identifying this user.
+        - in: path
+          name: id
           schema:
             type: integer
+          description: A unique integer value identifying this user.
+          required: true
       tags:
-        - users
+        - Users
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -65,7 +227,10 @@ paths:
   /api/files/:
     get:
       operationId: files_list
-      description: Upload (multipart), list and retrieve stored files.
+      description: Paginated, newest first. Each entry carries metadata plus a fresh
+        presigned `url` — the URLs expire, so read them from this endpoint
+        rather than caching them.
+      summary: List uploaded files
       parameters:
         - name: page
           required: false
@@ -74,8 +239,10 @@ paths:
           schema:
             type: integer
       tags:
-        - files
+        - Files
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -86,16 +253,22 @@ paths:
           description: ""
     post:
       operationId: files_create
-      description: Upload a file (multipart/form-data).
+      description: Send the binary as `multipart/form-data` on the `file` field.
+        `original_name`, `content_type` and `size` are derived server-side and
+        ignored if supplied. The response contains no binary — only metadata and
+        a presigned `url`.
+      summary: Upload a file
       tags:
-        - files
+        - Files
       requestBody:
         content:
           multipart/form-data:
             schema:
-              $ref: "#/components/schemas/FileUploadRequest"
+              $ref: "#/components/schemas/FileUpload"
         required: true
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "201":
@@ -107,17 +280,20 @@ paths:
   /api/files/{id}/:
     get:
       operationId: files_retrieve
-      description: Upload (multipart), list and retrieve stored files.
+      description: Returns the stored metadata and a newly signed download `url`.
+      summary: Retrieve file metadata
       parameters:
-        - name: id
-          in: path
-          required: true
-          description: A unique integer value identifying this file upload.
+        - in: path
+          name: id
           schema:
             type: integer
+          description: A unique integer value identifying this file upload.
+          required: true
       tags:
-        - files
+        - Files
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -128,6 +304,45 @@ paths:
           description: ""
 components:
   schemas:
+    FileUpload:
+      type: object
+      description: |-
+        Representation of a stored file.
+
+        ``file`` is write-only (the upload); clients read the presigned ``url``
+        instead. Fields are always listed explicitly (lint rule BE002).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        file:
+          type: string
+          format: uri
+          writeOnly: true
+        url:
+          type: string
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - content_type
+        - created_at
+        - file
+        - id
+        - original_name
+        - size
+        - url
     Health:
       type: object
       description: Response payload of the health-check endpoint.
@@ -136,63 +351,11 @@ components:
           type: string
       required:
         - status
-    PaginatedUserList:
+    PaginatedFileUploadList:
       type: object
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: "#/components/schemas/User"
       required:
         - count
         - results
-    User:
-      type: object
-      description: Public representation of a user.
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        username:
-          type: string
-          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
-            only.
-          pattern: ^[\w.@+-]+$
-          maxLength: 150
-        email:
-          type: string
-          format: email
-          title: Email address
-          maxLength: 254
-        first_name:
-          type: string
-          maxLength: 150
-        last_name:
-          type: string
-          maxLength: 150
-        date_joined:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-        - date_joined
-        - id
-        - username
-    PaginatedFileUploadList:
-      type: object
       properties:
         count:
           type: integer
@@ -211,43 +374,89 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/FileUpload"
+    PaginatedUserList:
+      type: object
       required:
         - count
         - results
-    FileUpload:
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+    User:
       type: object
-      description: Representation of a stored file.
+      description: >-
+        Public representation of a user.
+
+
+        Fields are always listed explicitly (never ``"__all__"``, lint rule
+        BE002)
+
+        so adding a sensitive column to the model can never leak it by accident.
       properties:
         id:
           type: integer
           readOnly: true
-        url:
+        username:
           type: string
-          readOnly: true
-          description: Presigned download URL generated by the storage backend.
-        original_name:
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          title: Email address
+          oneOf:
+            - type: string
+              format: email
+              maxLength: 254
+            - type: string
+              maxLength: 0
+        first_name:
           type: string
-          readOnly: true
-        content_type:
+          maxLength: 150
+        last_name:
           type: string
-          readOnly: true
-        size:
-          type: integer
-          readOnly: true
-        created_at:
+          maxLength: 150
+        date_joined:
           type: string
           format: date-time
           readOnly: true
       required:
-        - created_at
+        - date_joined
         - id
-        - url
-    FileUploadRequest:
-      type: object
-      description: Multipart upload payload.
-      properties:
-        file:
-          type: string
-          format: binary
-      required:
-        - file
+        - username
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+servers:
+  - url: http://localhost:8000
+    description: Local development
+tags:
+  - name: Health
+    description: Liveness probe. Unauthenticated, used by container health checks
+      and the frontend boot sequence.
+  - name: Users
+    description: The accounts that authenticate against this API. Read-only in the
+      scaffold — user creation lives in `apps.users.services`.
+  - name: Files
+    description: Binaries stored on the object-storage backend. Uploaded as
+      multipart, read back through short-lived presigned URLs.

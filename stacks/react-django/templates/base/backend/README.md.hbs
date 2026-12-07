@@ -75,9 +75,9 @@ themed layout:
 from django.contrib import admin
 from unfold.admin import ModelAdmin
 
+
 @admin.register(MyModel)
-class MyModelAdmin(ModelAdmin):
-    ...
+class MyModelAdmin(ModelAdmin): ...
 ```
 {{#if withCelery}}
 
