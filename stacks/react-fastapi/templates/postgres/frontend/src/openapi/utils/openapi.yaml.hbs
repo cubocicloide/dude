@@ -1,12 +1,149 @@
 openapi: 3.1.0
 info:
-  title: {{projectName}} backend
-  version: 0.1.0
+  title: {{projectName}} API
+  description: >-
+    The **{{projectName}}** HTTP API. It is consumed by the {{projectName}} web
+    frontend and by any
+
+    service you authorise. Every response is JSON; every path below is relative
+    to
+
+    `/api`.
+
+
+    <!-- TODO: replace this paragraph with what the API actually is — the domain
+    in
+
+    plain words, who calls it, and what a caller can accomplish with it. If it
+    is
+
+    internal-only, say so here rather than making integrators discover it from a
+    401. -->
+
+
+    ## Authentication
+
+
+    **The scaffold ships no authentication.** Every endpoint below is open to
+    anyone
+
+    who can reach the process. That is fine behind `docker compose` on your
+    laptop and
+
+    unacceptable anywhere else.
+
+
+    <!-- TODO: add a scheme before this API leaves your machine. Declare a
+    FastAPI
+
+    security dependency (e.g. `fastapi.security.HTTPBearer`), apply it to the
+    routers
+
+    in `app/main.py`, then document the exact header here, verbatim:
+
+
+    ```
+
+    Authorization: Bearer <access-token>
+
+    ```
+
+
+    Spell out how a caller obtains the credential, how long it lives, and how it
+    is
+
+    refreshed. Prefix mistakes are the most common integration failure — write
+    the
+
+    header out, do not paraphrase it. Then uncomment `preferredSecurityScheme`
+    in
+
+    `scalar_html` below and point it at the matching key from
+
+    `components.securitySchemes`. -->
+
+
+    ## Base URLs
+
+
+    | Environment | Base URL |
+
+    | --- | --- |
+
+    | Local development | `http://localhost:8000` |
+
+
+    <!-- TODO: add the deployed environments and mirror them in the `servers`
+    list in
+
+    `app/main.py` so the **Test Request** panel can target them. -->
+
+
+    ## Conventions
+
+
+    - **No trailing slashes.** Paths are registered as `/api/users`, not
+    `/api/users/`.
+      A trailing slash returns `307` and clients that drop the body on redirect fail
+      confusingly.
+    - **List endpoints return bare arrays**, not a pagination envelope, and they
+    are
+      unbounded — every row comes back in one response. Add pagination before any
+      collection can grow.
+    - **Timestamps** — ISO-8601 with an offset, always UTC
+    (`2026-01-31T09:15:00Z`).
+
+    - **IDs** — sequential integers, not UUIDs. Do not assume they are
+    unguessable.
+
+    - **Errors** — two distinct body shapes:
+      - raised failures (`HTTPException`, e.g. 404): `{"detail": "User not found"}`
+      - request validation failures (**422**, produced by FastAPI itself before your
+        code runs): `{"detail": [{"loc": ["path", "id"], "msg": "…", "type": "…"}]}`.
+        Note the status code — FastAPI answers malformed input with `422`, not `400`.
+
+    ## Lifecycle
+
+
+    <!-- TODO: this section carries the most weight in the whole reference, and
+    the
+
+    scaffold cannot write it for you. Describe the state machine a caller must
+
+    respect: which state an object starts in, what each transition requires as a
+
+    precondition, what locks afterwards, and which status code a premature call
+
+    gets. Per-endpoint docs cannot express this; leaving it out is what makes
+
+    integrators guess. Delete this section only if the domain genuinely has no
+
+    stateful objects. -->
+
+
+    ## Status
+
+
+    - The API is **unversioned**. Breaking changes ship without a path bump —
+    pin
+      nothing, read the changelog.
+    - `GET /api/health` is a liveness probe, not a status page: it reports that
+    the
+      process is up, not that the database is.
+    - No authentication, no pagination, no rate limiting, and no webhooks yet.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Local development
 paths:
   /api/health:
     get:
-      summary: Get Health
-      description: Health-check endpoint.
+      tags:
+        - Health
+      summary: Check service health
+      description: 'Returns `{"status": "ok"}` while the process is accepting
+        requests. This is a liveness probe, not a status page — it does not test
+        the database, the cache or any downstream service.'
       operationId: get_health_api_health_get
       responses:
         "200":
@@ -18,9 +155,11 @@ paths:
   /api/users:
     get:
       tags:
-        - users
-      summary: Get Users
-      description: Return all users.
+        - Users
+      summary: List users
+      description: Returns every user as a bare array — there is no pagination
+        envelope and no result cap. Add pagination before this collection can
+        grow.
       operationId: get_users_api_users_get
       responses:
         "200":
@@ -35,9 +174,11 @@ paths:
   /api/users/{id}:
     get:
       tags:
-        - users
-      summary: Get User By Id
-      description: Return a single user by ID.
+        - Users
+      summary: Retrieve a user
+      description: 'An unknown id returns `404` with `{"detail": "User not found"}`. A
+        non-integer id never reaches this handler — FastAPI rejects it with
+        `422`.'
       operationId: get_users__id_api_users__id__get
       parameters:
         - name: id
@@ -61,15 +202,6 @@ paths:
                 $ref: "#/components/schemas/HTTPValidationError"
 components:
   schemas:
-    HealthResponse:
-      properties:
-        status:
-          type: string
-          title: Status
-      type: object
-      required:
-        - status
-      title: HealthResponse
     HTTPValidationError:
       properties:
         detail:
@@ -79,6 +211,15 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    HealthResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+        - status
+      title: HealthResponse
     User:
       properties:
         id:
@@ -136,3 +277,10 @@ components:
         - msg
         - type
       title: ValidationError
+tags:
+  - name: Health
+    description: Liveness probe. Used by container health checks and the frontend
+      boot sequence.
+  - name: Users
+    description: The accounts this API knows about. Read-only in the scaffold —
+      writes belong in `app/queries/users.py`.
