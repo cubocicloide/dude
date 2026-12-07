@@ -36,6 +36,13 @@ function banditComponent(filePath: string): string {
   return filePath.startsWith('backend/') ? 'backend' : 'repo'
 }
 
+/**
+ * Paths bandit skips, as globs matched against the whole path (`*` crosses `/`).
+ * A virtualenv or node_modules inside the scanned tree is third-party code, and
+ * the tests live in a `tests/` package wherever the stack puts one.
+ */
+export const BANDIT_EXCLUDE = '*/.venv/*,*/node_modules/*,*/tests/*'
+
 export const banditAdapter: Adapter = {
   name: 'bandit',
   buildCommand(projectRoot, runDir, opts) {
@@ -43,7 +50,7 @@ export const banditAdapter: Adapter = {
     const banditCmd =
       'pip install --quiet --disable-pip-version-check bandit[toml]==1.7.9 && ' +
       `bandit -r backend -f json -o ${report} ` +
-      "--exclude 'backend/tests'"
+      `--exclude '${BANDIT_EXCLUDE}'`
     return [
       'docker',
       'run',
@@ -229,13 +236,17 @@ const TRIVY_SKIP_DIRS = 'node_modules,private,staticfiles,e2e/reports,.venv,.ter
 /** Trivy's ignore file, when the project ships one (see `security/.trivyignore.yaml`). */
 const TRIVY_IGNORE_FILE = 'security/.trivyignore.yaml'
 
+/** `--ignorefile` for trivy-fs and trivy-image, when the project ships the file. */
+function trivyIgnoreArgs(projectRoot: string): string[] {
+  return existsSync(path.join(projectRoot, TRIVY_IGNORE_FILE))
+    ? ['--ignorefile', TRIVY_IGNORE_FILE]
+    : []
+}
+
 export const trivyFsAdapter: Adapter = {
   name: 'trivy-fs',
   buildCommand(projectRoot, runDir, opts) {
     const report = reportInContainer(projectRoot, runDir, 'trivy-fs')
-    const ignoreFile = existsSync(path.join(projectRoot, TRIVY_IGNORE_FILE))
-      ? ['--ignorefile', TRIVY_IGNORE_FILE]
-      : []
     return [
       'docker',
       'run',
@@ -262,7 +273,7 @@ export const trivyFsAdapter: Adapter = {
       // flag the report is dominated by findings inside the upstream VPC/EKS
       // modules (AVD-AWS-0104, AVD-AWS-0130), which nobody here can act on.
       '--tf-exclude-downloaded-modules',
-      ...ignoreFile,
+      ...trivyIgnoreArgs(projectRoot),
       '.',
     ]
   },
@@ -362,6 +373,9 @@ export const trivyImageAdapter: Adapter = {
       `${projectRoot}:/src`,
       '-v',
       `${opts.cachePrefix}-trivy-cache:/root/.cache/`,
+      // The ignore file is a path relative to the project root.
+      '-w',
+      '/src',
       TRIVY_IMAGE,
       'image',
       '--format',
@@ -370,6 +384,7 @@ export const trivyImageAdapter: Adapter = {
       report,
       '--severity',
       'MEDIUM,HIGH,CRITICAL',
+      ...trivyIgnoreArgs(projectRoot),
       targetImage,
     ]
   },

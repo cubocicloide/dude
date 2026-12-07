@@ -180,6 +180,7 @@ served at http://localhost:8000/api/docs/ (Scalar).
 
 All scanners run inside Docker — no host-level tool installation required.
 New findings cause a non-zero exit; known/accepted findings (baseline) do not.
+A scanner that writes no report fails the scan with exit 2.
 
 | Command                                          | What it does                                                  |
 |--------------------------------------------------|---------------------------------------------------------------|

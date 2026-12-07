@@ -38,6 +38,13 @@ const BANDIT_SEV: Record<string, Severity> = {
   HIGH: Severity.HIGH,
 }
 
+/**
+ * Paths bandit skips, as globs matched against the whole path (`*` crosses `/`).
+ * A virtualenv or node_modules inside the scanned tree is third-party code, and
+ * the tests live in a `tests/` package wherever the stack puts one.
+ */
+export const BANDIT_EXCLUDE = '*/.venv/*,*/node_modules/*,*/tests/*'
+
 export const banditAdapter: Adapter = {
   name: 'bandit',
   buildCommand(projectRoot, runDir, opts) {
@@ -45,7 +52,7 @@ export const banditAdapter: Adapter = {
     const banditCmd =
       'pip install --quiet --disable-pip-version-check bandit[toml]==1.7.9 && ' +
       `bandit -r fastmcp/app -f json -o ${report} ` +
-      "--exclude 'fastmcp/app/tests'"
+      `--exclude '${BANDIT_EXCLUDE}'`
     return [
       'docker',
       'run',
@@ -318,6 +325,9 @@ export const trivyImageAdapter: Adapter = {
       `${projectRoot}:/src`,
       '-v',
       `${opts.cachePrefix}-trivy-cache:/root/.cache/`,
+      // From the project root, trivy reads the project's `.trivyignore`.
+      '-w',
+      '/src',
       TRIVY_IMAGE,
       'image',
       '--format',
