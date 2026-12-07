@@ -25,8 +25,8 @@ dude init [<dir>] --stack <id> [stack flags] [--yes] [--next]
 - `--yes` — accept all defaults; combined with stack-answer flags, fully
   non-interactive.
 - `--next` — resolve the stack from the candidate channel instead of stable.
-- Stack-answer flags (e.g. `--database postgres`, `--celery`, `--iac …`) vary by
-  stack and make init non-interactive for those questions.
+- Stack-answer flags (e.g. `--database postgres`, `--celery`, `--iac …`,
+  `--ci github`) vary by stack and make init non-interactive for those questions.
 
 ---
 

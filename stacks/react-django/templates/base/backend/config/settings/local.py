@@ -4,10 +4,10 @@ This is the only settings module allowed to carry an insecure SECRET_KEY
 fallback and DEBUG=True (lint rule BE007).
 """
 
-from .base import *  # noqa: F401,F403
+from .base import *  # noqa: F403
 from .base import env
 
-SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-insecure-key-change-me")  # noqa: S105
+SECRET_KEY = env("DJANGO_SECRET_KEY", default="dev-insecure-key-change-me")
 
 DEBUG = env.bool("DJANGO_DEBUG", default=True)
 

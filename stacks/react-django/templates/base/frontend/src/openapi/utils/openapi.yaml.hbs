@@ -2,16 +2,160 @@ openapi: 3.0.3
 info:
   title: {{projectName}} API
   version: 1.0.0
+  description: >-
+    The **{{projectName}}** HTTP API. It is consumed by the {{projectName}} web
+    frontend and by any
+
+    service you authorise. Every response is JSON; every path below is relative
+    to
+
+    `/api/`.
+
+
+    <!-- TODO: replace this paragraph with what the API actually is — the domain
+    in
+
+    plain words, who calls it, and what a caller can accomplish with it. If it
+    is
+
+    internal-only, say so here rather than making integrators discover it from a
+    401. -->
+
+
+    ## Authentication
+
+
+    The scaffold ships Django REST Framework's default authenticators —
+    **session
+
+    cookie** and **HTTP Basic**. Every endpoint requires an authenticated user
+    unless
+
+    its view opts out with an explicit `permission_classes` declaration.
+
+
+    Session (browser, same-origin — what the frontend uses):
+
+
+    ```
+
+    Cookie: sessionid=<session-id>
+
+    X-CSRFToken: <csrf-token>
+
+    ```
+
+
+    HTTP Basic (scripts and `curl`):
+
+
+    ```
+
+    Authorization: Basic <base64(username:password)>
+
+    ```
+
+
+    Create a user with `dude db superuser`, then log in at `/admin/` to get a
+    session.
+
+
+    <!-- TODO: swap in the real scheme before exposing this API. Add
+
+    `DEFAULT_AUTHENTICATION_CLASSES` to `REST_FRAMEWORK` in
+
+    `config/settings/base.py` (e.g. `djangorestframework-simplejwt`), then
+    document
+
+    the exact header verbatim here, plus token lifetimes and how a caller
+    obtains
+
+    credentials. Prefix mistakes are the most common integration failure — spell
+    the
+
+    header out, do not paraphrase it. -->
+
+
+    ## Base URLs
+
+
+    | Environment | Base URL |
+
+    | --- | --- |
+
+    | Local development | `http://localhost:8000` |
+
+
+    <!-- TODO: add the deployed environments and mirror them in `SERVERS`
+
+    (`SPECTACULAR_SETTINGS`, `config/settings/base.py`) so the **Test Request**
+
+    panel can target them. -->
+
+
+    ## Conventions
+
+
+    - **Trailing slashes are required.** DRF's routers register `/api/users/`,
+    not
+      `/api/users`. Without the slash Django replies `301` and most HTTP clients drop
+      the request body on the redirect.
+    - **Pagination** — list endpoints return an envelope, never a bare array:
+      `{"count": 123, "next": "…?page=3", "previous": "…?page=1", "results": [...]}`.
+      Page size is 50; select a page with `?page=<n>`. `next`/`previous` are `null` at
+      the ends.
+    - **Timestamps** — ISO-8601 with an offset, always UTC
+    (`2026-01-31T09:15:00Z`).
+
+    - **IDs** — sequential integers, not UUIDs. Do not assume they are
+    unguessable.
+
+    - **Errors** — two distinct body shapes:
+      - non-field failures (401, 403, 404, 405, throttled): `{"detail": "Not found."}`
+      - validation failures (400): a map of field name → list of messages,
+        `{"email": ["Enter a valid email address."]}`, with non-field problems under
+        the `non_field_errors` key.
+
+    ## Lifecycle
+
+
+    <!-- TODO: this section carries the most weight in the whole reference, and
+    the
+
+    scaffold cannot write it for you. Describe the state machine a caller must
+
+    respect: which state an object starts in, what each transition requires as a
+
+    precondition, what locks afterwards, and which status code a premature call
+
+    gets. Per-endpoint docs cannot express this; leaving it out is what makes
+
+    integrators guess. Delete this section only if the domain genuinely has no
+
+    stateful objects. -->
+
+
+    ## Status
+
+
+    - The API is **unversioned**. Breaking changes ship without a path bump —
+    pin
+      nothing, read the changelog.
+    - `GET /api/health/` is the only unauthenticated endpoint. It is a liveness
+    probe,
+      not a status page: it reports that the process is up, not that the database is.
+    - No webhooks, no rate limiting, and no API keys yet.
 paths:
   /api/health/:
     get:
       operationId: health_retrieve
+      description: 'Returns `{"status": "ok"}` while the process is accepting
+        requests. This is a liveness probe, not a status page — it does not test
+        the database, the cache or any downstream service. The only endpoint
+        that needs no credentials.'
       summary: Check service health
-      description: 'Returns `{"status": "ok"}` while the process is accepting requests.'
       tags:
         - Health
-      security:
-        - {}
       responses:
         "200":
           content:
@@ -22,8 +166,11 @@ paths:
   /api/users/:
     get:
       operationId: users_list
+      description: Paginated and ordered by `id` ascending. Select a page with
+        `?page=<n>`; the page size is fixed at 50. Results always come back in
+        the envelope (`count`, `next`, `previous`, `results`), never as a bare
+        array.
       summary: List users
-      description: Paginated and ordered by `id` ascending.
       parameters:
         - name: page
           required: false
@@ -34,6 +181,8 @@ paths:
       tags:
         - Users
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -45,18 +194,21 @@ paths:
   /api/users/{id}/:
     get:
       operationId: users_retrieve
+      description: 'An unknown id returns `404` with `{"detail": "No User matches the
+        given query."}`.'
       summary: Retrieve a user
-      description: An unknown id returns `404`.
       parameters:
-        - name: id
-          in: path
-          required: true
-          description: A unique integer value identifying this user.
+        - in: path
+          name: id
           schema:
             type: integer
+          description: A unique integer value identifying this user.
+          required: true
       tags:
         - Users
       security:
+        - cookieAuth: []
+        - basicAuth: []
         - {}
       responses:
         "200":
@@ -77,6 +229,9 @@ components:
         - status
     PaginatedUserList:
       type: object
+      required:
+        - count
+        - results
       properties:
         count:
           type: integer
@@ -95,12 +250,16 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/User"
-      required:
-        - count
-        - results
     User:
       type: object
-      description: Public representation of a user.
+      description: >-
+        Public representation of a user.
+
+
+        Fields are always listed explicitly (never ``"__all__"``, lint rule
+        BE002)
+
+        so adding a sensitive column to the model can never leak it by accident.
       properties:
         id:
           type: integer
@@ -112,10 +271,13 @@ components:
           pattern: ^[\w.@+-]+$
           maxLength: 150
         email:
-          type: string
-          format: email
           title: Email address
-          maxLength: 254
+          oneOf:
+            - type: string
+              format: email
+              maxLength: 254
+            - type: string
+              maxLength: 0
         first_name:
           type: string
           maxLength: 150
@@ -130,3 +292,21 @@ components:
         - date_joined
         - id
         - username
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+servers:
+  - url: http://localhost:8000
+    description: Local development
+tags:
+  - name: Health
+    description: Liveness probe. Unauthenticated, used by container health checks
+      and the frontend boot sequence.
+  - name: Users
+    description: The accounts that authenticate against this API. Read-only in the
+      scaffold — user creation lives in `apps.users.services`.

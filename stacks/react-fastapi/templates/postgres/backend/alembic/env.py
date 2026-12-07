@@ -4,9 +4,10 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from app.models import *  # noqa: F401, F403 — required so SQLModel registers all table metadata
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
+
+from app.models import *  # noqa: F403 — required so SQLModel registers all table metadata
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@postgres:5432/app")
 

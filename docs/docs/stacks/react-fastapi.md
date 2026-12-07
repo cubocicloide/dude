@@ -28,6 +28,7 @@ answer it non-interactively. Flag names ignore case and dashes, so
 | Add Celery worker? | `--celery` | `false` |
 | Add Celery Beat scheduler? (requires Celery — auto-enabled) | `--celery-beat` | `false` |
 | Infrastructure-as-Code (Terraform; Helm on the Kubernetes targets) | `--iac <none\|aws-eks\|azure-aks\|azure-aca>` | `none` |
+| CI/CD pull-request pipeline (lint, backend checks, tests) | `--ci <none\|github\|gitlab\|bitbucket>` | `none` |
 
 ## What it is for
 

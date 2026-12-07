@@ -30,6 +30,26 @@ import { shellCommand } from './commands/shell/index.js'
 import { testCommand } from './commands/test/index.js'
 import { upCommand } from './commands/up/index.js'
 
+// The pull-request pipeline `dude init --ci <provider>` scaffolds: the overlay
+// that renders it and the file it lands in. `none` scaffolds nothing.
+const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
+  none: null,
+  github: { overlay: 'ci-github', file: '.github/workflows/pull-request.yml' },
+  gitlab: { overlay: 'ci-gitlab', file: '.gitlab-ci.yml' },
+  bitbucket: { overlay: 'ci-bitbucket', file: 'bitbucket-pipelines.yml' },
+}
+
+function ciProvider(answer: unknown): { overlay: string; file: string } | null {
+  const name = String(answer ?? 'none')
+  // Own keys only: `in` would let `--ci toString` through.
+  if (!Object.hasOwn(CI_PROVIDERS, name)) {
+    throw new Error(
+      `Unknown CI provider "${name}": choose one of ${Object.keys(CI_PROVIDERS).join(', ')}.`,
+    )
+  }
+  return CI_PROVIDERS[name] ?? null
+}
+
 export default defineStack({
   name: 'react-fastapi',
   version: '0.1.0',
@@ -77,6 +97,13 @@ export default defineStack({
       type: 'select',
       prompt: 'Infrastructure-as-Code (Terraform; Helm on the Kubernetes targets)',
       choices: ['none', 'aws-eks', 'azure-aks', 'azure-aca'],
+      default: 'none',
+    },
+    {
+      name: 'ci',
+      type: 'select',
+      prompt: 'CI/CD pull-request pipeline (lint, backend checks, tests)',
+      choices: Object.keys(CI_PROVIDERS),
       default: 'none',
     },
   ],
@@ -134,12 +161,17 @@ export default defineStack({
           ? 'Azure Container Apps'
           : ''
 
+    const ci = ciProvider(answers.ci)
+
     const data: Record<string, unknown> = {
       ...answers,
       withPostgres,
       withCelery,
       withCeleryBeat,
       withRedis,
+      withServices: withPostgres || withRedis,
+      withCi: ci !== null,
+      ciFile: ci?.file ?? '',
       withIac,
       withAwsEks,
       withAzureAks,
@@ -186,6 +218,12 @@ export default defineStack({
     }
     if (withAzureAca) {
       await renderTemplateTree({ src: path.join(templates, 'azure-aca'), dest, data })
+    }
+
+    // CI overlay — a pull-request pipeline for the chosen host, running the
+    // local verify loop: dude review, the backend checks and the tests.
+    if (ci) {
+      await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
 
     // Generate the typed API client from the openapi.yaml that was just
@@ -266,6 +304,13 @@ export default defineStack({
         ctx.logger.info('       dude iac ship --env dev')
         ctx.logger.info('     The app is served over HTTPS on an Azure-managed hostname')
         ctx.logger.info('     (no domain or certificate needed) \u2014 dude iac output prints it.')
+      }
+      const ci = ciProvider(ctx.answers.ci)
+      if (ci) {
+        ctx.logger.info('')
+        ctx.logger.info(`  Pull-request checks: ${ci.file} runs dude review, the backend`)
+        ctx.logger.info('  checks and the tests. Commit the pnpm lockfiles, and pin the backend')
+        ctx.logger.info('  too (cd backend && uv lock), so CI installs what you tested.')
       }
     },
   },

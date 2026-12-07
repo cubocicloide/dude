@@ -1,6 +1,6 @@
 """Users list router."""
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session

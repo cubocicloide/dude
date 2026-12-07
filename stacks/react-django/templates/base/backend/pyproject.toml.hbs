@@ -41,6 +41,9 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "S", "RUF"]
+# Django declares behaviour with mutable class attributes (`permission_classes`,
+# `Meta.ordering`, a migration's `operations`): annotating each as ClassVar is noise.
+ignore = ["RUF012"]
 
 [tool.ruff.lint.per-file-ignores]
 # Markdown narrative + tag prose — line length is not a useful rule there.

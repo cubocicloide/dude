@@ -1,11 +1,9 @@
 """Tests for models/user.py."""
 
-import pytest
-
 from app.models.user import User
 
 
-def test_user_model_fields():
+def test_user_model_fields() -> None:
     user = User(id=1, full_name="Alice", email="alice@example.com")
     assert user.id == 1
     assert user.full_name == "Alice"

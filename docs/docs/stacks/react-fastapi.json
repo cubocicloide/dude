@@ -87,6 +87,19 @@
           "azure-aks",
           "azure-aca"
         ]
+      },
+      {
+        "name": "ci",
+        "flag": "--ci",
+        "type": "select",
+        "prompt": "CI/CD pull-request pipeline (lint, backend checks, tests)",
+        "default": "none",
+        "choices": [
+          "none",
+          "github",
+          "gitlab",
+          "bitbucket"
+        ]
       }
     ],
     "flagsAreCaseAndDashInsensitive": true

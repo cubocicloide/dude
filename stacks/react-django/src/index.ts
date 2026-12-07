@@ -35,6 +35,26 @@ import { shellCommand } from './commands/shell/index.js'
 import { testCommand } from './commands/test/index.js'
 import { upCommand } from './commands/up/index.js'
 
+// The pull-request pipeline `dude init --ci <provider>` scaffolds: the overlay
+// that renders it and the file it lands in. `none` scaffolds nothing.
+const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
+  none: null,
+  github: { overlay: 'ci-github', file: '.github/workflows/pull-request.yml' },
+  gitlab: { overlay: 'ci-gitlab', file: '.gitlab-ci.yml' },
+  bitbucket: { overlay: 'ci-bitbucket', file: 'bitbucket-pipelines.yml' },
+}
+
+function ciProvider(answer: unknown): { overlay: string; file: string } | null {
+  const name = String(answer ?? 'none')
+  // Own keys only: `in` would let `--ci toString` through.
+  if (!Object.hasOwn(CI_PROVIDERS, name)) {
+    throw new Error(
+      `Unknown CI provider "${name}": choose one of ${Object.keys(CI_PROVIDERS).join(', ')}.`,
+    )
+  }
+  return CI_PROVIDERS[name] ?? null
+}
+
 export default defineStack({
   name: 'react-django',
   version: '0.1.0',
@@ -82,6 +102,13 @@ export default defineStack({
       choices: ['none', 'aws-ecs'],
       default: 'none',
     },
+    {
+      name: 'ci',
+      type: 'select',
+      prompt: 'CI/CD pull-request pipeline (lint, backend checks, tests)',
+      choices: Object.keys(CI_PROVIDERS),
+      default: 'none',
+    },
   ],
 
   docs: {
@@ -114,6 +141,8 @@ export default defineStack({
     const withRedis = withCelery
     const withIac = answers.iac === 'aws-ecs'
 
+    const ci = ciProvider(answers.ci)
+
     const data: Record<string, unknown> = {
       ...answers,
       withPostgres,
@@ -121,6 +150,9 @@ export default defineStack({
       withCelery,
       withCeleryBeat,
       withRedis,
+      withServices: withPostgres || withRedis,
+      withCi: ci !== null,
+      ciFile: ci?.file ?? '',
       withIac,
       dudeVersion,
       stackVersion,
@@ -158,6 +190,12 @@ export default defineStack({
     // ElastiCache/S3), prod Dockerfiles, the IaC runner and the deploy docs.
     if (withIac) {
       await renderTemplateTree({ src: path.join(templates, 'aws-ecs'), dest, data })
+    }
+
+    // CI overlay — a pull-request pipeline for the chosen host, running the
+    // local verify loop: dude review, the backend checks and the tests.
+    if (ci) {
+      await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
 
     // Generate the typed API client from the openapi.yaml that was just
@@ -213,6 +251,13 @@ export default defineStack({
         ctx.logger.info('       dude iac bootstrap --state-bucket-prefix <your-org> --env dev --yes')
         ctx.logger.info('       dude iac init --env dev && dude iac apply --env dev')
         ctx.logger.info('       dude iac ship --env dev && dude iac migrate --env dev')
+      }
+      const ci = ciProvider(ctx.answers.ci)
+      if (ci) {
+        ctx.logger.info('')
+        ctx.logger.info(`  Pull-request checks: ${ci.file} runs dude review, the backend`)
+        ctx.logger.info('  checks and the tests. Commit the pnpm lockfiles, and pin the backend')
+        ctx.logger.info('  too (cd backend && uv lock), so CI installs what you tested.')
       }
     },
   },

@@ -15,18 +15,23 @@ Overlays live under `stacks/<stack>/templates/`:
 2. `templates/postgres/` — applied when `--database postgres`
 3. `templates/celery/` — applied when `--celery`
 4. `templates/celerybeat/` — applied when `--celerybeat` (implies `--celery`)
+5. `templates/ci-<provider>/` — react-fastapi and react-django only, applied
+   when `--ci github|gitlab|bitbucket`: the pull-request pipeline
 
 ## Handlebars context variables
 
 Every `.hbs` file has access to:
 
-| Variable         | Type    | Description                                 |
-| ---------------- | ------- | ------------------------------------------- |
-| `projectName`    | string  | The name passed to `dude init`              |
-| `withPostgres`   | boolean | `true` when `--database postgres`           |
-| `withCelery`     | boolean | `true` when `--celery` or `--celerybeat`    |
-| `withCeleryBeat` | boolean | `true` when `--celerybeat`                  |
-| `withRedis`      | boolean | `true` when Celery or CeleryBeat is enabled |
+| Variable         | Type    | Description                                                       |
+| ---------------- | ------- | ----------------------------------------------------------------- |
+| `projectName`    | string  | The name passed to `dude init`                                    |
+| `withPostgres`   | boolean | `true` when `--database postgres`                                 |
+| `withCelery`     | boolean | `true` when `--celery` or `--celerybeat`                          |
+| `withCeleryBeat` | boolean | `true` when `--celerybeat`                                        |
+| `withRedis`      | boolean | `true` when Celery or CeleryBeat is enabled                       |
+| `withServices`   | boolean | `true` when Postgres or Redis is (react-fastapi, react-django)    |
+| `withCi`         | boolean | `true` when `--ci` names a provider (react-fastapi, react-django) |
+| `ciFile`         | string  | The pipeline file `--ci` scaffolds, e.g. `.gitlab-ci.yml`         |
 
 Use `{{#if withPostgres}}…{{/if}}` to guard conditional blocks.
 

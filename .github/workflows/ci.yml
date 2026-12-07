@@ -49,6 +49,21 @@ jobs:
       - name: Check the agent surface
         run: make agent-surface-check
 
+      # The pull-request workflow `dude init --ci github` scaffolds must pass
+      # actionlint, with and without service containers. The GitLab and Bitbucket
+      # pipelines have no offline linter: ci.test.ts checks their shape.
+      - name: Lint the generated GitHub workflows
+        run: |
+          for stack in react-django react-fastapi; do
+            for opts in "" "--database postgres --celery"; do
+              dir="$RUNNER_TEMP/ci-$stack-$([ -n "$opts" ] && echo services || echo base)"
+              # shellcheck disable=SC2086 # $opts is a list of flags
+              node packages/dude/bin/dude.mjs init --stack "./stacks/$stack" --yes --ci github $opts "$dir" > /dev/null
+              echo "actionlint: $dir"
+              docker run --rm -v "$dir/.github/workflows:/w:ro" -w /w rhysd/actionlint:1.7.12 -color pull-request.yml
+            done
+          done
+
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
