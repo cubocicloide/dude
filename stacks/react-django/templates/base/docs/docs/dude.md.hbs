@@ -213,7 +213,7 @@ Results are written to `private/sast-reports/latest/`.
 
 | Command | Description |
 |---------|-------------|
-| `dude security scan` | Run all scanners; exit 1 if new findings ≥ HIGH |
+| `dude security scan` | Run all scanners; exit 1 if new findings ≥ HIGH, exit 2 if a scanner writes no report |
 | `dude security scan --only bandit,semgrep` | Run a subset of scanners |
 | `dude security scan --fail-on CRITICAL` | Raise the failure threshold |
 | `dude security accept` | Re-scan and absorb all findings into the baseline |
@@ -227,7 +227,7 @@ Results are written to `private/sast-reports/latest/`.
 | `bandit` | Python AST — common security anti-patterns |
 | `semgrep` | Multi-language rules (backend + frontend) |
 | `trivy-fs` | Filesystem: vulnerabilities, IaC misconfigs, secrets |
-| `trivy-image` | Container image CVEs (requires built image) |
+| `trivy-image` | Container image CVEs of the `backend` image: run `dude up --build` first, or name another with `TRIVY_TARGET_IMAGE` |
 
 **Baseline workflow**:
 

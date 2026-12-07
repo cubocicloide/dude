@@ -123,6 +123,32 @@ describe('security scan — a scanner without a report', () => {
     expect(io.stderr()).toContain('bandit wrote invalid JSON')
   })
 
+  it('tells how to get the image when trivy-image writes no report', async () => {
+    mockProcessExit()
+    const io = captureIO()
+    const root = project()
+    spawnSync.mockReturnValue({ status: 1 })
+    spawnSync.mockImplementationOnce(() => ({ status: 0 })) // docker info
+
+    await expect(securityScanCommand.run!(makeCtx(root, { only: 'trivy-image' }))).rejects.toThrow(
+      ProcessExitError,
+    )
+    expect(io.stderr()).toContain('hint: trivy-image scans a built image')
+    expect(io.stderr()).toContain('dude up --build')
+  })
+
+  it('fails with exit 2 on an unknown scanner name, rather than run none', async () => {
+    const exit = mockProcessExit()
+    const io = captureIO()
+    const root = project()
+
+    await expect(securityScanCommand.run!(makeCtx(root, { only: 'bandti' }))).rejects.toThrow(
+      ProcessExitError,
+    )
+    expect(exit).toHaveBeenCalledWith(2)
+    expect(io.stderr()).toContain('unknown adapter: bandti')
+  })
+
   it('leaves the baseline untouched on accept', async () => {
     const exit = mockProcessExit()
     captureIO()

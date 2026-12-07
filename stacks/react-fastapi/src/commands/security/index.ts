@@ -201,16 +201,18 @@ function runScan(config: RunConfig): RunResult {
   const cachePrefix = path.basename(config.projectRoot)
   const opts: AdapterOpts = { cachePrefix }
   const findings: Finding[] = []
-  // A scanner without a readable report has not scanned: its findings are not
-  // "none". The scan fails rather than pass, or rewrite the baseline, without it.
+  // A scanner that did not run, or left no readable report, has not scanned: its
+  // findings are not "none". The scan fails rather than pass, or rewrite the
+  // baseline, without it.
   const failed: string[] = []
 
   for (const name of config.adapterNames) {
     const adapter = ALL_ADAPTERS[name]
     if (!adapter) {
       process.stderr.write(
-        `[security] unknown adapter: ${name}. Available: ${Object.keys(ALL_ADAPTERS).join(', ')}\n`,
+        `[security] ERROR: unknown adapter: ${name}. Available: ${Object.keys(ALL_ADAPTERS).join(', ')}\n`,
       )
+      failed.push(name)
       continue
     }
 
@@ -232,6 +234,8 @@ function runScan(config: RunConfig): RunResult {
           `  stdout: ${stdout.slice(0, 400)}\n` +
           `  stderr: ${stderr.slice(0, 400)}\n`,
       )
+      const hint = adapter.noReportHint?.(opts)
+      if (hint) process.stderr.write(`  hint: ${hint}\n`)
       failed.push(name)
       continue
     }
@@ -248,7 +252,7 @@ function runScan(config: RunConfig): RunResult {
   if (failed.length > 0) {
     process.stderr.write(
       `[security] scan incomplete: no usable report from ${failed.join(', ')}. ` +
-        `Partial reports are in ${runDir}.\n`,
+        `The other scanners' reports are in ${runDir}.\n`,
     )
     process.exit(2)
   }

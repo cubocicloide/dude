@@ -7,7 +7,7 @@ import { type Finding, Severity, parseSeverity } from './models.js'
 export interface AdapterOpts {
   /** Used as a prefix for Docker named volumes (e.g. the project directory name). */
   cachePrefix: string
-  /** Override the Docker image tag for `trivy-image`. Defaults to `<cachePrefix>-web:latest`. */
+  /** Override the Docker image tag for `trivy-image`. Defaults to the `backend` image `dude up --build` builds. */
   targetImage?: string
 }
 
@@ -15,6 +15,8 @@ export interface Adapter {
   name: string
   buildCommand(projectRoot: string, runDir: string, opts: AdapterOpts): string[]
   parse(data: unknown): Finding[]
+  /** What to do when the scanner writes no report, when the usual cause is known. */
+  noReportHint?(opts: AdapterOpts): string
 }
 
 // ── Shared helpers ─────────────────────────────────────────────────────────────
@@ -357,12 +359,33 @@ export const trivyFsAdapter: Adapter = {
 
 // ── Trivy Image ───────────────────────────────────────────────────────────────
 
+/**
+ * The image docker compose builds for a service: `<project>-<service>`, the
+ * project being the directory name lowercased, without the characters compose
+ * does not allow in a project name.
+ */
+export function composeImage(projectDir: string, service: string): string {
+  const project = projectDir
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .replace(/^[^a-z0-9]+/, '')
+  return `${project}-${service}:latest`
+}
+
+/** The image trivy-image scans: the option, `TRIVY_TARGET_IMAGE`, else the `backend` image. */
+function trivyTargetImage(opts: AdapterOpts): string {
+  return (
+    opts.targetImage ??
+    process.env['TRIVY_TARGET_IMAGE'] ??
+    composeImage(opts.cachePrefix, 'backend')
+  )
+}
+
 export const trivyImageAdapter: Adapter = {
   name: 'trivy-image',
   buildCommand(projectRoot, runDir, opts) {
     const report = reportInContainer(projectRoot, runDir, 'trivy-image')
-    const targetImage =
-      opts.targetImage ?? process.env['TRIVY_TARGET_IMAGE'] ?? `${opts.cachePrefix}-web:latest`
+    const targetImage = trivyTargetImage(opts)
     return [
       'docker',
       'run',
@@ -387,6 +410,13 @@ export const trivyImageAdapter: Adapter = {
       ...trivyIgnoreArgs(projectRoot),
       targetImage,
     ]
+  },
+  noReportHint(opts) {
+    return (
+      `trivy-image scans a built image, ${trivyTargetImage(opts)}: build it with ` +
+      '`dude up --build`, name another with TRIVY_TARGET_IMAGE, or leave trivy-image ' +
+      'out with --only bandit,semgrep,trivy-fs.'
+    )
   },
   parse(data) {
     if (typeof data !== 'object' || data === null) return []
