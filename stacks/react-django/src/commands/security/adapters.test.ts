@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import {
+  BANDIT_EXCLUDE,
   banditAdapter,
   semgrepAdapter,
   trivyFsAdapter,
@@ -216,6 +217,19 @@ describe('buildCommand', () => {
     expect(cmd[0]).toBe('docker')
     expect(cmd).toContain(`${ROOT}:/src`)
     expect(cmd.join(' ')).toContain('/src/.dude/sec-run/bandit.json')
+  })
+
+  it('bandit skips virtualenvs, node_modules and the tests packages', () => {
+    const script = banditAdapter.buildCommand(ROOT, RUN, OPTS).at(-1) ?? ''
+    expect(script).toContain(`--exclude '${BANDIT_EXCLUDE}'`)
+    expect(BANDIT_EXCLUDE.split(',')).toEqual(['*/.venv/*', '*/node_modules/*', '*/tests/*'])
+  })
+
+  it('trivy-image runs from the project root, so its ignore file is found', () => {
+    const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, OPTS)
+    const w = cmd.indexOf('-w')
+    expect(cmd[w + 1]).toBe('/src')
+    expect(w).toBeLessThan(cmd.indexOf('image'))
   })
 
   it('trivy-fs skips noisy dirs and outputs JSON', () => {

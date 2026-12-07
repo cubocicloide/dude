@@ -201,6 +201,9 @@ function runScan(config: RunConfig): RunResult {
   const cachePrefix = path.basename(config.projectRoot)
   const opts: AdapterOpts = { cachePrefix }
   const findings: Finding[] = []
+  // A scanner without a readable report has not scanned: its findings are not
+  // "none". The scan fails rather than pass, or rewrite the baseline, without it.
+  const failed: string[] = []
 
   for (const name of config.adapterNames) {
     const adapter = ALL_ADAPTERS[name]
@@ -225,10 +228,11 @@ function runScan(config: RunConfig): RunResult {
       const stdout = (result.stdout as Buffer | null)?.toString() ?? ''
       const stderr = (result.stderr as Buffer | null)?.toString() ?? ''
       process.stderr.write(
-        `[security] WARNING: ${name} produced no report (exit=${result.status ?? 'null'}).\n` +
+        `[security] ERROR: ${name} produced no report (exit=${result.status ?? 'null'}).\n` +
           `  stdout: ${stdout.slice(0, 400)}\n` +
           `  stderr: ${stderr.slice(0, 400)}\n`,
       )
+      failed.push(name)
       continue
     }
 
@@ -236,8 +240,17 @@ function runScan(config: RunConfig): RunResult {
       const data = JSON.parse(readFileSync(reportPath, 'utf8') || '{}') as unknown
       findings.push(...adapter.parse(data))
     } catch (err) {
-      process.stderr.write(`[security] ${name}: invalid JSON (${String(err)})\n`)
+      process.stderr.write(`[security] ERROR: ${name} wrote invalid JSON (${String(err)})\n`)
+      failed.push(name)
     }
+  }
+
+  if (failed.length > 0) {
+    process.stderr.write(
+      `[security] scan incomplete: no usable report from ${failed.join(', ')}. ` +
+        `Partial reports are in ${runDir}.\n`,
+    )
+    process.exit(2)
   }
 
   // ── Classify against baseline ────────────────────────────────────────────────
