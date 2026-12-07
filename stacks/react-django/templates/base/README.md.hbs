@@ -114,6 +114,18 @@ page is auto-generated from your actual commands every time you run `dude docs`.
 Run `dude help` for the full, live catalog (it reflects this project's `dude
 init` choices), or see the **Working with dude** page in the docs site.
 
+{{#if withCi}}
+### Pull-request checks
+
+`{{ciFile}}` runs on every pull request what you run locally: `dude review`
+(lint rules, ESLint, API contract), then the backend checks: ruff, migrations in step with the models, the OpenAPI schema in step with
+`frontend/src/openapi`, and pytest.
+Its header says how to reproduce each failure locally.
+
+Commit the pnpm lockfiles, and pin the backend's dependencies too
+(`cd backend && uv lock`, then commit `uv.lock`), so CI installs what you tested.
+
+{{/if}}
 ### Upgrading pinned versions
 
 Use `dude upgrade` to update the versions pinned in `package.json` and
