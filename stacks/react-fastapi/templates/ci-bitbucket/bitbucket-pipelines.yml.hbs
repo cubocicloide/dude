@@ -92,6 +92,7 @@ definitions:
           - |
             for i in $(seq 1 30); do
               uv run python -c "import socket; socket.create_connection(('localhost', 5432), 1)" 2>/dev/null && break
+              [ "$i" = 30 ] && { echo "PostgreSQL did not accept connections within 30 seconds." >&2; exit 1; }
               sleep 1
             done
 {{/if}}
@@ -100,7 +101,7 @@ definitions:
           - uv run alembic check
 {{/if}}
           - |
-            uv run --with pyyaml python - <<'EOF'
+            uv run python - <<'EOF'
             import sys
 
             import yaml

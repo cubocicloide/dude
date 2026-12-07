@@ -25,6 +25,8 @@ dev-dependencies = [
     "httpx>=0.27.0",
     "ruff>=0.7.0",
     "mypy>=1.13.0",
+    # CI compares the app's OpenAPI schema with frontend/src/openapi/utils/openapi.yaml.
+    "pyyaml>=6.0",
 {{#if withCelery}}
     "celery-types>=0.22.0",
 {{/if}}

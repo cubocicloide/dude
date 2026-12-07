@@ -115,7 +115,7 @@ jobs:
 {{/if}}
       - name: OpenAPI schema in step with frontend/src/openapi
         run: |
-          uv run --with pyyaml python - <<'EOF'
+          uv run python - <<'EOF'
           import sys
 
           import yaml

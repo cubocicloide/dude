@@ -41,7 +41,8 @@ const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
 
 function ciProvider(answer: unknown): { overlay: string; file: string } | null {
   const name = String(answer ?? 'none')
-  if (!(name in CI_PROVIDERS)) {
+  // Own keys only: `in` would let `--ci toString` through.
+  if (!Object.hasOwn(CI_PROVIDERS, name)) {
     throw new Error(
       `Unknown CI provider "${name}": choose one of ${Object.keys(CI_PROVIDERS).join(', ')}.`,
     )

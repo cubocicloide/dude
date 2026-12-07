@@ -72,15 +72,22 @@ describe('ci: none (the default)', () => {
 })
 
 describe('ci: an unknown provider', () => {
-  it('fails `dude init` and names the choices', () => {
-    expect(() =>
-      Project.scaffold({
-        stack: STACK,
-        prefix: 'dude-ci-bad-',
-        flags: ['--yes', '--ci', 'circleci'],
-      }),
-    ).toThrow(/Unknown CI provider "circleci": choose one of none, github, gitlab, bitbucket/)
-  }, 60_000)
+  // `toString`: a key every object inherits, which must not pass for a provider.
+  it.each(['circleci', 'toString'])(
+    'fails `dude init` on "%s" and names the choices',
+    (name) => {
+      expect(() =>
+        Project.scaffold({
+          stack: STACK,
+          prefix: 'dude-ci-bad-',
+          flags: ['--yes', '--ci', name],
+        }),
+      ).toThrow(
+        new RegExp(`Unknown CI provider "${name}": choose one of none, github, gitlab, bitbucket`),
+      )
+    },
+    60_000,
+  )
 })
 
 describe.each(PROVIDERS)('ci: %s', (provider) => {

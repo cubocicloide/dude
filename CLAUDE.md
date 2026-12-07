@@ -122,7 +122,9 @@ conflict.
   is stripped from the output filename.
 - **Boolean context variables** available in every `.hbs` file:
   `withPostgres`, `withCelery`, `withCeleryBeat`, `withRedis`, `withIac`
-  (true when `--iac aws-eks`). `projectName` is also available.
+  (true when `--iac aws-eks`). `projectName` is also available. react-fastapi and
+  react-django add `withServices` (Postgres or Redis), `withCi` and `ciFile` (the
+  pipeline `--ci` scaffolds) for the CI overlays.
 
 Overlays live under `stacks/<stack>/templates/` (`base`, `postgres`, `celery`,
 `celerybeat`, `aws-eks`). The `aws-eks` overlay is applied when `--iac aws-eks`
@@ -131,6 +133,9 @@ To add a new file to the base scaffold, drop it in
 `stacks/react-fastapi/templates/base/`. To add a file that only appears when
 Celery is enabled, drop it in `templates/celery/`; for IaC-only files, use
 `templates/aws-eks/` (or guard a base `.hbs` file with `{{#if withIac}}`).
+On react-fastapi and react-django, `--ci github|gitlab|bitbucket` applies one
+`ci-<provider>` overlay last: the pull-request pipeline (`ci.test.ts` covers it,
+and `ci.yml` runs actionlint on the GitHub one).
 
 ---
 
