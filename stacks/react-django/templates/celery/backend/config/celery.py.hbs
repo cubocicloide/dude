@@ -1,8 +1,10 @@
 """Celery application for {{projectName}}.
 
 Configuration is read from Django settings under the ``CELERY_`` namespace
-(see ``config/settings/base.py``); tasks are auto-discovered from every
-installed app's ``tasks*.py`` modules.
+(see ``config/settings/base.py``). The worker registers the tasks of every
+installed app's ``tasks.py``{{#if withCeleryBeat}} and ``tasks_scheduled.py``{{/if}}.
+Celery's autodiscovery imports one module name per call: a task in any other
+module is unknown to the worker until that module is added here.
 """
 
 import os
@@ -15,6 +17,7 @@ app = Celery("config")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 {{#if withCeleryBeat}}
+app.autodiscover_tasks(related_name="tasks_scheduled")
 
 # Periodic tasks — executed by the `celery_beat` compose service.
 app.conf.beat_schedule = {
