@@ -4,7 +4,10 @@
 # Intended to run inside a plain node:20 Docker container with a fresh clone of
 # the repo at /dude (or the path given by $1).  The script:
 #   1. Activates the right pnpm version via corepack
-#   2. Installs workspace deps and builds all packages
+#   2. Installs workspace deps and builds all packages — or, with
+#      DUDE_PREBUILT=1, reuses the dist/ already in the copy. The dev toolchain
+#      (tsup, vitest) needs Node 22, so CI and `make test-install` build on the
+#      host and use this container only to prove the packages run on Node 20.
 #   3. Links the dude CLI globally with pnpm link --global
 #   4. Verifies the binary is discoverable on PATH
 #   5. Asserts the expected commands appear (and stack-only commands do not)
@@ -35,8 +38,15 @@ echo "pnpm $(pnpm --version)"
 header "Installing dependencies and building"
 cd "$REPO"
 pnpm install --frozen-lockfile
-pnpm run build
-ok "build complete"
+if [ "${DUDE_PREBUILT:-}" = "1" ]; then
+  for pkg in packages/dude packages/dude-launcher stacks/*; do
+    [ -d "$REPO/$pkg/dist" ] || fail "DUDE_PREBUILT=1 but $pkg/dist is missing: build on the host first"
+  done
+  ok "using prebuilt dist/ (built on the host)"
+else
+  pnpm run build
+  ok "build complete"
+fi
 
 # ── 3. Global link ──────────────────────────────────────────────────────────
 header "Linking dude globally"

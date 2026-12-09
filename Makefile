@@ -199,12 +199,13 @@ test-watch-stack: build ## Watch-test one stack package — make test-watch-stac
 	pnpm --filter @cubocicloide/stack-$(STACK) run test:watch
 
 .PHONY: test-install
-test-install: ## Smoke-test the globally-installed binary end-to-end in Docker (mirrors CI)
+test-install: build ## Smoke-test the globally-installed binary end-to-end in Docker on Node 20 (mirrors CI)
 	docker run --rm \
 		-v "$(CURDIR):/dude-src:ro" \
+		-e DUDE_PREBUILT=1 \
 		node:20 \
 		bash -c 'set -e; mkdir -p /dude; \
-			tar -C /dude-src --exclude=node_modules --exclude=dist --exclude=.git -cf - . | tar -C /dude -xf -; \
+			tar -C /dude-src --exclude=node_modules --exclude=.git -cf - . | tar -C /dude -xf -; \
 			bash /dude/scripts/test-global-install.sh /dude'
 
 .PHONY: lint
