@@ -18,9 +18,12 @@ jobs:
       - name: Enable corepack
         run: corepack enable
 
+      # The dev toolchain (tsup, vitest) needs Node 22. The published packages
+      # still declare `node >=20.19`: the Docker step below proves they install
+      # and run on Node 20.
       - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
@@ -71,13 +74,16 @@ jobs:
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/dude-src:ro" \
+            -e DUDE_PREBUILT=1 \
             node:20 \
             bash -c '
               set -e
               mkdir -p /dude
-              # Copy the checked-out repo into the container, excluding host-built
-              # node_modules/dist/.git so the container builds everything fresh.
-              tar -C /dude-src --exclude=node_modules --exclude=dist --exclude=.git -cf - . | tar -C /dude -xf -
+              # Copy the checked-out repo into the container with the dist/ the
+              # Build step produced on Node 22 (the toolchain does not support
+              # Node 20), leaving out host node_modules/.git: the container
+              # installs dependencies fresh and checks the packages run on Node 20.
+              tar -C /dude-src --exclude=node_modules --exclude=.git -cf - . | tar -C /dude -xf -
               bash /dude/scripts/test-global-install.sh /dude
             '
 

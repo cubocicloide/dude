@@ -17,8 +17,12 @@ command reference and repo invariants, see [CLAUDE.md](CLAUDE.md).
 
 The `react-native-firebase` stack generates a root-level Expo project rather than
 the multi-service layout used by the web/backend stacks. Its generated app requires
-Node 22.13+ and Java 21 for Firestore emulators, while the plugin still builds on
-the monorepo's Node 20.19 baseline.
+Node 22.13+ and Java 21 for Firestore emulators.
+
+Working on the monorepo needs **Node 22.18+** (`.nvmrc`): the dev toolchain
+(tsup, vitest) no longer supports Node 20. The published packages still declare
+`node >=20.19` and are built for `node20`; CI proves they install and run on
+Node 20 in a `node:20` container (`make test-install` locally).
 
 Everything is TypeScript + ESM. Toolchain: **pnpm workspaces**, **Turbo**, **tsup**.
 
