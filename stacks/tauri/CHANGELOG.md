@@ -1,5 +1,12 @@
 # @cubocicloide/stack-tauri
 
+## 2.2.6
+
+### Patch Changes
+
+- Updated dependencies [07b13c2]
+  - @cubocicloide/dude@0.18.3
+
 ## 2.2.5
 
 ### Patch Changes
