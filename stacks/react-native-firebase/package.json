@@ -1,6 +1,6 @@
 {
   "name": "@cubocicloide/stack-react-native-firebase",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "React Native (Expo) + Firebase universal app stack plugin for the dude CLI. Uses the Firebase JS SDK, not @react-native-firebase.",
   "type": "module",
   "main": "./dist/index.js",
