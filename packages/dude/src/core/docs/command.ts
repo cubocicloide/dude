@@ -22,6 +22,7 @@ import path from 'pathe'
 import type { StackCommandDef } from '../stack-contract.js'
 import { buildCatalog, catalogToMarkdown } from '../../commands/help/index.js'
 import { generateCheatsheet } from '../cheatsheet/index.js'
+import { writeTutorialsPage } from '../tutorials/media.js'
 import { openBrowser } from '../../utils/open-browser.js'
 
 export interface DocsCommandOptions {
@@ -81,6 +82,16 @@ async function refreshGeneratedPages(projectRoot: string, docsDir: string): Prom
         `[docs] Could not regenerate ${page.file} (${(e as Error).message}); using the existing file.\n`,
       )
     }
+  }
+  // The Tutorials page lists the videos built on this machine. It is generated
+  // and gitignored with them, so a fresh clone gets the "how to build them" page
+  // instead of players pointing at videos it does not have.
+  try {
+    if (writeTutorialsPage(projectRoot)) {
+      process.stdout.write('[docs] Regenerated docs/tutorials/index.md from the videos on disk.\n')
+    }
+  } catch (e) {
+    process.stderr.write(`[docs] Could not regenerate tutorials/index.md (${(e as Error).message}).\n`)
   }
 }
 

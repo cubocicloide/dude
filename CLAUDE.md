@@ -312,8 +312,15 @@ set (core + active stack + project-custom). Keep this table and the end-user doc
 | `dude docs`       | `--port <n>`                     | Serve `docs/` (MkDocs Material) at http://localhost:8001. Regenerates `api.md` and `cheatsheet.md` first, so the site always matches the real project.                                                    |
 | `dude cheatsheet` | `--format md\|json`, `--out <f>` | One dense reference for **this** project: how it was scaffolded, the verify loop, every lint rule that will actually run (disabled codes excluded, and stated separately), the layout, and the full catalog. `--format json` is the agent-facing form. |
 
-> Both are shared commands: the implementation lives in the CLI
-> (`defineDocsCommand()`, `defineCheatsheetCommand()`) and each stack registers it.
+### Tutorials — react-fastapi and react-django
+
+| Command                 | Flags                  | Meaning |
+| ----------------------- | ---------------------- | ------- |
+| `dude tutorials [name]` | `--no-voice`           | Build narrated videos from the `@tutorial` e2e scenarios against the running app: ElevenLabs voice-over (`ELEVENLABS_API_KEY` from the environment or `.env`; clips cached in `.dude/cache/tutorials/`), recording with the project's recorder (`e2e/support/tutorial.ts`), ffmpeg mux → `docs/docs/tutorials/<id>.mp4` + `.vtt` and the docs page. Videos and page are gitignored: built per machine, never committed. `name` filters by scenario name; `--no-voice` makes caption-only videos. Needs `ffmpeg` on the host. |
+
+> All three are shared commands: the implementation lives in the CLI
+> (`defineDocsCommand()`, `defineCheatsheetCommand()`, `defineTutorialsCommand()`) and each stack registers it.
+> `dude docs` also regenerates `docs/docs/tutorials/index.md` from the videos on disk, in projects that have the folder.
 > Never hand-roll a per-stack copy — see the note in the lint section, which
 > applies identically here.
 

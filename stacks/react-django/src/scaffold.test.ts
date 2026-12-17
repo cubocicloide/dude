@@ -47,8 +47,25 @@ const VARIANTS: Variant[] = [
   {
     name: 'base',
     flags: [],
-    present: ['backend/apps/users/models.py', 'backend/config/settings/base.py'],
-    absent: [...POSTGRES_FILES, ...S3_FILES, ...CELERY_FILES, ...CELERYBEAT_FILES],
+    present: [
+      'backend/apps/users/models.py',
+      'backend/config/settings/base.py',
+      // Narrated tutorials (#197): the recorder and the example; `dude tutorials` does the rest.
+      'e2e/support/tutorial.ts',
+      'e2e/features/project_tour.feature',
+      'e2e/steps/project_tour.steps.ts',
+      'docs/docs/tutorials/.gitignore',
+      '.claude/skills/create-tutorial/SKILL.md',
+    ],
+    absent: [
+      ...POSTGRES_FILES,
+      ...S3_FILES,
+      ...CELERY_FILES,
+      ...CELERYBEAT_FILES,
+      // Generated per machine, never shipped: the page would point at videos a clone lacks.
+      'docs/docs/tutorials/index.md',
+      'e2e/tutorials/build.ts',
+    ],
     composeIncludes: [],
     composeExcludes: ['postgres:', 'minio:', 'redis:', 'celery_worker:', 'celery_beat:'],
   },
