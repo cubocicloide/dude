@@ -182,13 +182,15 @@ services:
 {{/if}}
 {{#if withDjangoTasks}}
 
-  # Runs django.tasks from the database queue. Migrations (incl. the queue
-  # tables) run on backend boot, so it starts after the backend.
+  # Runs django.tasks from the database queue. The backend applies migrations
+  # (incl. the queue tables) when it boots, so the worker waits for them first.
   task_worker:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: uv run python manage.py db_worker --verbosity 2
+    command: >-
+      sh -c "until uv run python manage.py migrate --check >/dev/null 2>&1; do sleep 2; done;
+      exec uv run python manage.py db_worker --verbosity 2"
     restart: unless-stopped
     environment:
       DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.local}
