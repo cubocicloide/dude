@@ -46,7 +46,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-app",
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "database",
@@ -57,7 +58,8 @@
         "choices": [
           "none",
           "postgres"
-        ]
+        ],
+        "hidden": false
       },
       {
         "name": "celery",
@@ -65,7 +67,8 @@
         "type": "boolean",
         "prompt": "Add Celery worker?",
         "default": false,
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "celeryBeat",
@@ -73,7 +76,8 @@
         "type": "boolean",
         "prompt": "Add Celery Beat scheduler? (requires Celery — auto-enabled)",
         "default": false,
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "iac",
@@ -86,7 +90,8 @@
           "aws-eks",
           "azure-aks",
           "azure-aca"
-        ]
+        ],
+        "hidden": false
       },
       {
         "name": "ci",
@@ -99,7 +104,8 @@
           "github",
           "gitlab",
           "bitbucket"
-        ]
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true

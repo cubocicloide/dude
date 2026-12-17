@@ -34,6 +34,7 @@ import {
 import { shellCommand } from './commands/shell/index.js'
 import { testCommand } from './commands/test/index.js'
 import { upCommand } from './commands/up/index.js'
+import { TASK_CHOICES, tasksChoice } from './tasks.js'
 
 // The pull-request pipeline `dude init --ci <provider>` scaffolds: the overlay
 // that renders it and the file it lands in. `none` scaffolds nothing.
@@ -58,6 +59,8 @@ function ciProvider(answer: unknown): { overlay: string; file: string } | null {
 export default defineStack({
   name: 'react-django',
   version: '0.1.0',
+  // Not raised for `hidden` variables: an older CLI just also asks the two
+  // celery aliases, which tasksChoice() still resolves correctly.
   minDudeVersion: '0.1.0',
   description: 'React (Vite + TypeScript) frontend with a Django REST Framework backend.',
 
@@ -84,17 +87,16 @@ export default defineStack({
       default: 'none',
     },
     {
-      name: 'celery',
-      type: 'boolean',
-      prompt: 'Add Celery worker?',
-      default: false,
+      name: 'tasks',
+      type: 'select',
+      prompt:
+        'Background work (django = django.tasks on a DB queue; celery = Celery + Redis; celery-beat adds a scheduler)',
+      choices: [...TASK_CHOICES],
+      default: 'none',
     },
-    {
-      name: 'celeryBeat',
-      type: 'boolean',
-      prompt: 'Add Celery Beat scheduler? (requires Celery — auto-enabled)',
-      default: false,
-    },
+    // Hidden aliases of `tasks` — never prompted; see tasksChoice().
+    { name: 'celery', type: 'boolean', hidden: true, default: false },
+    { name: 'celeryBeat', type: 'boolean', hidden: true, default: false },
     {
       name: 'iac',
       type: 'select',
@@ -119,7 +121,15 @@ export default defineStack({
       'An API that needs auto-generated OpenAPI docs (drf-spectacular) behind a React frontend',
       'S3-compatible file storage (MinIO locally) with a straightforward path to AWS ECS Fargate',
     ],
-    technologies: ['React 19', 'Vite', 'Django REST Framework', 'drf-spectacular', 'Celery'],
+    technologies: [
+      'React 19',
+      'Vite',
+      'Django 6',
+      'Django REST Framework',
+      'drf-spectacular',
+      'django.tasks',
+      'Celery',
+    ],
     iac: { provider: 'aws-ecs', flag: '--iac aws-ecs' },
     pages: [
       { file: 'index.md', title: 'Home' },
@@ -136,19 +146,25 @@ export default defineStack({
 
     const withPostgres = answers.database === 'postgres'
     const withS3 = answers.storage === 's3'
-    const withCeleryBeat = Boolean(answers.celeryBeat)
-    const withCelery = Boolean(answers.celery) || withCeleryBeat
-    const withRedis = withCelery
+    const tasks = tasksChoice(answers)
+    const withDjangoTasks = tasks === 'django'
+    const withCeleryBeat = tasks === 'celery-beat'
+    const withCelery = tasks === 'celery' || withCeleryBeat
+    const withRedis = withCelery // django.tasks needs no broker
+    const withWorker = withCelery || withDjangoTasks
     const withIac = answers.iac === 'aws-ecs'
 
     const ci = ciProvider(answers.ci)
 
     const data: Record<string, unknown> = {
       ...answers,
+      tasks,
       withPostgres,
       withS3,
       withCelery,
       withCeleryBeat,
+      withDjangoTasks,
+      withWorker,
       withRedis,
       withServices: withPostgres || withRedis,
       withCi: ci !== null,
@@ -186,6 +202,11 @@ export default defineStack({
       await renderTemplateTree({ src: path.join(templates, 'celerybeat'), dest, data })
     }
 
+    // django.tasks overlay — example task + test on the django-tasks-db queue.
+    if (withDjangoTasks) {
+      await renderTemplateTree({ src: path.join(templates, 'django-tasks'), dest, data })
+    }
+
     // IaC overlay — Terraform for AWS ECS Fargate (ALB, RDS, optional
     // ElastiCache/S3), prod Dockerfiles, the IaC runner and the deploy docs.
     if (withIac) {
@@ -213,7 +234,8 @@ export default defineStack({
     async postInit(ctx) {
       const name = String(ctx.answers.projectName ?? 'your-project')
       const withS3 = ctx.answers.storage === 's3'
-      const withCelery = Boolean(ctx.answers.celery) || Boolean(ctx.answers.celeryBeat)
+      const tasks = tasksChoice(ctx.answers)
+      const withCelery = tasks === 'celery' || tasks === 'celery-beat'
       const withIac = ctx.answers.iac === 'aws-ecs'
 
       ctx.logger.info('Project scaffolded. Next steps:')
@@ -232,6 +254,15 @@ export default defineStack({
       if (withCelery) {
         ctx.logger.info('  Celery workers are started automatically by docker compose.')
         ctx.logger.info('  To monitor tasks, open http://localhost:5555 (Flower).')
+        ctx.logger.info('')
+      }
+      if (tasks === 'django') {
+        ctx.logger.info('  The task_worker service (manage.py db_worker) runs django.tasks;')
+        ctx.logger.info('  follow it with: dude logs --service task_worker')
+        if (ctx.answers.database !== 'postgres') {
+          ctx.logger.info('  Note: the task queue lives in the database. SQLite plus a concurrent')
+          ctx.logger.info('  worker contends for locks — prefer --database postgres beyond a demo.')
+        }
         ctx.logger.info('')
       }
       ctx.logger.info('  Endpoints:')

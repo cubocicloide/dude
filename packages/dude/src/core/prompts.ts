@@ -21,6 +21,12 @@ export async function promptVariables(
   for (const v of variables) {
     if (answers[v.name] !== undefined) continue
 
+    // ponytail: hidden = flag-only alias; never asked, never required.
+    if (v.hidden) {
+      if (v.default !== undefined) answers[v.name] = v.default
+      continue
+    }
+
     if (options.yes) {
       if (v.default === undefined) {
         throw new Error(`Variable "${v.name}" has no default; cannot run with --yes.`)

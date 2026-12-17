@@ -2,7 +2,7 @@
 # non-root, gunicorn. Built and pushed to ECR by `dude iac build` / `dude iac ship`.
 #
 # There is deliberately NO ENTRYPOINT: the one-off ECS tasks (migrate) and the
-# Celery worker/beat services reuse this image and fully replace CMD with their
+# worker/beat services reuse this image and fully replace CMD with their
 # own command (e.g. ["/app/.venv/bin/python", "manage.py", "migrate", "--noinput"]).
 FROM python:3.13-slim
 WORKDIR /app

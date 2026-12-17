@@ -4,7 +4,8 @@
  * the Django backend and everything else to the nginx frontend, two ECS
  * Fargate services (backend + frontend, images in shared ECR repositories),
  * an RDS PostgreSQL instance (credentials in Secrets Manager), plus optional
- * ElastiCache/worker/beat (Celery) and an S3 media bucket (storage=s3).
+ * a background-task worker (Celery + ElastiCache, or django.tasks on RDS with
+ * an EventBridge-scheduled prune), Celery beat, and an S3 media bucket.
  *
  * Layout: one command per folder under `commands/<name>/index.ts` (so
  * `dude iac apply` lives in `commands/apply/`), shared plumbing under `lib/`.

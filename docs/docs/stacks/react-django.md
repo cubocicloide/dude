@@ -7,7 +7,7 @@
 
 React (Vite) frontend with a Django REST Framework backend — optional S3 storage and AWS ECS Fargate IaC.
 
-**Built with:** `React 19` · `Vite` · `Django REST Framework` · `drf-spectacular` · `Celery`
+**Built with:** `React 19` · `Vite` · `Django 6` · `Django REST Framework` · `drf-spectacular` · `django.tasks` · `Celery`
 
 ---
 
@@ -26,10 +26,11 @@ answer it non-interactively. Flag names ignore case and dashes, so
 | Project name | `--project-name <value>` | `my-app` |
 | Database (none = SQLite file, fine for dev) | `--database <none\|postgres>` | `none` |
 | File storage (s3 = S3-compatible object storage; MinIO locally) | `--storage <none\|s3>` | `none` |
-| Add Celery worker? | `--celery` | `false` |
-| Add Celery Beat scheduler? (requires Celery — auto-enabled) | `--celery-beat` | `false` |
+| Background work (django = django.tasks on a DB queue; celery = Celery + Redis; celery-beat adds a scheduler) | `--tasks <none\|django\|celery\|celery-beat>` | `none` |
 | Infrastructure-as-Code (Terraform, AWS ECS Fargate) | `--iac <none\|aws-ecs>` | `none` |
 | CI/CD pull-request pipeline (lint, backend checks, tests) | `--ci <none\|github\|gitlab\|bitbucket>` | `none` |
+
+Also accepted, never asked (kept so older commands keep working): `--celery`, `--celery-beat`.
 
 ## What it is for
 

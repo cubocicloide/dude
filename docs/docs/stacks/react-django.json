@@ -7,8 +7,10 @@
   "technologies": [
     "React 19",
     "Vite",
+    "Django 6",
     "Django REST Framework",
     "drf-spectacular",
+    "django.tasks",
     "Celery"
   ],
   "useCases": [
@@ -36,7 +38,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-app",
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "database",
@@ -47,7 +50,8 @@
         "choices": [
           "none",
           "postgres"
-        ]
+        ],
+        "hidden": false
       },
       {
         "name": "storage",
@@ -58,23 +62,40 @@
         "choices": [
           "none",
           "s3"
-        ]
+        ],
+        "hidden": false
+      },
+      {
+        "name": "tasks",
+        "flag": "--tasks",
+        "type": "select",
+        "prompt": "Background work (django = django.tasks on a DB queue; celery = Celery + Redis; celery-beat adds a scheduler)",
+        "default": "none",
+        "choices": [
+          "none",
+          "django",
+          "celery",
+          "celery-beat"
+        ],
+        "hidden": false
       },
       {
         "name": "celery",
         "flag": "--celery",
         "type": "boolean",
-        "prompt": "Add Celery worker?",
+        "prompt": null,
         "default": false,
-        "choices": null
+        "choices": null,
+        "hidden": true
       },
       {
         "name": "celeryBeat",
         "flag": "--celery-beat",
         "type": "boolean",
-        "prompt": "Add Celery Beat scheduler? (requires Celery — auto-enabled)",
+        "prompt": null,
         "default": false,
-        "choices": null
+        "choices": null,
+        "hidden": true
       },
       {
         "name": "iac",
@@ -85,7 +106,8 @@
         "choices": [
           "none",
           "aws-ecs"
-        ]
+        ],
+        "hidden": false
       },
       {
         "name": "ci",
@@ -98,7 +120,8 @@
           "github",
           "gitlab",
           "bitbucket"
-        ]
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true

@@ -12,9 +12,17 @@ import { z } from 'zod'
 
 // ---------- Variables ----------
 
+/**
+ * `hidden` variables are never prompted for: they take their `default` unless
+ * set by a `dude init` flag. Use them to keep a retired question's flag
+ * working (e.g. `--celery`, superseded by a select) without asking it twice.
+ */
+const hidden = z.boolean().optional()
+
 const stringVariable = z.object({
   name: z.string().min(1),
   type: z.literal('string'),
+  hidden,
   prompt: z.string().optional(),
   default: z.string().optional(),
   /** Regex pattern as a string (so the schema stays serializable). */
@@ -24,6 +32,7 @@ const stringVariable = z.object({
 const booleanVariable = z.object({
   name: z.string().min(1),
   type: z.literal('boolean'),
+  hidden,
   prompt: z.string().optional(),
   default: z.boolean().optional(),
 })
@@ -31,6 +40,7 @@ const booleanVariable = z.object({
 const selectVariable = z.object({
   name: z.string().min(1),
   type: z.literal('select'),
+  hidden,
   prompt: z.string().optional(),
   choices: z.array(z.string().min(1)).min(1),
   default: z.string().optional(),

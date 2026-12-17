@@ -1,0 +1,16 @@
+{
+  "stack": "@cubocicloide/stack-react-django",
+  "stackVersion": "3.5.2",
+  "answers": {
+    "projectName": "dude-testing-naveen",
+    "database": "none",
+    "storage": "none",
+    "tasks": "django",
+    "celery": false,
+    "celeryBeat": true,
+    "iac": "none",
+    "ci": "none"
+  },
+  "generatedAt": "2026-12-17T05:30:21.440Z",
+  "dudeVersion": "0.18.2"
+}

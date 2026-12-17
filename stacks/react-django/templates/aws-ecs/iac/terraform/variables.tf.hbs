@@ -55,24 +55,32 @@ variable "frontend_desired_count" {
   type        = number
   default     = 1
 }
-{{#if withCelery}}
+{{#if withWorker}}
 
 variable "worker_cpu" {
-  description = "Fargate CPU units for the Celery worker task."
+  description = "Fargate CPU units for the background task worker."
   type        = number
   default     = 512
 }
 
 variable "worker_memory" {
-  description = "Fargate memory (MiB) for the Celery worker task."
+  description = "Fargate memory (MiB) for the background task worker."
   type        = number
   default     = 1024
 }
 
 variable "worker_desired_count" {
-  description = "Number of Celery worker tasks."
+  description = "Number of background task worker tasks."
   type        = number
   default     = 1
+}
+{{/if}}
+{{#if withDjangoTasks}}
+
+variable "task_prune_schedule" {
+  description = "EventBridge Scheduler expression for pruning finished django.tasks results (prune_db_task_results)."
+  type        = string
+  default     = "cron(0 3 * * ? *)"
 }
 {{/if}}
 

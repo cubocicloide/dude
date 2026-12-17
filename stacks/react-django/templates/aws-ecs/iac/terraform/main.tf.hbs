@@ -112,8 +112,9 @@ resource "aws_security_group" "alb" {
   }
 }
 
-# Backend workloads: the Django API service, the one-off migrate task{{#if withCelery}} and the
-# Celery worker{{#if withCeleryBeat}}/beat{{/if}} services{{/if}}. They share one security group — the RDS{{#if withRedis}}
+# Backend workloads: the Django API service, the one-off migrate task{{#if withWorker}} and the
+# background task worker{{#if withCeleryBeat}}/beat{{/if}} services{{/if}}{{#if withDjangoTasks}}, plus the scheduled
+# prune task{{/if}}. They share one security group — the RDS{{#if withRedis}}
 # and ElastiCache groups{{else}} group{{/if}} below admit exactly this group.
 resource "aws_security_group" "backend" {
   name_prefix = "${local.name}-be-"
@@ -187,7 +188,7 @@ resource "aws_cloudwatch_log_group" "frontend" {
   name              = "/ecs/${local.name}-frontend"
   retention_in_days = var.log_retention_days
 }
-{{#if withCelery}}
+{{#if withWorker}}
 
 resource "aws_cloudwatch_log_group" "worker" {
   name              = "/ecs/${local.name}-worker"
@@ -650,7 +651,7 @@ resource "aws_ecs_cluster" "this" {
 }
 
 # Environment + secrets shared by every backend-image workload (API service,
-# migrate task{{#if withCelery}}, worker{{#if withCeleryBeat}}, beat{{/if}}{{/if}}).
+# migrate task{{#if withWorker}}, worker{{#if withCeleryBeat}}, beat{{/if}}{{/if}}{{#if withDjangoTasks}}, prune task{{/if}}).
 locals {
   backend_environment = [
     { name = "DJANGO_SETTINGS_MODULE", value = "config.settings.production" },
@@ -836,9 +837,10 @@ resource "aws_ecs_task_definition" "migrate" {
     }
   ])
 }
-{{#if withCelery}}
+{{#if withWorker}}
 
-# Celery worker — same backend image, no ALB exposure.
+# Background task worker — same backend image, no ALB exposure.{{#if withDjangoTasks}}
+# Runs django.tasks from the database queue (RDS) — no broker, no ElastiCache.{{/if}}
 resource "aws_ecs_task_definition" "worker" {
   family                   = "${local.name}-worker"
   requires_compatibilities = ["FARGATE"]
@@ -853,7 +855,11 @@ resource "aws_ecs_task_definition" "worker" {
       name      = "worker"
       image     = "${data.aws_ecr_repository.backend.repository_url}:${var.image_tag}"
       essential = true
+{{#if withDjangoTasks}}
+      command   = ["/app/.venv/bin/python", "manage.py", "db_worker", "--verbosity", "2"]
+{{else}}
       command   = ["/app/.venv/bin/celery", "-A", "config", "worker", "--loglevel=info"]
+{{/if}}
 
       environment = local.backend_environment
       secrets     = local.backend_secrets
@@ -944,6 +950,107 @@ resource "aws_ecs_service" "beat" {
   deployment_circuit_breaker {
     enable   = true
     rollback = true
+  }
+}
+{{/if}}
+{{#if withDjangoTasks}}
+
+# ── Scheduled work (django.tasks path) ───────────────────────────────────────
+# django.tasks has no recurring scheduler (Celery beat's role). Recurring jobs
+# run as one-off ECS tasks fired by EventBridge Scheduler — the same shape as
+# the migrate task. The one shipped prunes finished task results from the
+# database queue (`prune_db_task_results`, default retention 14 days); copy the
+# task definition + schedule pair for any other recurring management command.
+resource "aws_ecs_task_definition" "prune_tasks" {
+  family                   = "${local.name}-prune-tasks"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "prune-tasks"
+      image     = "${data.aws_ecr_repository.backend.repository_url}:${var.image_tag}"
+      essential = true
+      command   = ["/app/.venv/bin/python", "manage.py", "prune_db_task_results"]
+
+      environment = local.backend_environment
+      secrets     = local.backend_secrets
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.worker.name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "prune-tasks"
+        }
+      }
+    }
+  ])
+}
+
+data "aws_iam_policy_document" "scheduler_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["scheduler.amazonaws.com"]
+    }
+  }
+}
+
+# EventBridge Scheduler's role: start the task and hand it the ECS roles.
+resource "aws_iam_role" "scheduler" {
+  name               = "${local.name}-scheduler"
+  assume_role_policy = data.aws_iam_policy_document.scheduler_assume.json
+}
+
+resource "aws_iam_role_policy" "scheduler_run_task" {
+  name = "run-scheduled-tasks"
+  role = aws_iam_role.scheduler.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:RunTask"]
+        Resource = ["${aws_ecs_task_definition.prune_tasks.arn_without_revision}:*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = [aws_iam_role.execution.arn, aws_iam_role.task.arn]
+      },
+    ]
+  })
+}
+
+resource "aws_scheduler_schedule" "prune_tasks" {
+  name                = "${local.name}-prune-tasks"
+  schedule_expression = var.task_prune_schedule
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_ecs_cluster.this.arn
+    role_arn = aws_iam_role.scheduler.arn
+
+    ecs_parameters {
+      task_definition_arn = aws_ecs_task_definition.prune_tasks.arn
+      launch_type         = "FARGATE"
+
+      network_configuration {
+        subnets          = aws_subnet.public[*].id
+        security_groups  = [aws_security_group.backend.id]
+        assign_public_ip = true
+      }
+    }
   }
 }
 {{/if}}

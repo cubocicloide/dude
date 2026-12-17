@@ -34,7 +34,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-helpdesk",
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "helpdesk",
@@ -42,7 +43,8 @@
         "type": "boolean",
         "prompt": "Install Frappe Helpdesk (the ticketing UI)?",
         "default": true,
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "iac",
@@ -53,7 +55,8 @@
         "choices": [
           "none",
           "aws-ecs"
-        ]
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true
