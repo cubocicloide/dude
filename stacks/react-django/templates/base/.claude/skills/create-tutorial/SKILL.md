@@ -1,6 +1,6 @@
 ---
 name: create-tutorial
-description: Turn a user flow of this app into a narrated tutorial video. Reads the frontend and backend code behind the flow, writes an @tutorial Cucumber scenario whose narration is grounded in that code (plus any steps/page objects it needs), runs it as a normal e2e test, then records it and builds an .mp4 with an ElevenLabs voice-over and .vtt captions into the docs site.
+description: Turn a user flow of this app into a narrated tutorial video. Reads the frontend and backend code behind the flow, writes an @tutorial Cucumber scenario whose narration is grounded in that code (plus any steps/page objects it needs), runs it as a normal e2e test, then builds the .mp4 (ElevenLabs voice-over) and .vtt captions into the docs site with dude tutorials.
 disable-model-invocation: false
 allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(pnpm *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
@@ -29,9 +29,10 @@ Feature: Inviting a teammate
   The selector is any Playwright selector string (`text=…`, `role=button >> text=…`,
   `[aria-label=…]`, CSS). It must not contain a double quote.
 
-In `dude test --e2e` the narration steps do nothing, so the tutorial also works as a regression
-test. `pnpm --dir e2e tutorials` (`e2e/tutorials/build.ts`) records it with `TUTORIAL=1` and
-writes `docs/docs/tutorials/<id>.mp4` + `.vtt`, then regenerates `docs/docs/tutorials/index.md`.
+In `dude test --e2e` the narration steps only check that their target exists, so the tutorial
+also works as a regression test. `dude tutorials` records it (the recorder is
+`e2e/support/tutorial.ts`) and writes `docs/docs/tutorials/<id>.mp4` + `.vtt` and the docs page.
+Videos are built on each machine and never committed.
 
 Read `e2e/features/project_tour.feature` before writing a new one: it is the worked example.
 
@@ -90,9 +91,9 @@ When you can't confirm something in the code, leave it out of the narration.
 
 1. Create `e2e/features/<snake_case>.feature`, tagged `@tutorial`, using the `Background` step
    `Given the application is running`.
-2. Create `e2e/steps/<snake_case>.steps.ts` for the real steps (rules ET002/ET003). Put
+2. Create `e2e/steps/<snake_case>.steps.ts` for the real steps (rules E2E002/E2E003). Put
    interactions in a page object `e2e/pages/<Name>Page.ts` when there are more than a couple
-   (ET004/ET005). Never hard-code URLs in step files; use `this.baseUrl` (ET007).
+   (E2E004/E2E005). Never hard-code URLs in step files; use `this.baseUrl` (E2E007).
 3. Narration style:
    - One idea per line, 10–25 words, present tense, second person ("Click **Save** to…").
    - Quote on-screen labels exactly as the code renders them.
@@ -109,7 +110,7 @@ When you can't confirm something in the code, leave it out of the narration.
 
 ```bash
 cd "$PROJECT_ROOT"
-dude lint --format json     # ET rules for the new feature/steps/page files
+dude lint --format json     # E2E rules for the new feature/steps/page files
 dude up                     # the app must be running
 dude test --e2e             # the tutorial must pass as a plain scenario first
 ```
@@ -123,13 +124,13 @@ pass. A failing scenario only produces a broken video.
 
 ```bash
 cd "$PROJECT_ROOT"
-pnpm --dir e2e tutorials "<Scenario name>"     # only this tutorial
+dude tutorials "<Scenario name>"     # only this tutorial; --no-voice for captions only
 ```
 
 - Needs `ffmpeg` on PATH. If it is missing, tell the user how to install it and stop.
 - Voice-over needs `ELEVENLABS_API_KEY` in `.env` (`ELEVENLABS_VOICE_ID` and
   `ELEVENLABS_MODEL` are optional). Without it, or with `--no-voice`, the video is caption-only.
-  Clips are cached in `e2e/tutorials/.cache/`, so re-runs only pay for lines that changed.
+  Clips are cached in `.dude/cache/tutorials/`, so re-runs only pay for lines that changed.
 - Watch `docs/docs/tutorials/<id>.mp4`. If a spotlight misses its element or a line is cut
   short, fix the selector or the wording and rebuild.
 

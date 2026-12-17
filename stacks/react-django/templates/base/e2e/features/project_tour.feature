@@ -1,4 +1,4 @@
-# Narrated tutorial — `pnpm --dir e2e tutorials` records it and builds
+# Narrated tutorial — `dude tutorials` records it and builds
 # docs/docs/tutorials/project-tour.mp4 (voice-over from ElevenLabs, captions in .vtt).
 # It is also a normal e2e scenario: `dude test --e2e` runs it with the narration skipped.
 #

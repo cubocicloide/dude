@@ -1,0 +1,5 @@
+# Built by `dude tutorials` (videos, captions) and `dude docs` (index.md) on each
+# machine, never committed: every clone builds its own, so the docs page never
+# points at a video this clone does not have.
+*
+!.gitignore

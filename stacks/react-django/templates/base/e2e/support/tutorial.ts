@@ -1,5 +1,5 @@
 /**
- * Tutorial mode for the e2e suite.
+ * Tutorial mode for the e2e suite — the recording half of `dude tutorials`.
  *
  * A tutorial is an ordinary scenario tagged `@tutorial` that also uses the narration steps
  * from steps/common.steps.ts:
@@ -7,37 +7,42 @@
  *   * the narrator says "…"
  *   * the narrator points at "<selector>" and says "…"
  *
- * In a normal test run (`dude test --e2e`) those steps cost nothing: no overlay, no waiting.
- * With TUTORIAL=1 (set by `pnpm tutorials`, see tutorials/build.ts) each line spotlights its
- * target, shows the line as a caption, holds for as long as the voice-over takes, and is written
- * to reports/tutorials/<scenario>.json so build.ts can lay the audio over the recorded video.
+ * In a normal test run (`dude test --e2e`) those steps only check that the target exists: no
+ * overlay, no waiting. `dude tutorials` runs the @tutorial scenarios with TUTORIAL=1: each line
+ * spotlights its target, shows the line as a caption and holds for as long as its voice clip
+ * lasts. The CLI does the rest (voice-over, ffmpeg, docs page); the contract is:
+ *
+ *   TUTORIAL=1                 tutorial mode on
+ *   TUTORIAL_DURATIONS=<file>  JSON { line text → ms to hold }; missing lines get an estimate
+ *   TUTORIAL_TIMELINE_DIR=<d>  one JSON per scenario: { name, video, narration[] }
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 import { After } from '@cucumber/cucumber'
 import type { Page } from 'playwright'
 import type { CustomWorld } from './world'
-import {
-  CACHE_DIR,
-  TIMELINE_DIR,
-  TUTORIAL,
-  clipId,
-  safeName,
-} from '../tutorials/shared'
 
+export interface NarrationLine {
+  /** ms from the start of the scenario's video. */
+  at: number
+  /** How long the line is held on screen. */
+  ms: number
+  text: string
+}
+
+const TUTORIAL = process.env.TUTORIAL === '1'
 const PAUSE_MS = 400
 
-/** Measured clip lengths written by build.ts; falls back to ~2.7 words/s with no voice-over. */
-function holdMs(clip: string, text: string): number {
-  const manifest = path.join(CACHE_DIR, 'durations.json')
-  if (existsSync(manifest)) {
-    const ms = (
-      JSON.parse(readFileSync(manifest, 'utf8')) as Record<string, number>
-    )[clip]
-    if (ms) return ms
+let holds: Record<string, number> | undefined
+
+/** The voice clip's length when there is one, else ~2.7 words per second. */
+function holdMs(text: string): number {
+  if (!holds) {
+    const file = process.env.TUTORIAL_DURATIONS
+    holds = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>) : {}
   }
   const words = text.trim().split(/\s+/).length
-  return Math.max(2500, Math.round((words / 2.7) * 1000))
+  return holds[text] ?? Math.max(2500, Math.round((words / 2.7) * 1000))
 }
 
 async function showOverlay(
@@ -57,8 +62,7 @@ async function showOverlay(
       }
       const root = document.createElement('div')
       root.id = '__tutorial'
-      root.style.cssText =
-        'position:fixed;inset:0;pointer-events:none;z-index:2147483647'
+      root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647'
       if (box) {
         const pad = 8
         const spot = document.createElement('div')
@@ -82,41 +86,29 @@ async function showOverlay(
 }
 
 /** Speak one line. Outside tutorial mode it only checks the target exists. */
-export async function narrate(
-  world: CustomWorld,
-  text: string,
-  selector?: string
-): Promise<void> {
+export async function narrate(world: CustomWorld, text: string, selector?: string): Promise<void> {
   const target = selector ? world.page.locator(selector).first() : undefined
   if (!TUTORIAL) {
     await target?.waitFor()
     return
   }
   if (target) await target.scrollIntoViewIfNeeded()
-  await showOverlay(
-    world.page,
-    text,
-    target ? await target.boundingBox() : null
-  )
-  const clip = clipId(text)
-  const ms = holdMs(clip, text)
-  world.narration.push({ at: Date.now() - world.startedAt, ms, text, clip })
+  await showOverlay(world.page, text, target ? await target.boundingBox() : null)
+  const ms = holdMs(text)
+  world.narration.push({ at: Date.now() - world.startedAt, ms, text })
   await world.page.waitForTimeout(ms + PAUSE_MS)
-  await world.page.evaluate(() =>
-    document.getElementById('__tutorial')?.remove()
-  )
+  await world.page.evaluate(() => document.getElementById('__tutorial')?.remove())
 }
 
 After({ tags: '@tutorial' }, async function (this: CustomWorld, scenario) {
   if (!TUTORIAL || !this.narration.length) return
-  mkdirSync(TIMELINE_DIR, { recursive: true })
+  const dir = process.env.TUTORIAL_TIMELINE_DIR || path.join('reports', 'tutorials')
+  mkdirSync(dir, { recursive: true })
   const name = scenario.pickle.name
+  // Same file name hooks.ts gives the scenario's video.
+  const safeName = name.replace(/[^a-z0-9]/gi, '_')
   writeFileSync(
-    path.join(TIMELINE_DIR, `${safeName(name)}.json`),
-    JSON.stringify(
-      { name, video: `${safeName(name)}.webm`, narration: this.narration },
-      null,
-      2
-    )
+    path.join(dir, `${safeName}.json`),
+    JSON.stringify({ name, video: `${safeName}.webm`, narration: this.narration }, null, 2)
   )
 })

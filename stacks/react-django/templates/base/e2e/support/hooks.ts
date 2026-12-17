@@ -35,7 +35,7 @@ Before(async function (this: CustomWorld) {
   this.context = await this.browser.newContext({
     baseURL: this.baseUrl,
     viewport: { width: 1280, height: 720 },
-    // Full-size video: the tutorial pipeline (tutorials/build.ts) turns these into videos.
+    // Full-size video: `dude tutorials` turns the @tutorial ones into narrated videos.
     recordVideo: { dir: 'reports/videos/', size: { width: 1280, height: 720 } },
   })
   this.page = await this.context.newPage()

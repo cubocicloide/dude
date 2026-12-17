@@ -8,6 +8,7 @@ import {
   defineCheatsheetCommand,
   defineDocsCommand,
   defineExplainCommand,
+  defineTutorialsCommand,
 } from '@cubocicloide/dude'
 import {
   syncCommand,
@@ -307,6 +308,7 @@ export default defineStack({
     review: reviewCommand,
     test: testCommand,
     docs: defineDocsCommand(),
+    tutorials: defineTutorialsCommand(),
     security: {
       scan: securityScanCommand,
       accept: securityAcceptCommand,

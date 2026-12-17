@@ -232,8 +232,9 @@ commands this project already has and returns what they already produce.
 ## Beyond core: stack & project commands
 
 - **Stack commands** are declared by the active stack — `up`, `down`, `logs`,
-  `shell`, `lint`, `explain`, `format`, `test`, `db`, `security`, `docs`, `iac`,
-  and more. They appear in `dude help` only when your stack and init choices
+  `shell`, `lint`, `explain`, `format`, `test`, `db`, `security`, `docs`,
+  `tutorials` (narrated videos of the `@tutorial` e2e scenarios, on react-fastapi
+  and react-django), `iac`, and more. They appear in `dude help` only when your stack and init choices
   include them.
 - **Project commands** live under `.dude/commands/<name>.ts` in your repo and
   take precedence over stack and core commands of the same name — a project can

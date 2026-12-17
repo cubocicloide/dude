@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -105,6 +105,20 @@ describe('defineDocsCommand — generated page refresh', () => {
     expect(readFileSync(join(root, 'docs', 'docs', 'api.md'), 'utf8')).not.toContain('PLACEHOLDER')
     expect(stdout.join('')).not.toContain('cheatsheet.md')
     expect(() => readFileSync(join(root, 'docs', 'docs', 'cheatsheet.md'), 'utf8')).toThrow()
+  })
+
+  it('generates the Tutorials page only when the scaffold ships the tutorials folder', async () => {
+    const { defineDocsCommand } = await import('./command.js')
+    const without = makeProject(['api.md'])
+    await defineDocsCommand().run!({ projectRoot: without, stackRoot: without, args: {} })
+    expect(existsSync(join(without, 'docs', 'docs', 'tutorials'))).toBe(false)
+
+    const withTutorials = makeProject(['api.md'])
+    mkdirSync(join(withTutorials, 'docs', 'docs', 'tutorials'))
+    await defineDocsCommand().run!({ projectRoot: withTutorials, stackRoot: withTutorials, args: {} })
+    const page = readFileSync(join(withTutorials, 'docs', 'docs', 'tutorials', 'index.md'), 'utf8')
+    expect(page).toContain('dude tutorials')
+    expect(stdout.join('')).toContain('tutorials/index.md')
   })
 
   it('exits 1 with an explanation when there is no docs/ folder', async () => {

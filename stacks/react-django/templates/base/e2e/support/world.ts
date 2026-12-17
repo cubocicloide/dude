@@ -1,6 +1,6 @@
 import { IWorldOptions, World, setWorldConstructor } from '@cucumber/cucumber'
 import { Browser, BrowserContext, Page } from 'playwright'
-import type { NarrationLine } from '../tutorials/shared'
+import type { NarrationLine } from './tutorial'
 
 export interface ICustomWorld extends World {
   browser: Browser

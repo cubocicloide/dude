@@ -62,6 +62,13 @@ export {
 // pages. Stacks register it instead of carrying a copy each.
 export { defineDocsCommand, type DocsCommandOptions } from './core/docs/command.js'
 
+// Shared `tutorials` command — narrated videos from the `@tutorial` e2e
+// scenarios. The pipeline lives here; projects keep only the recorder steps.
+export {
+  defineTutorialsCommand,
+  type TutorialsCommandOptions,
+} from './core/tutorials/command.js'
+
 // Cheatsheet — the project's answer-aware quick reference. Stacks register the
 // shared command; the renderer is here so there is exactly one implementation.
 export {
