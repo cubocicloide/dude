@@ -1,10 +1,8 @@
 /** `dude iac logs` — tail a service's CloudWatch logs. */
 import type { StackCommandDef } from '@cubocicloide/dude'
-import { projectName, run } from '../../../../shared.js'
+import { ecsServices, projectName, run } from '../../../../shared.js'
 import { envArg, hasIac, requireEnv, requireIac, resolveProfile } from '../../lib/terraform.js'
 import { tfOutputRaw, tfvarsValue } from '../../lib/terraform.js'
-
-const SERVICES = ['backend', 'frontend', 'worker', 'beat'] as const
 
 export const iacLogsCommand: StackCommandDef = {
   available: hasIac,
@@ -13,7 +11,8 @@ export const iacLogsCommand: StackCommandDef = {
     ...envArg,
     service: {
       type: 'string',
-      description: 'Which service to tail: backend (default), frontend, worker, beat.',
+      description:
+        'Which service to tail: backend (default), frontend; worker with background tasks, beat with Celery beat.',
     },
     since: {
       type: 'string',
@@ -27,8 +26,11 @@ export const iacLogsCommand: StackCommandDef = {
     const profile = resolveProfile(projectRoot, args, env)
 
     const which = String(args.service ?? 'backend')
-    if (!SERVICES.includes(which as (typeof SERVICES)[number])) {
-      process.stderr.write(`\n  ✗  Unknown --service "${which}" (use: ${SERVICES.join(', ')}).\n\n`)
+    const services = ecsServices(projectRoot)
+    if (!services.includes(which)) {
+      process.stderr.write(
+        `\n  ✗  No "${which}" service in this project (it has: ${services.join(', ')}).\n\n`,
+      )
       process.exit(1)
     }
 

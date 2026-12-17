@@ -1,6 +1,6 @@
 /** `dude iac status` — show an ECS service's state, tasks and recent events. */
 import type { StackCommandDef } from '@cubocicloide/dude'
-import { capture, projectName } from '../../../../shared.js'
+import { capture, ecsServices, projectName } from '../../../../shared.js'
 import {
   envArg,
   hasIac,
@@ -11,8 +11,6 @@ import {
   tfvarsValue,
 } from '../../lib/terraform.js'
 
-const SERVICES = ['backend', 'frontend', 'worker', 'beat'] as const
-
 export const iacStatusCommand: StackCommandDef = {
   available: hasIac,
   description: 'Show an ECS service state, running tasks and recent deployment events.',
@@ -20,7 +18,8 @@ export const iacStatusCommand: StackCommandDef = {
     ...envArg,
     service: {
       type: 'string',
-      description: 'Which service to inspect: backend (default), frontend, worker, beat.',
+      description:
+        'Which service to inspect: backend (default), frontend; worker with background tasks, beat with Celery beat.',
     },
   },
   async run({ projectRoot, args }) {
@@ -29,8 +28,11 @@ export const iacStatusCommand: StackCommandDef = {
     const profile = resolveProfile(projectRoot, args, env)
 
     const which = String(args.service ?? 'backend')
-    if (!SERVICES.includes(which as (typeof SERVICES)[number])) {
-      process.stderr.write(`\n  ✗  Unknown --service "${which}" (use: ${SERVICES.join(', ')}).\n\n`)
+    const services = ecsServices(projectRoot)
+    if (!services.includes(which)) {
+      process.stderr.write(
+        `\n  ✗  No "${which}" service in this project (it has: ${services.join(', ')}).\n\n`,
+      )
       process.exit(1)
     }
 

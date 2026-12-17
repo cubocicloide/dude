@@ -84,6 +84,15 @@ class MyModelAdmin(ModelAdmin): ...
 Celery worker{{#if withCeleryBeat}}, beat scheduler{{/if}} and Flower monitor are started automatically by docker compose.
 Flower UI: <http://localhost:5555>
 {{/if}}
+{{#if withDjangoTasks}}
+
+Background work uses Django's built-in tasks framework (`django.tasks`) with
+the `django-tasks-db` database backend: `ping.enqueue()` writes a row, and the
+`task_worker` service (`manage.py db_worker`, started by docker compose) runs
+it. Follow it with `dude logs --service task_worker`. There is no scheduler: for
+recurring work run a management command from cron/EventBridge, and prune old
+results with `python manage.py prune_db_task_results`.
+{{/if}}
 
 ## Run locally (without Docker)
 

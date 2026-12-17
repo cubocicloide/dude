@@ -15,6 +15,9 @@ Overlays live under `stacks/<stack>/templates/`:
 2. `templates/postgres/` — applied when `--database postgres`
 3. `templates/celery/` — applied when `--celery`
 4. `templates/celerybeat/` — applied when `--celerybeat` (implies `--celery`)
+   - react-django selects background work with one `--tasks none|django|celery|celery-beat`
+     answer instead (`--celery`/`--celerybeat` stay as hidden aliases), and adds
+     `templates/django-tasks/` — applied when `--tasks django`
 5. `templates/ci-<provider>/` — react-fastapi and react-django only, applied
    when `--ci github|gitlab|bitbucket`: the pull-request pipeline
 
@@ -28,6 +31,8 @@ Every `.hbs` file has access to:
 | `withPostgres`   | boolean | `true` when `--database postgres`                                 |
 | `withCelery`     | boolean | `true` when `--celery` or `--celerybeat`                          |
 | `withCeleryBeat` | boolean | `true` when `--celerybeat`                                        |
+| `withDjangoTasks`| boolean | `true` when `--tasks django` (react-django)                       |
+| `withWorker`     | boolean | `true` when Celery or django.tasks is (react-django)              |
 | `withRedis`      | boolean | `true` when Celery or CeleryBeat is enabled                       |
 | `withServices`   | boolean | `true` when Postgres or Redis is (react-fastapi, react-django)    |
 | `withCi`         | boolean | `true` when `--ci` names a provider (react-fastapi, react-django) |

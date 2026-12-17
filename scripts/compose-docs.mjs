@@ -323,7 +323,9 @@ function renderStackPage(s) {
 
   out.push('---', '', '## Scaffold it', '', '```bash', `dude init my-app --stack ${s.id}`, '```', '')
 
-  if (d.variables?.length) {
+  // Hidden variables are flag-only aliases (never asked), so not "questions".
+  const questions = (d.variables ?? []).filter((v) => !v.hidden)
+  if (questions.length) {
     out.push(
       'The questions `dude init` asks for this stack — pass the matching flag to',
       'answer it non-interactively. Flag names ignore case and dashes, so',
@@ -332,11 +334,16 @@ function renderStackPage(s) {
       '| Question | Flag | Default |',
       '| -------- | ---- | ------- |',
     )
-    for (const v of d.variables) {
+    for (const v of questions) {
       const prompt = v.prompt ?? v.name
       out.push(row(prompt, raw(variableFlag(v)), raw(variableDefault(v))))
     }
     out.push('')
+    const aliases = (d.variables ?? []).filter((v) => v.hidden)
+    if (aliases.length) {
+      const flags = aliases.map((v) => `\`--${flagName(v.name)}\``).join(', ')
+      out.push(`Also accepted, never asked (kept so older commands keep working): ${flags}.`, '')
+    }
   }
 
   if (m?.useCases?.length) {
@@ -562,6 +569,7 @@ function renderStackJson(s) {
             prompt: v.prompt ?? null,
             default: v.default ?? null,
             choices: v.type === 'select' ? v.choices : null,
+            hidden: v.hidden ?? false,
           })),
           // Flag names are matched case- and dash-insensitively by `dude init`.
           flagsAreCaseAndDashInsensitive: true,

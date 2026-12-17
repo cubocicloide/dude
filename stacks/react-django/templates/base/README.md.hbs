@@ -165,10 +165,10 @@ dude init my-next-app --stack react-django
 ```
 {{projectName}}/
 ├── frontend/        # React + Vite + TypeScript
-├── backend/         # Django 5 + DRF (Python 3.13)
+├── backend/         # Django 6 + DRF (Python 3.13)
 │   ├── config/         # project: settings/ (base|local|production), urls, wsgi
 │   └── apps/           # one Django app per domain
-│       ├── core/       # health endpoint{{#if withCelery}}, example Celery tasks{{/if}}
+│       ├── core/       # health endpoint{{#if withCelery}}, example Celery tasks{{/if}}{{#if withDjangoTasks}}, example django.tasks task{{/if}}
 │       ├── users/      # custom User model + read-only API
 {{#if withS3}}
 │       ├── files/      # uploads on S3/MinIO (presigned URLs)

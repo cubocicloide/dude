@@ -15,6 +15,8 @@ entirely by `dude iac …` commands. Architecture:
                                                 DJANGO_SECRET_KEY)
 {{#if withS3}}                             S3 media bucket ◀── django-storages (uploads)
 {{/if}}{{#if withRedis}}                             ElastiCache Redis ◀── Celery{{#if withCeleryBeat}} (+ beat){{/if}}
+{{/if}}{{#if withDjangoTasks}}                             RDS task queue ◀── ECS worker (db_worker)
+                             EventBridge Scheduler ──▶ prune task (nightly)
 {{/if}}```
 
 Production always runs **PostgreSQL on RDS**, regardless of the local
@@ -38,6 +40,22 @@ tree has uncommitted changes), records the tag in the environment's
 `terraform.tfvars`, and lets ECS roll the services with automatic rollback on
 failure.
 
+{{#if withDjangoTasks}}
+## Background tasks and scheduled work
+
+The `worker` service runs `manage.py db_worker` against the task queue in RDS.
+Unlike the Celery path there is no Redis broker, so **no ElastiCache node is
+provisioned** — one fewer always-on resource on the bill.
+
+django.tasks has no recurring scheduler (there is no Celery beat equivalent).
+Recurring jobs run as one-off Fargate tasks triggered by **EventBridge
+Scheduler**. One is shipped: `prune_db_task_results` deletes finished task
+results older than 14 days, nightly (`task_prune_schedule` in
+`terraform.tfvars`). For another recurring job, write a management command and
+copy the `prune_tasks` task definition + `aws_scheduler_schedule` pair in
+`iac/terraform/main.tf`.
+
+{{/if}}
 ## Operations
 
 | Task | Command |

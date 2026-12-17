@@ -18,9 +18,9 @@ frontend_memory = 512
 
 backend_desired_count  = 1
 frontend_desired_count = 1
-{{#if withCelery}}
+{{#if withWorker}}
 
-# Celery worker sizing.
+# Background task worker sizing.
 worker_cpu           = 512
 worker_memory        = 1024
 worker_desired_count = 1

@@ -55,6 +55,9 @@ THIRD_PARTY_APPS = [
 {{#if withS3}}
     "storages",
 {{/if}}
+{{#if withDjangoTasks}}
+    "django_tasks_db",
+{{/if}}
 ]
 
 LOCAL_APPS = [
@@ -224,6 +227,20 @@ SPECTACULAR_SETTINGS = {
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0")
 CELERY_TASK_ALWAYS_EAGER = False  # tests flip this on via a fixture / settings override
+{{/if}}
+{{#if withDjangoTasks}}
+
+# ── Background tasks (django.tasks) ───────────────────────────────────────────
+# Tasks are rows in the project database; `manage.py db_worker` (the
+# task_worker service) runs them. Prune finished ones with
+# `manage.py prune_db_task_results` — there is no built-in scheduler.
+
+TASKS = {
+    "default": {
+        "BACKEND": "django_tasks_db.DatabaseBackend",
+        "QUEUES": ["default"],
+    }
+}
 {{/if}}
 
 # ── Logging ───────────────────────────────────────────────────────────────────

@@ -27,7 +27,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-app",
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "database",
@@ -38,7 +39,8 @@
         "choices": [
           "none",
           "sqlite"
-        ]
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true
