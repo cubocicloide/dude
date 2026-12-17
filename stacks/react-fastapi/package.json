@@ -1,6 +1,6 @@
 {
   "name": "@cubocicloide/stack-react-fastapi",
-  "version": "13.6.2",
+  "version": "13.6.3",
   "description": "React (Vite) + FastAPI stack plugin for the dude CLI.",
   "type": "module",
   "main": "./dist/index.js",
@@ -37,7 +37,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "tsup": "^9.0.0",
     "typescript": "^5.6.3",
     "vitest": "^5.1.2"

@@ -74,7 +74,7 @@ dude docs          # → http://localhost:8001
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React 19, Vite, TypeScript (strict), Ant Design, TanStack Query |
-| Backend | Django 5, Django REST Framework, drf-spectacular, Python ≥ 3.13, uv |
+| Backend | Django 6, Django REST Framework, drf-spectacular, Python ≥ 3.13, uv |
 {{#if withPostgres}}
 | Database | PostgreSQL (Django migrations) |
 {{else}}
@@ -85,6 +85,9 @@ dude docs          # → http://localhost:8001
 {{/if}}
 {{#if withCelery}}
 | Async jobs | Celery, Redis, Flower |
+{{/if}}
+{{#if withDjangoTasks}}
+| Async jobs | django.tasks (database queue via django-tasks-db) |
 {{/if}}
 | Infra | Docker Compose, Dockerfiles for frontend and backend |
 | Testing | pytest + pytest-django · Playwright + Cucumber |

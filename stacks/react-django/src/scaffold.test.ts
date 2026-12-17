@@ -9,8 +9,9 @@
  *   2. docker-compose.yml gained exactly the services the options imply, and
  *   3. `dude lint` exits 0 on the freshly-scaffolded project.
  *
- * This is the only place the postgres/s3/celery/celerybeat overlays and their
- * `withPostgres`/`withS3`/`withCelery`/`withRedis` Handlebars conditionals are
+ * This is the only place the postgres/s3/celery/celerybeat/django-tasks overlays
+ * and their `withPostgres`/`withS3`/`withCelery`/`withRedis`/`withDjangoTasks`
+ * Handlebars conditionals are
  * exercised end-to-end. Unit tests cover individual lint rules; this proves the
  * variants a user can actually select all scaffold into a lint-clean project.
  */
@@ -35,6 +36,8 @@ interface Variant {
 const POSTGRES_FILES = ['.dude/commands/reset.ts']
 const S3_FILES = ['backend/apps/files/models.py', 'backend/apps/files/views.py']
 const CELERY_FILES = ['backend/config/celery.py', 'backend/apps/core/tasks.py']
+// celery and django-tasks both ship apps/core/tasks.py; celery.py tells them apart.
+const DJANGO_TASKS_FILES = ['backend/apps/core/tasks.py', 'backend/apps/core/tests/test_tasks.py']
 const CELERYBEAT_FILES = [
   'backend/apps/core/tasks_scheduled.py',
   'backend/apps/core/tests/test_beat_schedule.py',
@@ -77,6 +80,24 @@ const VARIANTS: Variant[] = [
     composeExcludes: ['postgres:', 'redis:', 'celery_worker:', 'celery_beat:'],
   },
   {
+    name: 'django-tasks',
+    flags: ['--tasks', 'django'],
+    present: DJANGO_TASKS_FILES,
+    absent: [...POSTGRES_FILES, ...S3_FILES, 'backend/config/celery.py', ...CELERYBEAT_FILES],
+    // django.tasks runs off the database queue: a worker, but no broker/monitor.
+    composeIncludes: ['task_worker:'],
+    composeExcludes: ['redis:', 'celery_worker:', 'flower:', 'celery_beat:'],
+  },
+  {
+    name: 'tasks-celery',
+    flags: ['--tasks', 'celery'],
+    present: CELERY_FILES,
+    absent: [...POSTGRES_FILES, ...S3_FILES, ...CELERYBEAT_FILES],
+    composeIncludes: ['redis:', 'celery_worker:', 'flower:'],
+    composeExcludes: ['postgres:', 'minio:', 'celery_beat:', 'task_worker:'],
+  },
+  {
+    // Retired boolean flag, kept as a hidden alias of --tasks celery.
     name: 'celery',
     flags: ['--celery'],
     present: CELERY_FILES,
@@ -86,6 +107,7 @@ const VARIANTS: Variant[] = [
     composeExcludes: ['postgres:', 'minio:', 'celery_beat:'],
   },
   {
+    // Retired boolean flag, kept as a hidden alias of --tasks celery-beat.
     name: 'celerybeat',
     flags: ['--celeryBeat'],
     // Celery Beat auto-enables Celery, so both overlays land.
@@ -96,11 +118,11 @@ const VARIANTS: Variant[] = [
   },
   {
     name: 'full',
-    flags: ['--database', 'postgres', '--storage', 's3', '--celeryBeat'],
+    flags: ['--database', 'postgres', '--storage', 's3', '--tasks', 'celery-beat'],
     present: [...POSTGRES_FILES, ...S3_FILES, ...CELERY_FILES, ...CELERYBEAT_FILES],
     absent: [],
     composeIncludes: ['postgres:', 'minio:', 'redis:', 'celery_worker:', 'celery_beat:'],
-    composeExcludes: [],
+    composeExcludes: ['task_worker:'],
   },
 ]
 

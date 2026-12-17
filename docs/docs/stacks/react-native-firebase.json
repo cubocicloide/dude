@@ -27,7 +27,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-app",
-        "choices": null
+        "choices": null,
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true

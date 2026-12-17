@@ -1,6 +1,6 @@
 {
   "name": "@cubocicloide/stack-airflow",
-  "version": "2.2.7",
+  "version": "2.2.8",
   "description": "dude stack plugin for an Apache Airflow project — organized DAGs & plugins, native or Entra ID SSO, optional AWS ECS Fargate IaC with the ECS executor.",
   "type": "module",
   "main": "./dist/index.js",
@@ -35,7 +35,7 @@
     "pathe": "^1.1.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "tsup": "^9.0.0",
     "typescript": "^5.6.3",
     "vitest": "^5.1.2"

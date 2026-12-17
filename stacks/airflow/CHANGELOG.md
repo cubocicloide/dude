@@ -1,5 +1,12 @@
 # @cubocicloide/stack-airflow
 
+## 2.2.8
+
+### Patch Changes
+
+- Updated dependencies [e4a878c]
+  - @cubocicloide/dude@0.19.0
+
 ## 2.2.7
 
 ### Patch Changes

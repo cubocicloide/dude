@@ -1,5 +1,11 @@
 # @cubocicloide/dude
 
+## 0.19.0
+
+### Minor Changes
+
+- e4a878c: Stack variables accept `hidden: true`: never prompted by `dude init`, they take their default unless set by a flag. Lets a stack retire a question while its flag keeps working.
+
 ## 0.18.3
 
 ### Patch Changes

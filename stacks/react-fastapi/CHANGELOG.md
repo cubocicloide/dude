@@ -1,5 +1,12 @@
 # @cubocicloide/stack-react-fastapi
 
+## 13.6.3
+
+### Patch Changes
+
+- Updated dependencies [e4a878c]
+  - @cubocicloide/dude@0.19.0
+
 ## 13.6.2
 
 ### Patch Changes

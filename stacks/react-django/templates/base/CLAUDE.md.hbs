@@ -38,7 +38,7 @@ using the `react-django` stack:
 | Layer    | Technology                                             |
 |----------|--------------------------------------------------------|
 | Frontend | React 19, Vite, TypeScript (strict)                    |
-| Backend  | Django 5, Django REST Framework, drf-spectacular, uv   |
+| Backend  | Django 6, Django REST Framework, drf-spectacular, uv   |
 {{#if withPostgres}}
 | Database | PostgreSQL (Django migrations)                         |
 {{else}}
@@ -49,6 +49,9 @@ using the `react-django` stack:
 {{/if}}
 {{#if withCelery}}
 | Async    | Celery + Redis{{#if withCeleryBeat}} + Celery Beat{{/if}} (Flower monitor)          |
+{{/if}}
+{{#if withDjangoTasks}}
+| Async    | django.tasks on a database queue (django-tasks-db; `task_worker` service) |
 {{/if}}
 | Infra    | Docker Compose (single `docker-compose.yml`)           |
 | Testing  | pytest + pytest-django · Playwright + Cucumber (e2e)   |
@@ -77,7 +80,7 @@ using the `react-django` stack:
 {{/if}}
 │   │   └── wsgi.py / asgi.py
 │   ├── apps/               # one Django app per domain
-│   │   ├── core/           # health endpoint{{#if withCelery}} + example tasks{{/if}}
+│   │   ├── core/           # health endpoint{{#if withWorker}} + example tasks{{/if}}
 │   │   ├── users/          # custom User model (AUTH_USER_MODEL) + read-only API
 {{#if withS3}}
 │   │   ├── files/          # uploads on S3/MinIO, presigned download URLs
@@ -222,7 +225,7 @@ Docs are live-reload: edit any `.md` file under `docs/docs/` and the browser ref
 This project ships Terraform under `iac/` to deploy to AWS ECS Fargate: an ALB
 that path-routes `/api/*`, `/admin/*`, `/django-static/*` to the Django backend
 and everything else to the nginx frontend, two Fargate services, RDS PostgreSQL
-(credentials in Secrets Manager){{#if withS3}}, an S3 media bucket{{/if}}{{#if withRedis}}, ElastiCache Redis{{/if}}{{#if withCelery}}, a Celery worker service{{/if}}{{#if withCeleryBeat}} and a beat service{{/if}}.
+(credentials in Secrets Manager){{#if withS3}}, an S3 media bucket{{/if}}{{#if withRedis}}, ElastiCache Redis{{/if}}{{#if withCelery}}, a Celery worker service{{/if}}{{#if withCeleryBeat}} and a beat service{{/if}}{{#if withDjangoTasks}}, a django.tasks worker service and an EventBridge-scheduled prune task{{/if}}.
 All commands are environment-scoped via `--env` (**required** — no default, to
 avoid acting on the wrong environment). Run any command without `--env` to list
 environments. State lives in S3, so commands run the same locally and in CI.
@@ -359,7 +362,7 @@ dude db migrate
 
 ### Docker Compose
 
-- Service names: `frontend`, `backend`{{#if withPostgres}}, `postgres`{{/if}}{{#if withS3}}, `minio`{{/if}}{{#if withRedis}}, `redis`{{/if}}{{#if withCelery}}, `celery_worker`, `flower`{{/if}}{{#if withCeleryBeat}}, `celery_beat`{{/if}} (use these with `dude logs`, `dude shell`)
+- Service names: `frontend`, `backend`{{#if withPostgres}}, `postgres`{{/if}}{{#if withS3}}, `minio`{{/if}}{{#if withRedis}}, `redis`{{/if}}{{#if withCelery}}, `celery_worker`, `flower`{{/if}}{{#if withCeleryBeat}}, `celery_beat`{{/if}}{{#if withDjangoTasks}}, `task_worker`{{/if}} (use these with `dude logs`, `dude shell`)
 - Hot-reload is enabled in development mode for both frontend and backend
 
 ---

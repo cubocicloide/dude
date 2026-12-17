@@ -34,7 +34,8 @@
         "type": "string",
         "prompt": "Project name",
         "default": "my-mcp",
-        "choices": null
+        "choices": null,
+        "hidden": false
       },
       {
         "name": "iac",
@@ -45,7 +46,8 @@
         "choices": [
           "none",
           "aws-ecs"
-        ]
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true

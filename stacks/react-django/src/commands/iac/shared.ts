@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'pathe'
+import { tasksChoice } from '../../tasks.js'
 
 function shouldUseShell(): boolean {
   return process.platform === 'win32'
@@ -67,6 +68,18 @@ export function readAnswers(projectRoot: string): Record<string, unknown> {
   } catch {
     return {}
   }
+}
+
+/**
+ * The ECS services this project actually provisions — `worker` on either
+ * background-work path, `beat` only with Celery beat.
+ */
+export function ecsServices(projectRoot: string): string[] {
+  const tasks = tasksChoice(readAnswers(projectRoot))
+  const services = ['backend', 'frontend']
+  if (tasks !== 'none') services.push('worker')
+  if (tasks === 'celery-beat') services.push('beat')
+  return services
 }
 
 /** Read `projectName` from dude.json — used to derive resource names. */
