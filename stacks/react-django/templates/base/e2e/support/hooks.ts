@@ -34,9 +34,12 @@ Before(async function (this: CustomWorld) {
   this.browser = sharedBrowser
   this.context = await this.browser.newContext({
     baseURL: this.baseUrl,
-    recordVideo: { dir: 'reports/videos/' },
+    viewport: { width: 1280, height: 720 },
+    // Full-size video: the tutorial pipeline (tutorials/build.ts) turns these into videos.
+    recordVideo: { dir: 'reports/videos/', size: { width: 1280, height: 720 } },
   })
   this.page = await this.context.newPage()
+  this.startedAt = Date.now()
   await this.context.tracing.start({ screenshots: true, snapshots: true })
 })
 

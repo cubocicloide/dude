@@ -44,7 +44,17 @@ const VARIANTS: Variant[] = [
   {
     name: 'base',
     flags: [],
-    present: ['backend/apps/users/models.py', 'backend/config/settings/base.py'],
+    present: [
+      'backend/apps/users/models.py',
+      'backend/config/settings/base.py',
+      // Narrated tutorials (#197)
+      'e2e/support/tutorial.ts',
+      'e2e/tutorials/build.ts',
+      'e2e/features/project_tour.feature',
+      'e2e/steps/project_tour.steps.ts',
+      'docs/docs/tutorials/index.md',
+      '.claude/skills/create-tutorial/SKILL.md',
+    ],
     absent: [...POSTGRES_FILES, ...S3_FILES, ...CELERY_FILES, ...CELERYBEAT_FILES],
     composeIncludes: [],
     composeExcludes: ['postgres:', 'minio:', 'redis:', 'celery_worker:', 'celery_beat:'],
