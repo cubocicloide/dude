@@ -1,5 +1,12 @@
 # @cubocicloide/stack-react-native-firebase
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [e4a878c]
+  - @cubocicloide/dude@0.19.0
+
 ## 0.2.1
 
 ### Patch Changes
