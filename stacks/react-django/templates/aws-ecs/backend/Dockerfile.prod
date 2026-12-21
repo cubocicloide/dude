@@ -30,9 +30,10 @@ COPY apps/ ./apps/
 # them at /django-static/. With the production settings, so the manifest their
 # storage needs at run time (staticfiles.json) is written too; the values below
 # only satisfy those settings for this step — at runtime ECS injects the real
-# ones, the key from Secrets Manager.
+# ones, the key from Secrets Manager. SQLite, because collectstatic never opens
+# the database and a postgres:// URL would load a driver the image may not have.
 RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_SECRET_KEY=build \
-    DJANGO_ALLOWED_HOSTS=build DATABASE_URL=postgres://build/build \
+    DJANGO_ALLOWED_HOSTS=build DATABASE_URL=sqlite:////tmp/build.sqlite3 \
     .venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.14-alpine
