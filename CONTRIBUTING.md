@@ -229,7 +229,9 @@ Repo maintenance is split into two halves by design.
   activity for 60 days (closes after a further 14). Exempt via the `pinned`,
   `security`, or `roadmap` labels, a milestone, or an assignee.
 - **Dependabot** (`.github/dependabot.yml`) opens weekly, grouped dependency
-  and GitHub-Actions update PRs.
+  and GitHub-Actions update PRs — for the monorepo's own packages only.
+- **Template health** (`.github/workflows/template-health.yml`) checks what
+  `dude init` generates, weekly: see [Template health](#template-health) below.
 - **Greetings** (`.github/workflows/greetings.yml`) welcomes first-time issue
   authors. First-time pull-request authors are greeted by the PR template
   instead: GitHub blocks `pull_request_target`, the trigger a fork-PR comment
@@ -275,6 +277,61 @@ a published package, and flags `@types/node` majors that drift ahead of
 > closing) gated behind a maintainer label or `@claude` mention, never
 > auto-triggered on a public event. Enable **CodeQL** (default setup, Settings →
 > Security) and **secret scanning + push protection** at go-public time.
+
+### Template health
+
+Dependabot cannot see the versions a stack's templates hand to new projects:
+they live in `.hbs` files (`package.json.hbs`, `pyproject.toml.hbs`,
+`main.tf.hbs`) that no update bot can parse. So every Monday
+`template-health.yml` scaffolds react-django and react-fastapi from `master` and
+checks the result instead:
+
+- **Combinations.** One per stack and mutually exclusive choice, with every
+  additive option on (database, storage, Celery, IaC, `--ci github`): together
+  they cover every template file that carries a version. The matrix lists each
+  combination's flags and the overlays they apply; keep it in step when a stack
+  gains an option or an overlay.
+- **Updates.** Renovate in lookup-only mode (`--platform=local`) on the
+  generated project, after `uv lock` and `pnpm install --lockfile-only`. Only
+  versions outside what the templates declare are reported: an update the
+  declared range already allows reaches every new project by itself.
+- **Vulnerabilities.** `dude security scan` — bandit, semgrep and trivy-fs on
+  the code, dependencies, Dockerfiles and Terraform, then trivy-image on each
+  production image.
+
+The report job keeps one open issue per stack, **"Template health: <stack>"**
+(labels `dependencies`, `stack:<stack>`), rewritten by every run and closed
+when there is nothing left to list. Every item names the template file to
+change, under `stacks/<stack>/templates/`. To act on it:
+
+1. Pick a group of rows (one dependency's major, one base image, one Terraform
+   provider) and open an issue or a branch for it — not the whole report at once:
+   a major bump usually needs code changes in the template too.
+2. Change the template file the row names, then validate with the dev scaffold
+   loop (`make dev-init STACK=<stack> STACK_OPTS="…"`, `dude lint`, the stack's
+   tests) and record a changeset for the stack.
+3. A finding that is accepted on purpose (a misconfiguration the scaffold leaves
+   to each project, a vulnerability without a usable fix) stays in the report;
+   say why in the issue so the next reader does not re-triage it.
+
+The next run drops what was fixed. A combination whose scan produced no report
+fails its job, and no issue is updated that week: the failure is in the run's
+log. Rows dropped to fit GitHub's issue size limit, and every combination's raw
+reports (`renovate.log`, the scanners' `findings.json`, `result.json`), are in
+the run's artifacts.
+
+Run one combination locally (Docker, uv and pnpm; the CLI and the stack built):
+
+```bash
+scripts/template-health/scan.sh react-django celery \
+  "base postgres s3 celery celerybeat aws-ecs ci-github" private/template-health \
+  --database postgres --storage s3 --tasks celery-beat --iac aws-ecs --ci github
+node scripts/template-health/report.mjs private/template-health/report \
+  private/template-health/result.json
+```
+
+A pull request that changes the workflow or `scripts/template-health/` runs the
+same check, writing the reports to the job summary without touching the issues.
 
 ---
 

@@ -90,6 +90,10 @@ jobs:
       - name: Test
         run: pnpm run test
 
+      # The scripts behind template-health.yml; the workflow itself runs weekly.
+      - name: Test the template-health scripts
+        run: node --test scripts/template-health/*.test.mjs
+
   react-native-firebase-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
