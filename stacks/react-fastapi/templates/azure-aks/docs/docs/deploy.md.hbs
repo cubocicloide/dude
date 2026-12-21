@@ -169,6 +169,26 @@ Two ways to get HTTPS:
 Until then, treat the HTTP URL as what it is: fine for a demo or an internal
 review, not for anything handling real credentials.
 
+## Who can reach the cluster's API
+
+The Kubernetes API server is public, and by default it admits any address:
+authentication (your Azure login, through the kubeconfig `dude iac kubeconfig`
+writes) is what keeps others out. To also close it at the network level, list
+the addresses that may reach it in the environment's `terraform.tfvars`:
+
+```hcl
+api_authorized_ip_ranges = ["203.0.113.10/32", "198.51.100.0/24"]
+```
+
+and `dude iac apply`. Include **every** place `dude iac` runs from — your office
+or VPN, CI runners: Terraform's helm and kubernetes providers, `deploy`, `ship`
+and `status` all talk to the API server, and an address not on the list is
+refused. Setting the list back to `[]` reopens it.
+
+`dude security scan` reports the open API server as AVD-AZU-0041 unless the list
+is set; the scaffold records it as accepted in `security/.trivyignore.yaml`,
+with this reason. Restrict it before production.
+
 ## Add another environment (staging, prod, …)
 
 Environments are independent infrastructure (their own resource group, cluster{{#if withPostgres}},

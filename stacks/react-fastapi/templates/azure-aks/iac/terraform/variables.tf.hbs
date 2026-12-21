@@ -85,6 +85,12 @@ variable "node_count" {
   default     = 2
 }
 
+variable "api_authorized_ip_ranges" {
+  description = "CIDR ranges allowed to reach the cluster's API server, e.g. [\"203.0.113.10/32\"]. Include every address Terraform and `dude iac` run from (your office, VPN, CI runners): anything else is refused, apply and deploy included. Empty = any address."
+  type        = list(string)
+  default     = []
+}
+
 # ── Public hostname ───────────────────────────────────────────────────────────
 variable "dns_label" {
   description = "DNS label for the ingress public IP. Azure serves the app at <dns_label>.<location>.cloudapp.azure.com. Must be unique within the region. Empty = <project>-<environment>."

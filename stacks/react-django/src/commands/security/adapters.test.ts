@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'pathe'
 import { describe, it, expect, afterEach } from 'vitest'
 import {
   BANDIT_EXCLUDE,
@@ -238,6 +241,41 @@ describe('buildCommand', () => {
     expect(cmd).toContain('--skip-dirs')
     expect(cmd.join(' ')).toContain('node_modules,private')
     expect(cmd).toContain('json')
+  })
+
+  it('trivy-fs skips .terraform, so vendored module source is not scanned', () => {
+    const cmd = trivyFsAdapter.buildCommand(ROOT, RUN, OPTS)
+    const idx = cmd.indexOf('--skip-dirs')
+    expect(cmd[idx + 1]?.split(',')).toContain('.terraform')
+  })
+
+  it('trivy-fs excludes downloaded terraform modules', () => {
+    // --skip-dirs is not enough on its own: terraform misconfigurations are
+    // attributed to the module's remote source URL, not to .terraform/.
+    expect(trivyFsAdapter.buildCommand(ROOT, RUN, OPTS)).toContain(
+      '--tf-exclude-downloaded-modules',
+    )
+  })
+
+  it('trivy-fs passes --ignorefile only when the project ships one', () => {
+    // ROOT is a fixture path with no security/.trivyignore.yaml on disk.
+    expect(trivyFsAdapter.buildCommand(ROOT, RUN, OPTS)).not.toContain('--ignorefile')
+  })
+
+  it('trivy-fs and trivy-image pass the ignore file when the project ships one', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'dude-trivyignore-'))
+    try {
+      mkdirSync(path.join(root, 'security'))
+      writeFileSync(path.join(root, 'security', '.trivyignore.yaml'), 'vulnerabilities: []\n')
+      for (const adapter of [trivyFsAdapter, trivyImageAdapter]) {
+        const cmd = adapter.buildCommand(root, path.join(root, 'run'), OPTS)
+        const i = cmd.indexOf('--ignorefile')
+        expect(cmd[i + 1]).toBe('security/.trivyignore.yaml')
+      }
+      expect(trivyImageAdapter.buildCommand(ROOT, RUN, OPTS)).not.toContain('--ignorefile')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   describe('trivy-image target image resolution', () => {

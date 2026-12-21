@@ -8,7 +8,7 @@ entirely by `dude iac …` commands. Architecture:
         Internet ──────▶│  ALB (HTTP/HTTPS)          │
                         │   /api/* /admin/*          │
                         │   /django-static/* ────────┼──▶ ECS backend (gunicorn :8000)
-                        │   everything else ─────────┼──▶ ECS frontend (nginx :80)
+                        │   everything else ─────────┼──▶ ECS frontend (nginx :8080)
                         └────────────────────────────┘         │
                                                                ▼
                              RDS PostgreSQL ◀── Secrets Manager (DATABASE_URL,
@@ -35,10 +35,13 @@ dude iac ship --env dev        # build + push + deploy backend & frontend images
 dude iac migrate --env dev     # one-off Fargate task: manage.py migrate
 ```
 
-`dude iac ship` tags both images with the git short SHA (`-dirty` when the
-tree has uncommitted changes), records the tag in the environment's
-`terraform.tfvars`, and lets ECS roll the services with automatic rollback on
-failure.
+`dude iac ship` tags both images with the git short SHA (plus `-dirty-<hash>`
+when the tree has uncommitted changes, a digest of those changes), records the
+tag in the environment's `terraform.tfvars`, and lets ECS roll the services
+with automatic rollback on failure. The ECR repositories are immutable: a tag
+can be pushed only once, so shipping the same commit with the same changes
+twice stops before the build and says what to do — commit, pass another
+`--tag`, or `dude iac deploy` the tag already pushed.
 
 {{#if withDjangoTasks}}
 ## Background tasks and scheduled work
