@@ -23,7 +23,7 @@ spec:
         - name: celery-worker
           image: {{ include "app.backendImage" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["uv", "run", "celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
+          command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
           envFrom:
             {{- include "app.envFrom" . | nindent 12 }}
           resources:

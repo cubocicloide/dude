@@ -1,29 +1,44 @@
 # Production image for the backend: no --reload, no dev dependencies, app code
-# baked in (no bind mounts in Kubernetes). Migrations run as a Helm pre-upgrade
-# Job (`alembic upgrade head`), not on container start.
+# baked in (no bind mounts). Migrations run as a separate job
+# (`alembic upgrade head`), not on container start.
 #
-#   docker build -f Dockerfile.prod -t <ecr>/<proj>-backend:<tag> .
+#   docker build -f Dockerfile.prod -t <registry>/<proj>-backend:<tag> .
+#
+# Two stages: uv builds the virtualenv in the first; the image that ships holds
+# only Python, the virtualenv and the code — no uv, no build tools. Alpine,
+# because Debian's slim image carries HIGH vulnerabilities its maintainers have
+# not fixed, which no `apt-get upgrade` can remove.
 
-FROM python:3.14-slim
+FROM ghcr.io/astral-sh/uv:python3.14-alpine AS build
 WORKDIR /app
-
-RUN pip install --no-cache-dir uv
-
-# Run as an unprivileged user (trivy DS002). The user is created *before* the
-# virtualenv is built so every layer is written with the right ownership — a
-# trailing `chown -R /app` would instead duplicate the whole .venv into an
-# extra layer.
-RUN useradd -m -u 1000 appuser && chown appuser:appuser /app
-USER appuser
-
-COPY --chown=appuser:appuser pyproject.toml .
+# Use the image's Python (the same path as in the final stage), copy packages
+# instead of hard-linking them from the cache, and compile bytecode now: the
+# unprivileged user cannot write it at run time.
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
+COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-cache --no-dev
 
+FROM python:3.14-alpine
+# Upstream rebuilds this image less often than Alpine fixes its packages: take the
+# fixed ones at build time. pip goes too: nothing installs packages at run time,
+# and the setuptools code it vendors is what vulnerability scanners flag.
+RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
+WORKDIR /app
+
+# Run as an unprivileged user (trivy DS002).
+RUN adduser -D -u 1000 appuser && chown appuser:appuser /app
+USER appuser
+
+COPY --from=build --chown=appuser:appuser /app/.venv ./.venv
 COPY --chown=appuser:appuser app ./app
 {{#if withPostgres}}
 COPY --chown=appuser:appuser alembic ./alembic
 COPY --chown=appuser:appuser alembic.ini ./alembic.ini
 {{/if}}
 
+# The virtualenv's commands (uvicorn, alembic, celery) on PATH: the Kubernetes
+# and Container Apps manifests call them by name.
+ENV PATH="/app/.venv/bin:$PATH"
+
 EXPOSE 8000
-CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

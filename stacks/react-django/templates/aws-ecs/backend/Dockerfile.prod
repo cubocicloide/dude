@@ -4,30 +4,58 @@
 # There is deliberately NO ENTRYPOINT: the one-off ECS tasks (migrate) and the
 # worker/beat services reuse this image and fully replace CMD with their
 # own command (e.g. ["/app/.venv/bin/python", "manage.py", "migrate", "--noinput"]).
-FROM python:3.14-slim
+#
+# Two stages: uv builds the virtualenv (and collects the static assets) in the
+# first; the image that ships holds only Python, the virtualenv, the code and
+# the static assets — no uv, no build tools. Alpine, because Debian's slim image
+# carries HIGH vulnerabilities its maintainers have not fixed, which no
+# `apt-get upgrade` can remove.
+FROM ghcr.io/astral-sh/uv:python3.14-alpine AS build
 WORKDIR /app
-
-# Install uv (fast Python package manager)
-RUN pip install --no-cache-dir uv
+# Use the image's Python (the same path as in the final stage), copy packages
+# instead of hard-linking them from the cache, and compile bytecode now: the
+# unprivileged user cannot write it at run time.
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 
 # Runtime dependencies only (no pytest/ruff/mypy in the production image).
 # pyproject includes gunicorn + whitenoise for production serving.
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-cache --no-dev
 
-# Bake the application in — unlike the dev image, nothing is bind-mounted.
 COPY manage.py ./
 COPY config/ ./config/
 COPY apps/ ./apps/
 
 # Collect static assets (admin, DRF) at build time so whitenoise can serve
-# them at /django-static/. The local settings + a dummy SECRET_KEY are only
-# used for this build step — at runtime ECS injects the production settings
-# module and the real key from Secrets Manager.
-RUN DJANGO_SECRET_KEY=build DJANGO_SETTINGS_MODULE=config.settings.local \
-    uv run python manage.py collectstatic --noinput
+# them at /django-static/. With the production settings, so the manifest their
+# storage needs at run time (staticfiles.json) is written too; the values below
+# only satisfy those settings for this step — at runtime ECS injects the real
+# ones, the key from Secrets Manager.
+RUN DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_SECRET_KEY=build \
+    DJANGO_ALLOWED_HOSTS=build DATABASE_URL=postgres://build/build \
+    .venv/bin/python manage.py collectstatic --noinput
 
-RUN useradd --system --create-home appuser
+FROM python:3.14-alpine
+# Upstream rebuilds this image less often than Alpine fixes its packages: take the
+# fixed ones at build time. pip goes too: nothing installs packages at run time,
+# and the setuptools code it vendors is what vulnerability scanners flag.
+RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
+WORKDIR /app
+
+# An unprivileged user (trivy DS002) that owns /app: Celery beat writes its
+# schedule file (celerybeat-schedule) to the working directory.
+RUN adduser -D appuser && chown appuser:appuser /app
+
+# Bake the application in — unlike the dev image, nothing is bind-mounted.
+COPY --from=build /app/.venv ./.venv
+COPY --from=build /app/staticfiles ./staticfiles
+COPY manage.py ./
+COPY config/ ./config/
+COPY apps/ ./apps/
+COPY templates/ ./templates/
+
+ENV PATH="/app/.venv/bin:$PATH"
+
 USER appuser
 
 EXPOSE 8000
