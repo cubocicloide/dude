@@ -39,7 +39,10 @@ let holds: Record<string, number> | undefined
 function holdMs(text: string): number {
   if (!holds) {
     const file = process.env.TUTORIAL_DURATIONS
-    holds = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>) : {}
+    holds =
+      file && existsSync(file)
+        ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>)
+        : {}
   }
   const words = text.trim().split(/\s+/).length
   return holds[text] ?? Math.max(2500, Math.round((words / 2.7) * 1000))
@@ -62,7 +65,8 @@ async function showOverlay(
       }
       const root = document.createElement('div')
       root.id = '__tutorial'
-      root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647'
+      root.style.cssText =
+        'position:fixed;inset:0;pointer-events:none;z-index:2147483647'
       if (box) {
         const pad = 8
         const spot = document.createElement('div')
@@ -86,29 +90,44 @@ async function showOverlay(
 }
 
 /** Speak one line. Outside tutorial mode it only checks the target exists. */
-export async function narrate(world: CustomWorld, text: string, selector?: string): Promise<void> {
+export async function narrate(
+  world: CustomWorld,
+  text: string,
+  selector?: string
+): Promise<void> {
   const target = selector ? world.page.locator(selector).first() : undefined
   if (!TUTORIAL) {
     await target?.waitFor()
     return
   }
   if (target) await target.scrollIntoViewIfNeeded()
-  await showOverlay(world.page, text, target ? await target.boundingBox() : null)
+  await showOverlay(
+    world.page,
+    text,
+    target ? await target.boundingBox() : null
+  )
   const ms = holdMs(text)
   world.narration.push({ at: Date.now() - world.startedAt, ms, text })
   await world.page.waitForTimeout(ms + PAUSE_MS)
-  await world.page.evaluate(() => document.getElementById('__tutorial')?.remove())
+  await world.page.evaluate(() =>
+    document.getElementById('__tutorial')?.remove()
+  )
 }
 
 After({ tags: '@tutorial' }, async function (this: CustomWorld, scenario) {
   if (!TUTORIAL || !this.narration.length) return
-  const dir = process.env.TUTORIAL_TIMELINE_DIR || path.join('reports', 'tutorials')
+  const dir =
+    process.env.TUTORIAL_TIMELINE_DIR || path.join('reports', 'tutorials')
   mkdirSync(dir, { recursive: true })
   const name = scenario.pickle.name
   // Same file name hooks.ts gives the scenario's video.
   const safeName = name.replace(/[^a-z0-9]/gi, '_')
   writeFileSync(
     path.join(dir, `${safeName}.json`),
-    JSON.stringify({ name, video: `${safeName}.webm`, narration: this.narration }, null, 2)
+    JSON.stringify(
+      { name, video: `${safeName}.webm`, narration: this.narration },
+      null,
+      2
+    )
   )
 })

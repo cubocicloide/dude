@@ -47,13 +47,21 @@ After(async function (this: CustomWorld, scenario) {
   const safeName = scenario.pickle.name.replace(/[^a-z0-9]/gi, '_')
   const failed = scenario.result?.status === 'FAILED'
 
-  const screenshot = await this.page?.screenshot({ fullPage: true }).catch(() => undefined)
-  const videoPath = await this.page?.video()?.path().catch(() => undefined)
+  const screenshot = await this.page
+    ?.screenshot({ fullPage: true })
+    .catch(() => undefined)
+  const videoPath = await this.page
+    ?.video()
+    ?.path()
+    .catch(() => undefined)
 
   if (failed) {
     if (screenshot) {
       await fs
-        .writeFile(path.join('reports/screenshots', `${safeName}.png`), screenshot)
+        .writeFile(
+          path.join('reports/screenshots', `${safeName}.png`),
+          screenshot
+        )
         .catch(() => undefined)
     }
     await this.context?.tracing

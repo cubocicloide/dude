@@ -19,6 +19,7 @@ Given('the application is running', async function (this: CustomWorld) {
         `Application is not reachable at ${this.baseUrl}.\n` +
           'Start the stack first:  dude up\n' +
           'Override the URL with:  BASE_URL=<url> pnpm test',
+        { cause: err }
       )
     }
     throw err
@@ -35,13 +36,16 @@ Then('the page title should not be empty', async function (this: CustomWorld) {
 // ── Tutorial narration (see support/tutorial.ts) ────────────────────────────
 // No-ops in a normal test run; with TUTORIAL=1 they spotlight, caption and hold.
 
-Given('the narrator says {string}', async function (this: CustomWorld, text: string) {
-  await narrate(this, text)
-})
+Given(
+  'the narrator says {string}',
+  async function (this: CustomWorld, text: string) {
+    await narrate(this, text)
+  }
+)
 
 Given(
   'the narrator points at {string} and says {string}',
   async function (this: CustomWorld, selector: string, text: string) {
     await narrate(this, text, selector)
-  },
+  }
 )
