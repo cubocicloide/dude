@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Scaffolds one combination of a stack from this checkout and checks what it generates:
+#   1. `dude init` with the given flags, into a temporary directory;
+#   2. lockfiles (uv lock, pnpm install --lockfile-only), so the checks see resolved versions;
+#   3. Renovate, lookup only (--platform=local): the updates the templates should take;
+#   4. `dude security scan` on the code and dependencies, then on each production image.
+# Then collect.mjs writes <out-dir>/result.json, every item traced to its template file.
+#
+#   scripts/template-health/scan.sh <stack> <label> "<overlays>" <out-dir> <init flags…>
+#
+# <overlays> are the overlays the flags apply, in order (base first): a generated file
+# is traced to the last of them that holds it. Needs Docker, uv, pnpm and a built
+# CLI and stack (pnpm --filter @cubocicloide/dude --filter @cubocicloide/stack-<stack> build).
+# RENOVATE_GITHUB_COM_TOKEN, when set, lets Renovate look up GitHub-hosted versions
+# (actions, the Terraform CLI) without hitting the anonymous rate limit.
+set -euo pipefail
+
+if [ $# -lt 4 ]; then
+  sed -n '2,/^set /p' "$0" | sed '$d; s/^# \{0,1\}//'
+  exit 2
+fi
+
+stack=$1
+label=$2
+overlays=$3
+out=$4
+shift 4
+flags="$*"
+
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+renovate_image=${RENOVATE_IMAGE:-ghcr.io/renovatebot/renovate:45}
+work=$(mktemp -d)
+project="$work/project"
+images=()
+cleanup() {
+  [ ${#images[@]} -eq 0 ] || docker image rm -f "${images[@]}" > /dev/null 2>&1 || true
+  rm -rf "$work" 2> /dev/null || true
+}
+trap cleanup EXIT
+
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+dude=(node "$repo/packages/dude/bin/dude.mjs")
+
+# `dude security scan` exits 1 on findings, which is what this check reports, and 2
+# when a scanner left no report, which must fail it.
+scan() {
+  local name=$1
+  shift
+  local status=0
+  (cd "$project" && "$@") > "$out/$name.log" 2>&1 || status=$?
+  if [ "$status" -gt 1 ]; then
+    cat "$out/$name.log" >&2
+    echo "[template-health] $name: the scan did not complete (exit $status)" >&2
+    exit "$status"
+  fi
+  cp "$project/private/sast-reports/latest/findings.json" "$out/$name.json"
+}
+
+echo "[template-health] $stack ($label): dude init $flags"
+# shellcheck disable=SC2086 # $flags is a list of flags
+"${dude[@]}" init --stack "$repo/stacks/$stack" --yes $flags "$project" > "$out/init.log" 2>&1 \
+  || { cat "$out/init.log" >&2; exit 1; }
+
+echo "[template-health] lockfiles"
+(cd "$project/backend" && uv lock --quiet)
+for dir in frontend e2e; do
+  [ -f "$project/$dir/package.json" ] || continue
+  (cd "$project/$dir" && pnpm install --lockfile-only --silent)
+done
+
+echo "[template-health] Renovate ($renovate_image)"
+docker run --rm \
+  -v "$project:/usr/src/app" -w /usr/src/app \
+  -e LOG_LEVEL=debug -e LOG_FORMAT=json \
+  -e RENOVATE_REQUIRE_CONFIG=ignored -e RENOVATE_ONBOARDING=false \
+  -e RENOVATE_GITHUB_COM_TOKEN \
+  "$renovate_image" renovate --platform=local > "$out/renovate.log"
+
+echo "[template-health] security scan: code and dependencies"
+scan code "${dude[@]}" security scan --only bandit,semgrep,trivy-fs
+
+image_args=()
+for service in backend frontend; do
+  dockerfile="$service/Dockerfile.prod"
+  [ -f "$project/$dockerfile" ] || continue
+  image="template-health-$stack-$label-$service:scan"
+  echo "[template-health] security scan: $dockerfile"
+  docker build -q -f "$project/$dockerfile" -t "$image" "$project/$service" > /dev/null
+  images+=("$image")
+  scan "image-$service" env TRIVY_TARGET_IMAGE="$image" "${dude[@]}" security scan --only trivy-image
+  image_args+=(--image "$dockerfile=$out/image-$service.json")
+done
+
+node "$repo/scripts/template-health/collect.mjs" \
+  --stack "$stack" --label "$label" --flags="$flags" --overlays "$overlays" \
+  --renovate "$out/renovate.log" --code "$out/code.json" ${image_args[@]+"${image_args[@]}"} \
+  --out "$out/result.json"

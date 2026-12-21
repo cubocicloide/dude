@@ -1,0 +1,145 @@
+# What `dude init` generates today for react-django and react-fastapi, checked weekly.
+#
+# Each matrix job scaffolds one combination with every additive option on, so the
+# few combinations cover every template file that carries a version; only the
+# mutually exclusive choices (react-django's tasks backend, react-fastapi's IaC
+# provider) need a job each. scripts/template-health/scan.sh then runs, on the
+# generated project:
+#   Renovate, lookup only   the updates the templates should take;
+#   dude security scan      bandit, semgrep and trivy-fs, then trivy-image on each
+#                           production image.
+# The report job merges the combinations and keeps one issue per stack
+# ("Template health: <stack>") in step: every item names its template file. A scan
+# that produced no report fails its job; findings never do.
+#
+# On a pull request that changes this check, it runs the same way but only writes
+# the reports to the job summary.
+#
+# To run one combination locally (Docker, uv and pnpm; the CLI and stack built):
+#   scripts/template-health/scan.sh react-django celery \
+#     "base postgres s3 celery celerybeat aws-ecs ci-github" private/template-health \
+#     --database postgres --storage s3 --tasks celery-beat --iac aws-ecs --ci github
+# See CONTRIBUTING.md, "Template health".
+
+name: Template health
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/template-health.yml
+      - scripts/template-health/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: template-health-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: ${{ matrix.stack }} (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `overlays`: the overlays the flags apply, in the stack's order (its
+          # src/index.ts), so each generated file is traced to its template.
+          - stack: react-django
+            label: celery
+            flags: --database postgres --storage s3 --tasks celery-beat --iac aws-ecs --ci github
+            overlays: base postgres s3 celery celerybeat aws-ecs ci-github
+          - stack: react-django
+            label: django-tasks
+            flags: --database postgres --storage s3 --tasks django --iac aws-ecs --ci github
+            overlays: base postgres s3 django-tasks aws-ecs ci-github
+          - stack: react-fastapi
+            label: aws-eks
+            flags: --database postgres --celery --celerybeat --iac aws-eks --ci github
+            overlays: base postgres celery celerybeat aws-eks ci-github
+          - stack: react-fastapi
+            label: azure-aks
+            flags: --database postgres --celery --celerybeat --iac azure-aks --ci github
+            overlays: base postgres celery celerybeat azure-aks ci-github
+          - stack: react-fastapi
+            label: azure-aca
+            flags: --database postgres --celery --celerybeat --iac azure-aca --ci github
+            overlays: base postgres celery celerybeat azure-aca ci-github
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Build the CLI and the stack
+        env:
+          STACK: ${{ matrix.stack }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @cubocicloide/dude --filter "@cubocicloide/stack-$STACK" build
+
+      - name: Scaffold and check
+        env:
+          STACK: ${{ matrix.stack }}
+          LABEL: ${{ matrix.label }}
+          FLAGS: ${{ matrix.flags }}
+          OVERLAYS: ${{ matrix.overlays }}
+          # Read-only lookups of GitHub-hosted versions (actions, the Terraform CLI).
+          RENOVATE_GITHUB_COM_TOKEN: ${{ github.token }}
+        run: |
+          # shellcheck disable=SC2086 # $FLAGS is a list of flags
+          scripts/template-health/scan.sh "$STACK" "$LABEL" "$OVERLAYS" "$RUNNER_TEMP/out" $FLAGS
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: template-health-${{ matrix.stack }}-${{ matrix.label }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 30
+
+  report:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: template-health-*
+          path: ${{ runner.temp }}/results
+
+      - name: Write the reports
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/template-health/report.mjs "$RUNNER_TEMP/report" "$RUNNER_TEMP"/results/*/result.json
+          cat "$RUNNER_TEMP"/report/*.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the issues
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/template-health/publish.mjs "$RUNNER_TEMP/report"
