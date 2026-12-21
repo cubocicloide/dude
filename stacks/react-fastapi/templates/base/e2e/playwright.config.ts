@@ -17,9 +17,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     headless: !process.env.HEADED,
   },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   reporter: [
     ['html', { outputFolder: 'reports/playwright', open: 'never' }],
     ['line'],
