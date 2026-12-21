@@ -160,7 +160,10 @@ export function aggregate(results) {
   const updates = new Map()
   const vulnerabilities = new Map()
   const findings = new Map()
-  const unlisted = { unfixed: {}, low: 0 }
+  // Counted, not listed: keyed like the rest, so what several combinations share
+  // (a base image, a template file) counts once.
+  const unfixed = new Map()
+  const low = new Set()
   const combinations = []
   for (const result of results) {
     combinations.push({ label: result.label, flags: result.flags })
@@ -169,15 +172,15 @@ export function aggregate(results) {
       if (!updates.has(key)) updates.set(key, u)
     }
     for (const f of result.findings) {
+      const place = f.template ?? f.file
       if (f.kind === 'unfixed') {
-        unlisted.unfixed[f.severity] = (unlisted.unfixed[f.severity] ?? 0) + 1
+        unfixed.set([place, f.tool, f.rule, f.package].join('|'), f.severity)
         continue
       }
       if (!LISTED.has(f.severity)) {
-        unlisted.low += 1
+        low.add([place, f.tool, f.rule, f.package].join('|'))
         continue
       }
-      const place = f.template ?? f.file
       if (f.kind === 'vulnerability') {
         const key = [place, f.package].join('|')
         const v = vulnerabilities.get(key) ?? {
@@ -215,7 +218,14 @@ export function aggregate(results) {
     findings: [...findings.values()].sort(
       (a, b) => bySeverity(a, b) || byPlace(a, b) || a.rule.localeCompare(b.rule),
     ),
-    unlisted,
+    unlisted: {
+      unfixed: Object.fromEntries(
+        SEVERITIES.map((s) => [s, [...unfixed.values()].filter((v) => v === s).length]).filter(
+          ([, n]) => n > 0,
+        ),
+      ),
+      low: low.size,
+    },
   }
 }
 

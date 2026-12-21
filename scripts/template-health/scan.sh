@@ -44,18 +44,27 @@ out=$(cd "$out" && pwd)
 dude=(node "$repo/packages/dude/bin/dude.mjs")
 
 # `dude security scan` exits 1 on findings, which is what this check reports, and 2
-# when a scanner left no report, which must fail it.
+# when a scanner left no report, which must fail it. A crash of the CLI exits 1 too:
+# the previous report is removed first, so a crashed scan leaves no findings.json to
+# copy and fails here instead of passing off the previous scan's report as its own.
 scan() {
   local name=$1
   shift
   local status=0
+  local latest="$project/private/sast-reports/latest"
+  rm -rf "$latest"
   (cd "$project" && "$@") > "$out/$name.log" 2>&1 || status=$?
   if [ "$status" -gt 1 ]; then
     cat "$out/$name.log" >&2
     echo "[template-health] $name: the scan did not complete (exit $status)" >&2
     exit "$status"
   fi
-  cp "$project/private/sast-reports/latest/findings.json" "$out/$name.json"
+  if [ ! -f "$latest/findings.json" ]; then
+    cat "$out/$name.log" >&2
+    echo "[template-health] $name: no findings.json (exit $status)" >&2
+    exit 2
+  fi
+  cp "$latest/findings.json" "$out/$name.json"
 }
 
 echo "[template-health] $stack ($label): dude init $flags"

@@ -152,7 +152,8 @@ test('aggregate merges the combinations and groups vulnerabilities by package', 
   assert.deepEqual([...glob.ids], ['CVE-1', 'CVE-2'])
   assert.deepEqual([...glob.fixedAll], ['10.5.1', '10.6.0'])
   assert.equal(summary.findings.length, 1)
-  assert.deepEqual(summary.unlisted, { unfixed: { HIGH: 2 }, low: 2 })
+  // Two combinations sharing a template count each unlisted item once.
+  assert.deepEqual(summary.unlisted, { unfixed: { HIGH: 1 }, low: 1 })
   assert.equal(itemCount(summary), 3)
 })
 
