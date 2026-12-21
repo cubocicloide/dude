@@ -30,7 +30,7 @@ definitions:
   services:
 {{#if withPostgres}}
     postgres:
-      image: postgres:17-alpine
+      image: postgres:19-alpine
       variables:
         POSTGRES_DB: app
         POSTGRES_USER: postgres
@@ -38,7 +38,7 @@ definitions:
 {{/if}}
 {{#if withRedis}}
     redis:
-      image: redis:7-alpine
+      image: redis:8-alpine
 {{/if}}
 {{/if}}
 

@@ -138,7 +138,7 @@ variable "worker_replicas" {
 variable "redis_image" {
   description = "Redis image used as the Celery broker and result backend."
   type        = string
-  default     = "docker.io/library/redis:7-alpine"
+  default     = "docker.io/library/redis:8-alpine"
 }
 {{/if}}
 
@@ -159,7 +159,7 @@ variable "debug" {
 variable "db_version" {
   description = "PostgreSQL major version."
   type        = string
-  default     = "16"
+  default     = "18"
 }
 
 variable "db_sku_name" {
