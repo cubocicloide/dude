@@ -14,6 +14,6 @@ export const iacPushCommand: StackCommandDef = {
     const tag = resolveTag(projectRoot, args)
     if (!tag) process.exit(1)
     const target = requireEcsTarget(projectRoot, profile)
-    process.exit(doPush(projectRoot, profile, tag, target))
+    process.exit(doPush(projectRoot, profile, tag, target, env))
   },
 }

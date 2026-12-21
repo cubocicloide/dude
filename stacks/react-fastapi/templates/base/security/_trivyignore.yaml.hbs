@@ -47,3 +47,16 @@ misconfigurations:
       in; it is started on demand, never deployed, and never exposed. Running
       as root is what lets those tools write to the mounted credential caches
       whatever your host UID happens to be.
+{{#if withAzureAks}}
+
+  - id: AVD-AZU-0041
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The AKS API server admits any address until `api_authorized_ip_ranges` is
+      set in the environment's terraform.tfvars: the addresses `dude iac` and
+      Terraform run from cannot be known when the project is scaffolded, and a
+      list that leaves them out locks apply and deploy out of the cluster.
+      Access still requires your Azure identity. List your office, VPN and CI
+      addresses there before production (see the Deploy page).
+{{/if}}

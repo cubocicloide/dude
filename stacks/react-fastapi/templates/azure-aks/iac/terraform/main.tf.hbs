@@ -77,6 +77,20 @@ resource "azurerm_kubernetes_cluster" "this" {
   # wants. Set this to "Standard" in a production environment's tfvars.
   sku_tier = "Free"
 
+  # Kubernetes RBAC on (the Azure default, stated so it cannot silently change):
+  # Helm and `dude iac` act through the cluster's own role bindings.
+  role_based_access_control_enabled = true
+
+  # The API server is public, like the cluster's own kubeconfig expects; list
+  # the addresses `dude iac` and Terraform run from in `api_authorized_ip_ranges`
+  # to admit only those. Empty (the default) admits any address.
+  dynamic "api_server_access_profile" {
+    for_each = length(var.api_authorized_ip_ranges) > 0 ? [1] : []
+    content {
+      authorized_ip_ranges = var.api_authorized_ip_ranges
+    }
+  }
+
   default_node_pool {
     name                 = "system"
     vm_size              = var.node_vm_size

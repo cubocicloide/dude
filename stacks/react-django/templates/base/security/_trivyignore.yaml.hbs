@@ -1,0 +1,96 @@
+# Trivy ignore file — accepted findings, with the reason recorded next to each.
+#
+# This is for findings that are *by design* and will never be "fixed", so they
+# would otherwise reappear on every scan. Findings you have merely triaged and
+# intend to address belong in the baseline instead:
+#
+#   dude security accept                 # absorb current findings
+#   dude security verify --rule-id <id>  # confirm a fix, prune from the baseline
+#
+# Wired in by `dude security scan` via --ignorefile; delete this file and every
+# entry below becomes a live finding again.
+
+misconfigurations:
+  - id: DS002
+    paths:
+      - backend/Dockerfile
+      - frontend/Dockerfile
+    statement: >
+      Development images only. They are built by `dude up` and never leave the
+      developer's machine{{#if withIac}} — ECS runs backend/Dockerfile.prod and
+      frontend/Dockerfile.prod, both of which do run as an unprivileged user{{/if}}.
+      Forcing a non-root UID here breaks writes to the bind-mounted source tree
+      (`dude db makemigration` writing apps/*/migrations/, for one) on any host
+      whose UID is not 1000.
+{{#if withIac}}
+
+  - id: DS002
+    paths:
+      - iac/runner/Dockerfile
+    statement: >
+      Local tooling container, not a workload. `dude iac *` runs terraform
+      inside it with your own ~/.aws mounted read-only; it is started on demand,
+      never deployed, and never exposed. Running as root is what lets the tools
+      read those credential files (mode 600, owned by your host user) whatever
+      your host UID happens to be.
+
+  - id: AVD-AWS-0053
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The load balancer is the application's public entry point, so it is
+      internet-facing by design. Everything behind it — the ECS tasks, RDS{{#if withRedis}},
+      ElastiCache{{/if}} — admits traffic only from the load balancer or the backend.
+
+  - id: AVD-AWS-0107
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The load balancer's security group admits HTTP and HTTPS from
+      `allowed_cidrs`, which defaults to anywhere because it fronts a public
+      web application. Set `allowed_cidrs` in the environment's terraform.tfvars
+      to restrict it (an internal tool, a staging environment). It is the only
+      group open to the internet: the task, database{{#if withRedis}} and Redis{{/if}} groups admit
+      other security groups only.
+
+  - id: AVD-AWS-0054
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      Plain HTTP is served only when no domain is configured: without
+      `domain_name` and `route53_zone_name` there is no certificate to put on
+      the load balancer, which answers on its AWS DNS name. With them, the HTTP
+      listener only redirects to HTTPS. Configure a domain before production.
+
+  - id: AVD-AWS-0104
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The backend and frontend tasks reach the internet: they pull their images
+      from ECR, read Secrets Manager, ship logs to CloudWatch{{#if withS3}} and use S3{{/if}}
+      through the public AWS endpoints, as there is neither a NAT gateway nor VPC
+      endpoints (each interface endpoint is billed per hour and per zone). The
+      load balancer's egress stays inside the VPC, and the database{{#if withRedis}} and
+      Redis{{/if}} groups have none.
+
+  - id: AVD-AWS-0164
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The subnets are public and hand out public IPs because the ECS tasks run
+      there, to reach AWS without a NAT gateway (about $65/month for a pair).
+      Their security groups admit traffic from the load balancer only; nothing
+      can connect to a task's public IP. Move the tasks to private subnets with
+      NAT if your policy requires it.
+
+  - id: AVD-AWS-0132
+    paths:
+      - iac/terraform/main.tf
+      - iac/terraform/bootstrap/main.tf
+    statement: >
+      The S3 buckets (Terraform state{{#if withS3}}, media{{/if}}) are encrypted at rest with
+      S3-managed keys (SSE-S3). A customer-managed KMS key adds a monthly fee,
+      a charge per request and a key policy to maintain, for control over key
+      rotation and access that this scaffold does not need. Switch to SSE-KMS
+      if your compliance regime requires customer-managed keys.
+{{/if}}

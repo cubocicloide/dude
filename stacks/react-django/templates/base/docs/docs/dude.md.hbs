@@ -243,6 +243,31 @@ git add security/baseline.json && git commit -m "chore(security): update baselin
     `security/baseline.json` must be committed — it is the source of truth for
     accepted findings. Subsequent scans only flag findings that are **not** in the
     baseline.
+
+**Baseline or ignore file?** Two mechanisms, deliberately different:
+
+| | Use for | Behaviour |
+|-|---------|-----------|
+| `security/baseline.json` | findings you have triaged and mean to address | fingerprinted; a finding reappears as *new* if its location changes, and `dude security verify` prunes it once fixed |
+| `security/.trivyignore.yaml` | findings that are correct **by design** and will never be fixed | matched by rule id + path; permanently silent, with a `statement:` recording why |
+
+The scaffold ships an ignore entry for **DS002** (container runs as root) on
+`backend/Dockerfile` and `frontend/Dockerfile`. Those are the development images
+that `dude up` builds — they never leave your machine, they bind-mount your
+source tree, and pinning them to a non-root UID breaks writes back into it (the
+migrations `dude db makemigration` generates, for instance) on any host whose
+UID is not 1000.{{#if withIac}} The images that actually ship — `Dockerfile.prod` for both
+backend and frontend — do run unprivileged.
+
+The AWS infrastructure adds the choices this scaffold makes on purpose: a
+public load balancer, plain HTTP until a domain is configured, tasks in public
+subnets reaching AWS without a NAT gateway, S3-managed rather than KMS keys, and
+the root-run IaC tooling container. Each entry says why, and what to change if
+your policy disagrees — read them before you deploy to production.
+
+Trivy is also pointed away from `.terraform/`: once `dude iac init` has run,
+that directory holds the vendored source of every third-party Terraform module,
+and its misconfigurations are not yours to fix.{{/if}}
 {{#if withIac}}
 
 ---

@@ -16,7 +16,7 @@
 locals {
   name          = "${var.project_name}-${var.environment}"
   backend_port  = 8000
-  frontend_port = 80
+  frontend_port = 8080
   with_domain   = var.domain_name != "" && var.route53_zone_name != ""
 
   # Host + URL the app is served on — the custom domain when configured,
@@ -100,11 +100,12 @@ resource "aws_security_group" "alb" {
     cidr_blocks = var.allowed_cidrs
   }
 
+  # The ALB only ever connects to its targets, which are inside the VPC.
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [aws_vpc.this.cidr_block]
   }
 
   lifecycle {
@@ -234,12 +235,8 @@ resource "aws_security_group" "db" {
     security_groups = [aws_security_group.backend.id]
   }
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # No egress rule: the database never opens a connection, and replies to the
+  # connections it accepts are allowed by the group's state tracking.
 
   lifecycle {
     create_before_destroy = true
@@ -254,6 +251,9 @@ resource "aws_db_instance" "this" {
 
   allocated_storage = var.db_allocated_storage
   storage_type      = "gp3"
+  # Encryption at rest, with the AWS-managed RDS key. It can only be chosen when
+  # the instance is created: turning it on later replaces the database.
+  storage_encrypted = true
 
   db_name  = "app"
   username = "app"
@@ -313,6 +313,15 @@ resource "aws_s3_bucket" "media" {
   force_destroy = true
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "media" {
+  bucket = aws_s3_bucket.media.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
 resource "aws_s3_bucket_public_access_block" "media" {
   bucket                  = aws_s3_bucket.media.id
   block_public_acls       = true
@@ -352,12 +361,8 @@ resource "aws_security_group" "redis" {
     security_groups = [aws_security_group.backend.id]
   }
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # No egress rule: Redis never opens a connection, and replies to the
+  # connections it accepts are allowed by the group's state tracking.
 
   lifecycle {
     create_before_destroy = true
@@ -486,6 +491,10 @@ resource "aws_lb" "this" {
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb.id]
   subnets            = aws_subnet.public[*].id
+
+  # Drop requests whose header names are not valid HTTP, instead of passing
+  # them on to Django and nginx (request smuggling).
+  drop_invalid_header_fields = true
 }
 
 resource "aws_lb_target_group" "frontend" {

@@ -53,6 +53,12 @@ node_vm_size       = "Standard_D2s_v3"
 node_count         = 2
 node_min_count     = 2
 node_max_count     = 4
+
+# Addresses allowed to reach the cluster's API server (kubectl, helm, and
+# Terraform itself). Empty admits any address; list every place `dude iac` runs
+# from — your office or VPN, CI runners — to close it to everything else:
+#   api_authorized_ip_ranges = ["203.0.113.10/32"]
+api_authorized_ip_ranges = []
 {{#if withPostgres}}
 
 # Azure Database for PostgreSQL (Flexible Server)
