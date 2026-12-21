@@ -22,11 +22,8 @@ workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
-variables:
-  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-
 lint:
-  image: node:22-bookworm
+  image: node:26-bookworm
   cache:
     key:
       files:
@@ -34,10 +31,9 @@ lint:
     paths:
       - .pnpm-store
   script:
-    # pnpm 10 unless package.json pins one ("packageManager"): newer majors fail the
-    # install on dependencies' build scripts that are not explicitly allowed.
-    - corepack enable
-    - corepack prepare pnpm@10 --activate
+    # pnpm 10: newer majors fail the install on dependencies' build scripts that are
+    # not explicitly allowed. From npm, since Node 25+ ships without corepack.
+    - npm install -g pnpm@10
     - pnpm config set store-dir "$CI_PROJECT_DIR/.pnpm-store"
     - pnpm install
     - pnpm --dir frontend install
@@ -45,7 +41,7 @@ lint:
     - pnpm dude review
 
 backend:
-  image: ghcr.io/astral-sh/uv:python3.13-bookworm-slim
+  image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
 {{#if withServices}}
   services:
 {{#if withPostgres}}

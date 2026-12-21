@@ -4,7 +4,7 @@
 # There is deliberately NO ENTRYPOINT: the one-off ECS tasks (migrate) and the
 # worker/beat services reuse this image and fully replace CMD with their
 # own command (e.g. ["/app/.venv/bin/python", "manage.py", "migrate", "--noinput"]).
-FROM python:3.13-slim
+FROM python:3.14-slim
 WORKDIR /app
 
 # Install uv (fast Python package manager)

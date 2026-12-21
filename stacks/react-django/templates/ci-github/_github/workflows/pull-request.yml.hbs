@@ -30,9 +30,6 @@ concurrency:
   group: pull-request-$\{{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-
 jobs:
   lint:
     name: Lint, ESLint and API contract
@@ -41,10 +38,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      # pnpm 10 unless package.json pins one ("packageManager"): newer majors fail the
-      # install on dependencies' build scripts that are not explicitly allowed.
-      - run: corepack enable && corepack prepare pnpm@10 --activate && pnpm config set store-dir ~/.pnpm-store
+          node-version: 26
+      # pnpm 10: newer majors fail the install on dependencies' build scripts that are
+      # not explicitly allowed. From npm, since Node 25+ ships without corepack.
+      - run: npm install -g pnpm@10 && pnpm config set store-dir ~/.pnpm-store
       - uses: actions/cache@v6
         with:
           path: ~/.pnpm-store
@@ -99,7 +96,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install
         run: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
       - name: Ruff
