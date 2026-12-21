@@ -1,10 +1,11 @@
 import js from '@eslint/js'
+import { defineConfig } from 'eslint/config'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ['dist'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -23,8 +24,9 @@ export default tseslint.config(
     },
   },
   {
-    // utils/ never exports components — fast-refresh boundary warnings are noise there
-    files: ['src/utils/**/*.{ts,tsx}'],
+    // utils/ and $hooks/ never export components — fast-refresh boundary warnings are
+    // noise there (an upper-case constant such as APP_TITLE reads as a component)
+    files: ['src/utils/**/*.{ts,tsx}', 'src/$hooks/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

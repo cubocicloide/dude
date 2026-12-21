@@ -14,7 +14,7 @@ export default function UsersPage() {
   const { data, isLoading, isError } = useQuery({ queryKey: ['users'], queryFn: getUsers })
 
   if (isError) {
-    return <Alert type="error" showIcon message="Could not load users" />
+    return <Alert type="error" showIcon title="Could not load users" />
   }
 
   return (

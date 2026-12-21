@@ -37,7 +37,7 @@ export default function UserDetailPage() {
       {isLoading ? (
         <Spin />
       ) : isError || !user ? (
-        <Alert type="error" showIcon message="User not found" />
+        <Alert type="error" showIcon title="User not found" />
       ) : (
         <Descriptions column={1} bordered size="small">
           <Descriptions.Item label="ID">{user.id}</Descriptions.Item>

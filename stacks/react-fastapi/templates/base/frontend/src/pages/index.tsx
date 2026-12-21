@@ -29,7 +29,7 @@ export default function HomePage() {
   const statusOk = !isLoading && !isError && data?.status === 'ok'
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
       {/* Hero */}
       <Card>
         <Space align="start" size="large">
@@ -142,7 +142,7 @@ export default function HomePage() {
 
       {/* Commands reference */}
       <Card title="dude CLI reference">
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
           {GROUPS.map((group) => (
             <div key={group}>
               <Text
@@ -158,7 +158,7 @@ export default function HomePage() {
               >
                 {group}
               </Text>
-              <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <Space orientation="vertical" size={4} style={{ width: '100%' }}>
                 {COMMANDS.filter((c) => c.group === group).map(({ cmd, desc }) => (
                   <Row key={cmd} gutter={8} align="middle" wrap>
                     <Col xs={24} md={10}>
@@ -179,7 +179,7 @@ export default function HomePage() {
           style={{ marginTop: 16 }}
           type="info"
           showIcon
-          message={
+          title={
             <Text>
               Run <Text code>dude help</Text> for a live, always-up-to-date overview, or{' '}
               <Text code>dude help &lt;command&gt;</Text> for flags.
