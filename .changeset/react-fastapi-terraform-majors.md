@@ -8,7 +8,7 @@ Terraform providers and modules on their current majors in the IaC overlays (#21
 
 - EKS 21 no longer lets EKS install its default add-ons, so the cluster now declares `coredns`, `kube-proxy` and `vpc-cni` (installed before the nodes) itself; without them the nodes never become Ready.
 - EKS 21 lowers the node group's IMDS hop limit to 1: pods that do not use the host network can no longer reach instance metadata. Nothing the scaffold runs needs it (the load balancer controller and external-dns use IRSA, and the controller is given its region and VPC id).
-- The IRSA roles use the renamed `iam-role-for-service-accounts` module, keep their exact names (`use_name_prefix = false`), and are read through its `arn` output.
+- The IRSA roles use the renamed `iam-role-for-service-accounts` module, keep their exact names (`use_name_prefix = false`), and are read through its `arn` output. Their policies are named after the environment (`<project>-<env>-alb-controller`, `<project>-<env>-external-dns`): left unset, the module would give every environment the same fixed policy name, and a second environment in the account could not create it.
 - The RDS master password is passed write-only (`password_wo`), so it is no longer stored in the Terraform state; bump `password_wo_version` to rotate it.
 - The Helm releases use the Helm provider 3 syntax: `kubernetes = { … }` in the provider, and one `set = [ … ]` list per release.
 

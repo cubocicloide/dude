@@ -100,7 +100,11 @@ module "lb_controller_irsa" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
   version = "~> 6.0"
 
+  # Exact names: with use_name_prefix = false the module would otherwise name the
+  # policy plain "AWS_Load_Balancer_Controller", which a second environment or
+  # project in the same account could not create again.
   name                                   = "${local.name}-alb-controller"
+  policy_name                            = "${local.name}-alb-controller"
   use_name_prefix                        = false
   attach_load_balancer_controller_policy = true
 
@@ -207,6 +211,7 @@ module "external_dns_irsa" {
   version = "~> 6.0"
 
   name                          = "${local.name}-external-dns"
+  policy_name                   = "${local.name}-external-dns"
   use_name_prefix               = false
   attach_external_dns_policy    = true
   external_dns_hosted_zone_arns = [data.aws_route53_zone.this[0].arn]
