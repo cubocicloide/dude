@@ -48,11 +48,11 @@ backend:
 {{#if withServices}}
   services:
 {{#if withPostgres}}
-    - name: postgres:17-alpine
+    - name: postgres:19-alpine
       alias: postgres
 {{/if}}
 {{#if withRedis}}
-    - name: redis:7-alpine
+    - name: redis:8-alpine
       alias: redis
 {{/if}}
 {{/if}}

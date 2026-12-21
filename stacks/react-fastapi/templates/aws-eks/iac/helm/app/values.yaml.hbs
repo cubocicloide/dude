@@ -75,7 +75,7 @@ database:
 ## Redis runs in-cluster (broker/result backend for Celery).
 redis:
   enabled: {{withRedis}}
-  image: redis:7-alpine
+  image: redis:8-alpine
   port: 6379
   resources:
     requests:

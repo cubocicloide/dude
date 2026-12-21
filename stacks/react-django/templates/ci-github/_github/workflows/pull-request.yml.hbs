@@ -59,7 +59,7 @@ jobs:
     services:
 {{#if withPostgres}}
       postgres:
-        image: postgres:17-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_DB: app
           POSTGRES_USER: postgres
@@ -72,7 +72,7 @@ jobs:
 {{/if}}
 {{#if withRedis}}
       redis:
-        image: redis:7-alpine
+        image: redis:8-alpine
         ports:
           - 6379:6379
         options: >-

@@ -39,10 +39,10 @@ view, ORM **writes only in `services.py`**, every app has migrations and a
 - [uv](https://docs.astral.sh/uv/) (recommended)
 - Docker (recommended for full-stack dev)
 {{#if withPostgres}}
-- PostgreSQL 17 (SQLite is used when `DATABASE_URL` is unset)
+- PostgreSQL 19 (SQLite is used when `DATABASE_URL` is unset)
 {{/if}}
 {{#if withCelery}}
-- Redis 7
+- Redis 8
 {{/if}}
 
 ## Run with Docker

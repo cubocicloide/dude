@@ -246,7 +246,7 @@ resource "aws_security_group" "db" {
 resource "aws_db_instance" "this" {
   identifier     = "${local.name}-db"
   engine         = "postgres"
-  engine_version = "16"
+  engine_version = "18"
   instance_class = var.db_instance_class
 
   allocated_storage = var.db_allocated_storage

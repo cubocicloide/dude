@@ -62,7 +62,7 @@ services:
 {{#if withPostgres}}
 
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -70,8 +70,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
     ports:
       - "5432:5432"
+    # The image keeps its data under /var/lib/postgresql/<major>/docker (PostgreSQL
+    # 18+): mount the parent. Moving to a new major needs pg_upgrade or a dump and
+    # restore, not just a new tag.
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
       interval: 5s
@@ -116,7 +119,7 @@ services:
 {{#if withRedis}}
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     ports:
       - "6379:6379"

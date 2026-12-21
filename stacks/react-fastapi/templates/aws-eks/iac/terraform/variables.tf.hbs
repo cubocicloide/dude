@@ -108,21 +108,21 @@ variable "external_dns_chart_version" {
 
 # ── RDS (PostgreSQL) ────────────────────────────────────────────────────────────
 variable "db_engine_version" {
-  description = "PostgreSQL engine version. A bare major (e.g. \"17\") lets RDS pick the latest supported minor; the AWS provider prefix-matches it so there's no perpetual diff."
+  description = "PostgreSQL engine version. A bare major (e.g. \"18\") lets RDS pick the latest supported minor; the AWS provider prefix-matches it so there's no perpetual diff."
   type        = string
-  default     = "17"
+  default     = "18"
 }
 
 variable "db_parameter_group_family" {
   description = "RDS parameter group family."
   type        = string
-  default     = "postgres17"
+  default     = "postgres18"
 }
 
 variable "db_major_engine_version" {
   description = "Major engine version for the option group."
   type        = string
-  default     = "17"
+  default     = "18"
 }
 
 variable "db_instance_class" {
