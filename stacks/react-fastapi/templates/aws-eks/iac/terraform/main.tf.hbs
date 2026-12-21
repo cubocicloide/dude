@@ -9,7 +9,7 @@ data "aws_availability_zones" "available" {
 # ── Network ───────────────────────────────────────────────────────────────────
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
-  version = "~> 5.13"
+  version = "~> 6.0"
 
   name = local.name
   cidr = var.vpc_cidr
@@ -39,13 +39,25 @@ module "vpc" {
 # ── EKS cluster + managed node group ────────────────────────────────────────────
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
-  version = "~> 20.24"
+  version = "~> 21.0"
 
-  cluster_name    = local.name
-  cluster_version = var.cluster_version
+  name               = local.name
+  kubernetes_version = var.cluster_version
 
-  cluster_endpoint_public_access           = true
+  endpoint_public_access                   = true
   enable_cluster_creator_admin_permissions = true
+
+  # From v21 the module no longer lets EKS install its default add-ons on its own
+  # (bootstrap_self_managed_addons is hard-wired to false): without these the
+  # nodes never get a pod network and stay NotReady. vpc-cni goes in before the
+  # node group so the first nodes join with networking in place.
+  addons = {
+    coredns    = {}
+    kube-proxy = {}
+    vpc-cni = {
+      before_compute = true
+    }
+  }
 
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
@@ -57,12 +69,12 @@ module "eks" {
       max_size       = var.node_max_size
       desired_size   = var.node_desired_size
 
-      # IMDSv2 is not configured here on purpose: the module already defaults
+      # IMDSv2 is not configured here on purpose: the module defaults
       # `metadata_options` to { http_endpoint = "enabled", http_tokens =
-      # "required", http_put_response_hop_limit = 2 }. That variable is
-      # replaced wholesale rather than merged, so overriding it with just
-      # `http_tokens` would silently drop the hop limit to the AWS default of
-      # 1 and cut pods off from the instance metadata endpoint.
+      # "required", http_put_response_hop_limit = 1 }, so pods cannot reach the
+      # instance metadata endpoint. Nothing here needs it: the load balancer
+      # controller and external-dns get their credentials through IRSA, and the
+      # controller is given its region and VPC id below.
     }
   }
 }
@@ -85,10 +97,15 @@ locals {
 
 # ── AWS Load Balancer Controller (for ALB Ingress) ──────────────────────────────
 module "lb_controller_irsa" {
-  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
-  version = "~> 5.44"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
+  version = "~> 6.0"
 
-  role_name                              = "${local.name}-alb-controller"
+  # Exact names: with use_name_prefix = false the module would otherwise name the
+  # policy plain "AWS_Load_Balancer_Controller", which a second environment or
+  # project in the same account could not create again.
+  name                                   = "${local.name}-alb-controller"
+  policy_name                            = "${local.name}-alb-controller"
+  use_name_prefix                        = false
   attach_load_balancer_controller_policy = true
 
   oidc_providers = {
@@ -106,30 +123,32 @@ resource "helm_release" "alb_controller" {
   namespace  = "kube-system"
   version    = var.alb_controller_chart_version
 
-  set {
-    name  = "clusterName"
-    value = module.eks.cluster_name
-  }
-  set {
-    name  = "region"
-    value = var.region
-  }
-  set {
-    name  = "vpcId"
-    value = module.vpc.vpc_id
-  }
-  set {
-    name  = "serviceAccount.create"
-    value = "true"
-  }
-  set {
-    name  = "serviceAccount.name"
-    value = "aws-load-balancer-controller"
-  }
-  set {
-    name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
-    value = module.lb_controller_irsa.iam_role_arn
-  }
+  set = [
+    {
+      name  = "clusterName"
+      value = module.eks.cluster_name
+    },
+    {
+      name  = "region"
+      value = var.region
+    },
+    {
+      name  = "vpcId"
+      value = module.vpc.vpc_id
+    },
+    {
+      name  = "serviceAccount.create"
+      value = "true"
+    },
+    {
+      name  = "serviceAccount.name"
+      value = "aws-load-balancer-controller"
+    },
+    {
+      name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+      value = module.lb_controller_irsa.arn
+    },
+  ]
 
   depends_on = [module.eks]
 }
@@ -188,10 +207,12 @@ resource "aws_acm_certificate_validation" "app" {
 # below) so they don't outlive the ALB they point at.
 module "external_dns_irsa" {
   count   = var.domain_name == "" ? 0 : 1
-  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
-  version = "~> 5.44"
+  source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts"
+  version = "~> 6.0"
 
-  role_name                     = "${local.name}-external-dns"
+  name                          = "${local.name}-external-dns"
+  policy_name                   = "${local.name}-external-dns"
+  use_name_prefix               = false
   attach_external_dns_policy    = true
   external_dns_hosted_zone_arns = [data.aws_route53_zone.this[0].arn]
 
@@ -211,30 +232,32 @@ resource "helm_release" "external_dns" {
   namespace  = "kube-system"
   version    = var.external_dns_chart_version
 
-  set {
-    name  = "provider"
-    value = "aws"
-  }
-  set {
-    name  = "policy"
-    value = "upsert-only"
-  }
-  set {
-    name  = "txtOwnerId"
-    value = local.name
-  }
-  set {
-    name  = "domainFilters[0]"
-    value = var.route53_zone_name
-  }
-  set {
-    name  = "serviceAccount.name"
-    value = "external-dns"
-  }
-  set {
-    name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
-    value = module.external_dns_irsa[0].iam_role_arn
-  }
+  set = [
+    {
+      name  = "provider"
+      value = "aws"
+    },
+    {
+      name  = "policy"
+      value = "upsert-only"
+    },
+    {
+      name  = "txtOwnerId"
+      value = local.name
+    },
+    {
+      name  = "domainFilters[0]"
+      value = var.route53_zone_name
+    },
+    {
+      name  = "serviceAccount.name"
+      value = "external-dns"
+    },
+    {
+      name  = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+      value = module.external_dns_irsa[0].arn
+    },
+  ]
 
   depends_on = [module.eks]
 }
@@ -278,7 +301,7 @@ resource "aws_security_group" "rds" {
 
 module "rds" {
   source  = "terraform-aws-modules/rds/aws"
-  version = "~> 6.10"
+  version = "~> 7.0"
 
   identifier = "${local.name}-postgres"
 
@@ -294,8 +317,11 @@ module "rds" {
 
   db_name  = var.db_name
   username = var.db_username
-  password = random_password.db.result
-  port     = 5432
+  # RDS module v7 only takes the write-only form: the password is sent to AWS
+  # but never stored in state. Bump password_wo_version to push a new one.
+  password_wo         = random_password.db.result
+  password_wo_version = 1
+  port                = 5432
 
   # Manage the password ourselves via random_password (above) — not Secrets Manager.
   manage_master_user_password = false

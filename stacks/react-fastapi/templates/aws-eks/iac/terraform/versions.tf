@@ -1,18 +1,19 @@
 terraform {
-  required_version = ">= 1.6.0"
+  # 1.11 for the write-only RDS password (password_wo) the RDS module v7 requires.
+  required_version = ">= 1.11.1"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.60"
+      version = "~> 6.0"
     }
     kubernetes = {
       source  = "hashicorp/kubernetes"
-      version = "~> 2.31"
+      version = "~> 3.0"
     }
     helm = {
       source  = "hashicorp/helm"
-      version = "~> 2.17"
+      version = "~> 3.0"
     }
     random = {
       source  = "hashicorp/random"

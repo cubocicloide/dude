@@ -49,7 +49,8 @@ covers both. The role assignment matters because the container apps are granted
 registry password on each app.
 
 On a brand-new subscription, register the resource providers this scaffold uses
-(free, once per subscription, a couple of minutes to propagate):
+(free, once per subscription, a couple of minutes to propagate).
+Terraform does not: the azurerm provider (5.x) registers none on its own.
 
 ```bash
 for p in App OperationalInsights Network Storage ContainerRegistry \

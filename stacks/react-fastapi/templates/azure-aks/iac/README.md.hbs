@@ -65,7 +65,8 @@ az account list --output table
 ```
 
 On a brand-new subscription, also register the resource providers this scaffold
-uses (free, once per subscription, takes a couple of minutes to propagate):
+uses (free, once per subscription, takes a couple of minutes to propagate).
+Terraform does not: the azurerm provider (5.x) registers none on its own.
 
 ```bash
 for p in Compute Network Storage ContainerService ContainerRegistry \
