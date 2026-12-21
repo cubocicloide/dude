@@ -94,7 +94,7 @@ services:
       - ./backend/app:/app/app
 
   flower:
-    image: mher/flower:2.0
+    image: mher/flower:2.2
     restart: unless-stopped
     environment:
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
