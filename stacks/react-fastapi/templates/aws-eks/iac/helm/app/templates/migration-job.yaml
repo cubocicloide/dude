@@ -27,7 +27,7 @@ spec:
         - name: migrate
           image: {{ include "app.backendImage" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["uv", "run", "alembic", "upgrade", "head"]
+          command: ["alembic", "upgrade", "head"]
           env:
             # This hook runs before the chart's ConfigMap/Secret exist, so source
             # DATABASE_URL directly from values (deploy injects it via --set-string)

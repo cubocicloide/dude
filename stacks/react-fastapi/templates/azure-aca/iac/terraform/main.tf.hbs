@@ -435,16 +435,15 @@ resource "azurerm_container_app" "worker" {
     min_replicas = var.worker_replicas
     max_replicas = var.worker_replicas
 
-    # `uv run`, and not a bare `celery`: the production image installs its
-    # dependencies into a uv-managed virtualenv that is not on PATH, which is
-    # why its own CMD is `uv run uvicorn …` too.
+    # A bare `celery`: the production image puts its virtualenv's commands on
+    # PATH, which is how its own CMD runs `uvicorn` too.
     container {
       name    = "worker"
       image   = local.backend_image
       cpu     = var.worker_cpu
       memory  = var.worker_memory
-      command = ["uv"]
-      args    = ["run", "celery", "-A", "app.worker.celery_app", "worker", "--loglevel=info"]
+      command = ["celery"]
+      args    = ["-A", "app.worker.celery_app", "worker", "--loglevel=info"]
 
       dynamic "env" {
         for_each = local.common_env
@@ -504,8 +503,8 @@ resource "azurerm_container_app" "beat" {
       image   = local.backend_image
       cpu     = 0.25
       memory  = "0.5Gi"
-      command = ["uv"]
-      args    = ["run", "celery", "-A", "app.worker.celery_app", "beat", "--loglevel=info"]
+      command = ["celery"]
+      args    = ["-A", "app.worker.celery_app", "beat", "--loglevel=info"]
 
       dynamic "env" {
         for_each = local.common_env
@@ -570,8 +569,8 @@ resource "azurerm_container_app_job" "migrate" {
       image   = local.backend_image
       cpu     = 0.5
       memory  = "1Gi"
-      command = ["uv"]
-      args    = ["run", "alembic", "upgrade", "head"]
+      command = ["alembic"]
+      args    = ["upgrade", "head"]
 
       dynamic "env" {
         for_each = local.common_env
