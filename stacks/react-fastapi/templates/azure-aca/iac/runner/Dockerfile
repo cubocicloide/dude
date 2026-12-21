@@ -22,7 +22,7 @@ FROM debian:bookworm-slim
 ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG TF_VERSION=1.10.5
+ARG TF_VERSION=1.17.3
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       curl unzip ca-certificates bash less git gnupg lsb-release \

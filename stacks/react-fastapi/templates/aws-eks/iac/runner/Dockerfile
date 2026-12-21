@@ -16,7 +16,7 @@ ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Keep kubectl within ±1 minor of the EKS control plane (currently 1.36).
-ARG TF_VERSION=1.10.5
+ARG TF_VERSION=1.17.3
 ARG KUBECTL_VERSION=1.36.0
 ARG HELM_VERSION=3.16.4
 ARG K9S_VERSION=0.32.7

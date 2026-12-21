@@ -1,7 +1,7 @@
 provider "aws" {
   region = var.region
 
-  # Pin to the standard public endpoints — the AWS provider 5.x enables
+  # Pin to the standard public endpoints — the AWS provider can enable
   # endpoint discovery by default and can return VPC-endpoint-scoped URLs
   # that don't resolve from a local machine.
   endpoints {
@@ -33,12 +33,13 @@ provider "kubernetes" {
   }
 }
 
+# Helm provider 3: `kubernetes` and `exec` are attributes, not blocks.
 provider "helm" {
-  kubernetes {
+  kubernetes = {
     host                   = module.eks.cluster_endpoint
     cluster_ca_certificate = base64decode(module.eks.cluster_certificate_authority_data)
 
-    exec {
+    exec = {
       api_version = "client.authentication.k8s.io/v1beta1"
       command     = "aws"
       args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name, "--region", var.region]
