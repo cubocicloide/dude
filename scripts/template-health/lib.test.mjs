@@ -136,7 +136,7 @@ const result = (label, extra = {}) => ({
   findings: [
     { kind: 'vulnerability', tool: 'trivy-fs', rule: 'CVE-1', severity: 'MEDIUM', package: 'glob', installed: '10.5.0', fixed: '10.5.1', file: 'e2e/package.json', template: 'base/e2e/package.json.hbs', line: 0 },
     { kind: 'vulnerability', tool: 'trivy-fs', rule: 'CVE-2', severity: 'CRITICAL', package: 'glob', installed: '10.5.0', fixed: '10.6.0', file: 'e2e/package.json', template: 'base/e2e/package.json.hbs', line: 0 },
-    { kind: 'finding', tool: 'trivy-fs', rule: 'DS002', severity: 'HIGH', title: 'root | user', file: 'backend/Dockerfile', template: 'base/backend/Dockerfile', line: 3, url: 'https://x/ds002' },
+    { kind: 'finding', tool: 'trivy-fs', rule: 'DS002', severity: 'HIGH', title: 'root | user C:\\', file: 'backend/Dockerfile', template: 'base/backend/Dockerfile', line: 3, url: 'https://x/ds002' },
     { kind: 'unfixed', tool: 'trivy-image', rule: 'CVE-9', severity: 'HIGH', package: 'libc', file: 'backend/Dockerfile.prod', template: null, line: 0 },
     { kind: 'finding', tool: 'bandit', rule: 'B101', severity: 'LOW', title: 'assert', file: 'backend/x.py', template: 'base/backend/x.py', line: 1 },
   ],
@@ -160,7 +160,7 @@ test('renderReport carries the marker, escapes cells and names the template', ()
   const body = renderReport('react-x', aggregate([result('aws-eks')]), { runUrl: 'https://run', date: '2026-12-21' })
   assert.ok(body.startsWith(MARKER('react-x')))
   assert.match(body, /\| major \| `vite` \| \^5 \| \^8 \| `base\/frontend\/package.json.hbs` \|/)
-  assert.match(body, /root \\\| user/)
+  assert.ok(body.includes('root \\| user C:\\\\ |'), 'pipes and backslashes escaped')
   assert.match(body, /\[DS002\]\(https:\/\/x\/ds002\)/)
   assert.match(body, /no fixed version yet: 1 HIGH/)
 })

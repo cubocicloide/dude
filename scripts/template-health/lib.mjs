@@ -143,8 +143,10 @@ function where(item) {
   return item.template ? `\`${item.template}\`` : `\`${item.file}\` (not from a template)`
 }
 
+// Backslashes first: a trailing `\` would otherwise escape the cell's closing `|`.
 function cell(text) {
   return String(text ?? '')
+    .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/\s+/g, ' ')
     .trim()
