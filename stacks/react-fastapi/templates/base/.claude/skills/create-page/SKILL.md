@@ -130,7 +130,7 @@ export default function TodosPage() {
   const { data, isLoading } = useQuery({ queryKey: ['todos'], queryFn: getTodos })
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
       <Title level={2}>Todos</Title>
       <Card>
         <Table loading={isLoading} dataSource={data ?? []} rowKey="id" columns={[/* … */]} />
@@ -156,7 +156,10 @@ in `$components/Layout/constants.tsx` (key = first path segment, with an
 
 Constraints to honour while writing:
 - Use `antd` components and `@ant-design/icons` — match the existing visual
-  language; avoid bespoke CSS when an antd component exists.
+  language; avoid bespoke CSS when an antd component exists. This is Ant Design 6:
+  props it deprecated log a warning in the browser console in dev (for instance
+  `Space` takes `orientation`, not `direction`; `Alert` takes `title`, not
+  `message`), so check the console and use the prop the warning names.
 - Fetch through `@tanstack/react-query` + the generated `@/openapi` client; never
   hand-write `fetch` calls or edit `frontend/src/openapi/` by hand.
 - Global client state lives in a zustand store under `$hooks/` — mirror
