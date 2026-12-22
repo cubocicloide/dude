@@ -189,6 +189,41 @@ refused. Setting the list back to `[]` reopens it.
 is set; the scaffold records it as accepted in `security/.trivyignore.yaml`,
 with this reason. Restrict it before production.
 
+The scan also reports that the cluster is not private (AZU-0065), accepted for
+the same reason: a private cluster's API server is reachable only from inside
+the VNet, and `dude iac`, Terraform and CI run outside it.
+
+## Cluster logs and monitoring
+
+Container Insights — the cluster's logs and metrics in Azure Monitor — is off.
+It needs a Log Analytics workspace, billed per GB ingested, and a dev cluster
+rarely needs it: `dude iac status` shows the release and its pods, and
+`kubectl logs` in `dude iac shell` reads a pod's logs. To turn it on, add a
+workspace to `iac/terraform/main.tf`:
+
+```hcl
+resource "azurerm_log_analytics_workspace" "this" {
+  name                = "${local.name}-logs"
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  tags                = local.tags
+}
+```
+
+point the cluster at it, inside `resource "azurerm_kubernetes_cluster" "this"`:
+
+```hcl
+  oms_agent {
+    log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+  }
+```
+
+and `dude iac apply`. `dude security scan` reports the missing monitoring as
+AZU-0040, accepted in `security/.trivyignore.yaml` while it is off: remove that
+entry once it is on.
+
 ## Add another environment (staging, prod, …)
 
 Environments are independent infrastructure (their own resource group, cluster{{#if withPostgres}},

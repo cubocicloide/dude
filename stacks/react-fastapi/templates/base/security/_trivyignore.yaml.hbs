@@ -59,6 +59,25 @@ misconfigurations:
       list that leaves them out locks apply and deploy out of the cluster.
       Access still requires your Azure identity. List your office, VPN and CI
       addresses there before production (see the Deploy page).
+
+  - id: AZU-0065
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      A private cluster puts the API server inside the VNet, where `dude iac`,
+      Terraform's helm and kubernetes providers and CI cannot reach it without a
+      VPN or a jump host the scaffold does not have. The public API server
+      still requires your Azure identity, and `api_authorized_ip_ranges`
+      (AZU-0041) restricts the addresses it admits.
+
+  - id: AZU-0040
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      Container Insights is off. It sends the cluster's logs and metrics to a
+      Log Analytics workspace, billed per GB ingested, which a dev cluster
+      rarely needs: `kubectl logs`, in `dude iac shell`, reads pod logs without
+      it. To turn it on, see "Cluster logs and monitoring" on the Deploy page.
 {{/if}}
 {{#if withAzure}}
 
@@ -74,4 +93,61 @@ misconfigurations:
       identity, over HTTPS with TLS 1.2, and no blob is public. To restrict it,
       add a `network_rules` block with `default_action = "Deny"` and your
       office, VPN and CI addresses in `ip_rules`.
+
+  - id: AZU-0057
+    paths:
+      - iac/terraform/bootstrap/main.tf
+    statement: >
+      The rule asks for Storage Analytics logging on the Queue service, which
+      the state account does not use: it holds one private blob container.
+      Reads and writes of the state come from `dude iac` and Terraform under
+      your Azure identity or the account key. To audit them, add a diagnostic
+      setting that sends the account's blob logs to a Log Analytics workspace
+      (billed per GB ingested).
+
+  - id: AZU-0060
+    paths:
+      - iac/terraform/bootstrap/main.tf
+    statement: >
+      The state is encrypted at rest with Microsoft-managed keys, twice where
+      `infrastructure_encryption_enabled` is set. A customer-managed key adds a
+      Key Vault, a key, an identity allowed to use it and their rotation to the
+      bootstrap, and a key that is lost or disabled locks every environment out
+      of its state. Add one if your compliance rules require it.
+{{#if withPostgres}}
+
+  # The three PostgreSQL server parameters below are left at the server's
+  # defaults: a parameter Azure rejects for the server's version fails
+  # `dude iac apply`, and these could not be checked against PostgreSQL 18 when
+  # the scaffold was written. Before setting one, see what your server accepts,
+  # in `dude iac shell`:
+  #
+  #   az postgres flexible-server parameter show -g {{projectName}}-<env>-rg \
+  #     -s {{projectName}}-<env>-pg -n <parameter>
+  #
+  # then add an `azurerm_postgresql_flexible_server_configuration` for it and
+  # remove its entry here.
+  - id: AZU-0019
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      `log_connections` is left at the server's default. PostgreSQL 18 turned
+      it from on/off into a list of what to log, and which values Azure accepts
+      for it could not be checked.
+
+  - id: AZU-0024
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      `log_checkpoints` is left at the server's default, which PostgreSQL sets
+      to on since version 15.
+
+  - id: AZU-0021
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      Connection throttling is left at the server's default. Azure's list of
+      PostgreSQL 18 parameters for flexible server does not include
+      `connection_throttle.enable`, the parameter the rule reads.
+{{/if}}
 {{/if}}
