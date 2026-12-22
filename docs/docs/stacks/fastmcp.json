@@ -48,6 +48,20 @@
           "aws-ecs"
         ],
         "hidden": false
+      },
+      {
+        "name": "ci",
+        "flag": "--ci",
+        "type": "select",
+        "prompt": "CI/CD pull-request pipeline (lint, type checks, tests)",
+        "default": "none",
+        "choices": [
+          "none",
+          "github",
+          "gitlab",
+          "bitbucket"
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true
@@ -78,6 +92,11 @@
     {
       "file": "architecture.md",
       "title": "Architecture"
+    },
+    {
+      "file": "ci.md",
+      "title": "CI",
+      "when": "withCi"
     },
     {
       "file": "deploy.md",

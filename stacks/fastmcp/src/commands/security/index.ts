@@ -4,7 +4,7 @@ import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { type Finding, Severity, SEV_LABEL, findingToRecord } from './models.js'
 import { Baseline } from './baseline.js'
-import { ALL_ADAPTERS, DEFAULT_ADAPTERS, type AdapterOpts } from './adapters.js'
+import { ALL_ADAPTERS, DEFAULT_ADAPTERS, adapterOpts } from './adapters.js'
 
 // ── Display helpers ────────────────────────────────────────────────────────────
 
@@ -173,6 +173,8 @@ interface RunConfig {
 
 interface RunResult {
   findings: Finding[]
+  /** The tools that ran, when not all of them did (see `Baseline.classify`). */
+  scanned: string[] | undefined
   newFindings: Finding[]
   knownFindings: Finding[]
   resolved: string[]
@@ -198,8 +200,12 @@ function runScan(config: RunConfig): RunResult {
   const latestDir = path.join(config.reportsRoot, 'latest')
   mkdirSync(runDir, { recursive: true })
 
-  const cachePrefix = path.basename(config.projectRoot)
-  const opts: AdapterOpts = { cachePrefix }
+  const opts = adapterOpts(config.projectRoot)
+  // Bind-mount sources must exist: Docker would create them as root.
+  if (opts.cacheDir) {
+    for (const name of ['pip', 'trivy'])
+      mkdirSync(path.join(opts.cacheDir, name), { recursive: true })
+  }
   const findings: Finding[] = []
   // A scanner that did not run, or left no readable report, has not scanned: its
   // findings are not "none". The scan fails rather than pass, or rewrite the
@@ -259,7 +265,9 @@ function runScan(config: RunConfig): RunResult {
 
   // ── Classify against baseline ────────────────────────────────────────────────
   const baseline = Baseline.load(config.baselinePath)
-  const { newFindings, knownFindings, resolved } = baseline.classify(findings)
+  const everyTool = Object.keys(ALL_ADAPTERS).every((name) => config.adapterNames.includes(name))
+  const scanned = everyTool ? undefined : config.adapterNames
+  const { newFindings, knownFindings, resolved } = baseline.classify(findings, scanned)
 
   // ── Write reports ────────────────────────────────────────────────────────────
   writeFindingsJson(findings, path.join(runDir, 'findings.json'))
@@ -286,6 +294,7 @@ function runScan(config: RunConfig): RunResult {
   const blockingCount = newFindings.filter((f) => f.severity >= config.failOn).length
   return {
     findings,
+    scanned,
     newFindings,
     knownFindings,
     resolved,
@@ -430,7 +439,10 @@ export const securityVerifyCommand: StackCommandDef = {
     })
 
     const baseline = Baseline.load(baselinePath)
-    const { newFindings, knownFindings, resolved } = baseline.classify(result.findings)
+    const { newFindings, knownFindings, resolved } = baseline.classify(
+      result.findings,
+      result.scanned,
+    )
 
     const ruleIdArg = args['rule-id'] as string | undefined
     const ruleIds = ruleIdArg

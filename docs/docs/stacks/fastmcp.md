@@ -25,6 +25,7 @@ answer it non-interactively. Flag names ignore case and dashes, so
 | -------- | ---- | ------- |
 | Project name | `--project-name <value>` | `my-mcp` |
 | Infrastructure-as-Code (Terraform, AWS ECS Fargate) | `--iac <none\|aws-ecs>` | `none` |
+| CI/CD pull-request pipeline (lint, type checks, tests) | `--ci <none\|github\|gitlab\|bitbucket>` | `none` |
 
 ## What it is for
 
@@ -61,6 +62,7 @@ Every scaffolded project gets its own documentation site, served with
 | `dude.md` | Working with dude | always |
 | `connect.md` | Connecting a client | always |
 | `architecture.md` | Architecture | always |
+| `ci.md` | CI | when `withCi` |
 | `deploy.md` | Deploy (AWS ECS) | when `withIac` |
 | `api.md` | Command reference | always |
 | `cheatsheet.md` | Cheatsheet | always |
