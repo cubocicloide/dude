@@ -11,4 +11,4 @@
 
 `security/scan-all.sh` ships in every project. The security adapters accept `DUDE_SECURITY_CACHE_DIR` (the scanners' caches in a directory, not Docker volumes) and a `TRIVY_TARGET_IMAGE` ending in `.tar` (a `docker save` archive, read with no Docker socket), for runners that restrict Docker such as Bitbucket Pipelines. A scan with `--only` now resolves only the baseline entries of the scanners that ran: before, `dude security accept --only …` pruned the entries of the others.
 
-trivy-fs no longer descends into `node_modules`. There it found the dude stack's own templates (Dockerfiles, Terraform) and reported their misconfigurations as the project's, so any scan after `pnpm install` failed. The npm dependencies are still scanned, from `pnpm-lock.yaml`.
+trivy-fs no longer descends into `node_modules`. There it found the dude stack's own templates (Dockerfiles, Terraform) and reported their misconfigurations as the project's, so any scan after `pnpm install` failed. Nothing else is lost: `node_modules` holds only the dude toolchain, dev dependencies that trivy does not report on.

@@ -233,10 +233,10 @@ function trivyComponent(filePath: string): string {
 /**
  * Directories trivy must not descend into. `.terraform` is where `dude iac
  * init` vendors provider and module code; skipping it keeps the vuln/secret
- * scanners off code we did not write. `node_modules` holds the dude stack,
- * templates and all, whose Dockerfiles and Terraform would be scanned as if
- * they were the project's; the npm dependencies are still scanned, from
- * `pnpm-lock.yaml`.
+ * scanners off code we did not write. `node_modules` holds only the dude
+ * toolchain (dev dependencies, which trivy does not report on), and with it the
+ * stack's templates, whose Dockerfiles and Terraform would be scanned as if they
+ * were the project's.
  *
  * Note this does *not* cover terraform misconfigurations — see
  * `--tf-exclude-downloaded-modules` below.
