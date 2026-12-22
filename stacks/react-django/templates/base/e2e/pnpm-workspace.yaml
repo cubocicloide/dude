@@ -1,0 +1,10 @@
+# e2e/ is a pnpm project of its own. `packages` names it, which pnpm 9 requires
+# of this file. pnpm 10 and later read the settings below; pnpm 9 ignores them.
+packages:
+  - '.'
+
+overrides:
+  # @cucumber/cucumber (13.3.0 and earlier) pins semver to exactly 7.8.5, which has
+  # CVE-2026-137201, fixed in 7.8.6. Only that version is replaced, so the override
+  # does nothing once cucumber moves on: remove it then.
+  'semver@7.8.5': 7.8.6
