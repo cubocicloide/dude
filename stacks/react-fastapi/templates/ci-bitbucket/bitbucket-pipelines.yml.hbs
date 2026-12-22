@@ -22,8 +22,13 @@
 # Schedules) or by hand (Pipelines → Run pipeline); docs/docs/ci.md says how to set
 # them up and which credentials Renovate needs.
 #   renovate       dependency update pull requests (renovate.json)
+{{#if withIac}}
 #   security-scan  `dude security scan` on the code, the dependencies and the
 #                  production images (security/scan-all.sh)
+{{else}}
+#   security-scan  `dude security scan` on the code and the dependencies
+#                  (security/scan-all.sh)
+{{/if}}
 
 definitions:
   caches:
@@ -138,7 +143,7 @@ pipelines:
             - export RENOVATE_REPOSITORIES="$BITBUCKET_REPO_FULL_NAME"
             - renovate
 
-    # `dude security scan` on the code, the dependencies and the production images.
+    # `dude security scan` on the code{{#if withIac}}, the dependencies and the production images{{else}} and the dependencies{{/if}}.
     # Pipelines lets a container mount only paths inside the clone, and no Docker
     # socket: the caches stay in private/, and each image reaches trivy as an archive.
     security-scan:

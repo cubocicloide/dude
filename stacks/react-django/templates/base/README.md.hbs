@@ -126,7 +126,7 @@ Commit the pnpm lockfiles, and pin the backend's dependencies too
 (`cd backend && uv lock`, then commit `uv.lock`), so CI installs what you tested.
 
 Two scheduled checks come with it: dependency updates, and `dude security scan`
-on the code, the dependencies and the production images. Each needs a one-time
+on the code{{#if withIac}}, the dependencies and the production images{{else}} and the dependencies{{/if}}. Each needs a one-time
 setup (a token, a schedule), described in `docs/docs/ci.md` — the **CI** page of
 the docs site.
 

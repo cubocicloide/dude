@@ -173,6 +173,8 @@ interface RunConfig {
 
 interface RunResult {
   findings: Finding[]
+  /** The tools that ran, when not all of them did (see `Baseline.classify`). */
+  scanned: string[] | undefined
   newFindings: Finding[]
   knownFindings: Finding[]
   resolved: string[]
@@ -263,7 +265,9 @@ function runScan(config: RunConfig): RunResult {
 
   // ── Classify against baseline ────────────────────────────────────────────────
   const baseline = Baseline.load(config.baselinePath)
-  const { newFindings, knownFindings, resolved } = baseline.classify(findings)
+  const everyTool = Object.keys(ALL_ADAPTERS).every((name) => config.adapterNames.includes(name))
+  const scanned = everyTool ? undefined : config.adapterNames
+  const { newFindings, knownFindings, resolved } = baseline.classify(findings, scanned)
 
   // ── Write reports ────────────────────────────────────────────────────────────
   writeFindingsJson(findings, path.join(runDir, 'findings.json'))
@@ -290,6 +294,7 @@ function runScan(config: RunConfig): RunResult {
   const blockingCount = newFindings.filter((f) => f.severity >= config.failOn).length
   return {
     findings,
+    scanned,
     newFindings,
     knownFindings,
     resolved,
@@ -434,7 +439,10 @@ export const securityVerifyCommand: StackCommandDef = {
     })
 
     const baseline = Baseline.load(baselinePath)
-    const { newFindings, knownFindings, resolved } = baseline.classify(result.findings)
+    const { newFindings, knownFindings, resolved } = baseline.classify(
+      result.findings,
+      result.scanned,
+    )
 
     const ruleIdArg = args['rule-id'] as string | undefined
     const ruleIds = ruleIdArg

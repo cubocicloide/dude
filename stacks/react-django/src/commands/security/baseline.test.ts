@@ -104,4 +104,20 @@ describe('Baseline.classify', () => {
     expect(knownFindings).toEqual([])
     expect(resolved).toEqual([fingerprint(gone)])
   })
+
+  it('resolves only the entries of the tools that ran, when not all did', () => {
+    const banditGone = finding()
+    const imageGone = finding({ tool: 'trivy-image', ruleId: 'CVE-1', title: 'CVE-1 in openssl' })
+    const b = new Baseline()
+    b.updateFrom([banditGone, imageGone])
+
+    expect(b.classify([], ['bandit', 'semgrep', 'trivy-fs']).resolved).toEqual([
+      fingerprint(banditGone),
+    ])
+    expect(b.classify([], ['trivy-image']).resolved).toEqual([fingerprint(imageGone)])
+    // Every tool ran: any entry not found again is resolved.
+    expect(b.classify([]).resolved).toEqual(
+      [fingerprint(banditGone), fingerprint(imageGone)].sort(),
+    )
+  })
 })

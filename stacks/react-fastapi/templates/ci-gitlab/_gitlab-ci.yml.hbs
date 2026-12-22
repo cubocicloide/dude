@@ -22,8 +22,13 @@
 # SCHEDULED_JOB variable names it, or by hand (Build → Pipelines → New pipeline, with
 # that variable). docs/docs/ci.md says how to create the schedules and the token.
 #   renovate       dependency update merge requests (renovate.json)
+{{#if withIac}}
 #   security-scan  `dude security scan` on the code, the dependencies and the
 #                  production images (security/scan-all.sh)
+{{else}}
+#   security-scan  `dude security scan` on the code and the dependencies
+#                  (security/scan-all.sh)
+{{/if}}
 
 workflow:
   rules:
@@ -130,7 +135,7 @@ renovate:
   script:
     - renovate
 
-# `dude security scan` on the code, the dependencies and the production images. The
+# `dude security scan` on the code{{#if withIac}}, the dependencies and the production images{{else}} and the dependencies{{/if}}. The
 # scanners run in containers, so the job runs Docker-in-Docker; its working directory
 # is the one path both sides see, which is why the caches and reports stay inside it.
 security-scan:

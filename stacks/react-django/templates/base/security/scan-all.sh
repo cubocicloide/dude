@@ -27,7 +27,10 @@ record() {
   return 0
 }
 
-project=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
+# The image name: the directory name as Docker accepts it (lowercase, starting with a
+# letter or digit), as compose names its images.
+project=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[^a-z0-9]*//')
+[ -n "$project" ] || project=project
 
 echo "[scan-all] code and dependencies"
 pnpm dude security scan --only bandit,semgrep,trivy-fs || record $?

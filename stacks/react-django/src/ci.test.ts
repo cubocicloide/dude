@@ -75,6 +75,10 @@ function securityScan(provider: Provider, project: Project, doc: any): void {
     expect(steps.map((s: any) => s.run)).toContain('sh security/scan-all.sh')
     const upload = steps.find((s: any) => String(s.uses).startsWith('actions/upload-artifact'))
     expect(upload.if).toBe('always()')
+    // The root-owned caches and reports go to the runner user, before anything reads them.
+    const chown = steps.findIndex((s: any) => String(s.run).includes('chown -R'))
+    expect(steps[chown].if).toBe('always()')
+    expect(chown).toBeLessThan(steps.indexOf(upload))
     expect(upload.with.path).toBe('private/sast-reports/')
   }
   if (provider === 'gitlab') {

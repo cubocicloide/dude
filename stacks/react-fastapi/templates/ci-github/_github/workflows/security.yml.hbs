@@ -48,6 +48,10 @@ jobs:
           key: security-scan-$\{{ github.run_id }}
           restore-keys: security-scan-
       - run: sh security/scan-all.sh
+      # The scanners run as root, and trivy keeps its cache readable by root only:
+      # hand private/ to the runner user, or the cache and artifact steps cannot read it.
+      - if: always()
+        run: if [ -d private ]; then sudo chown -R "$(id -u):$(id -g)" private; fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
