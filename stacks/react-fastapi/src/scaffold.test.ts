@@ -42,6 +42,8 @@ const VARIANTS: Variant[] = [
     flags: [],
     present: [
       // Narrated tutorials (#197): the recorder and the example; `dude tutorials` does the rest.
+      // Its own pnpm project, for the semver override (#252).
+      'e2e/pnpm-workspace.yaml',
       'e2e/support/tutorial.ts',
       'e2e/features/project_tour.feature',
       'e2e/steps/project_tour.steps.ts',
@@ -126,6 +128,17 @@ describe.each(VARIANTS)('scaffold variant: $name', (variant) => {
     for (const marker of variant.composeExcludes) {
       expect(compose, `compose should not contain "${marker}"`).not.toContain(marker)
     }
+  })
+
+  it('keeps pnpm settings out of package.json, which pnpm 11+ no longer reads', () => {
+    for (const file of ['frontend/package.json', 'e2e/package.json']) {
+      const pkg = JSON.parse(project.readFile(file)) as Record<string, unknown>
+      expect(pkg['pnpm'], `${file} should have no "pnpm" field`).toBeUndefined()
+    }
+    expect(project.readFile('e2e/pnpm-workspace.yaml')).toContain("'semver@7.8.5': 7.8.6")
+    // pnpm 9 ignores the override: its lockfile would fail CI's frozen install.
+    const e2e = JSON.parse(project.readFile('e2e/package.json')) as { engines?: { pnpm?: string } }
+    expect(e2e.engines?.pnpm).toBe('>=10')
   })
 
   it('passes `dude lint` on the fresh scaffold', () => {
