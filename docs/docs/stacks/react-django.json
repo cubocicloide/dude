@@ -101,7 +101,7 @@
         "name": "iac",
         "flag": "--iac",
         "type": "select",
-        "prompt": "Infrastructure-as-Code (Terraform, AWS ECS Fargate)",
+        "prompt": "Infrastructure-as-Code (Terraform, AWS ECS Fargate; aws-ecs implies --database postgres)",
         "default": "none",
         "choices": [
           "none",
