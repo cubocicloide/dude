@@ -509,7 +509,7 @@ workflow above).
 | `stale.yml` | age out inactive issues/PRs (60/14 days; exempt `pinned`/`security`/`roadmap`/milestone/assignee) |
 | `greetings.yml` | welcome first-time issue authors (issues only — `pull_request_target` is blocked by default on public repos) |
 | `dependabot.yml` | weekly grouped npm + github-actions updates |
-| `template-health.yml` | weekly: scaffold react-django/react-fastapi combinations, run Renovate (lookup only) and `dude security scan` on them, keep one "Template health: <stack>" issue per stack (`scripts/template-health/`; see `CONTRIBUTING.md`) |
+| `template-health.yml` | weekly: scaffold react-django/react-fastapi/fastmcp combinations, run Renovate (lookup only) and `dude security scan` on them, keep one "Template health: <stack>" issue per stack (`scripts/template-health/`; see `CONTRIBUTING.md`) |
 
 > **Promoting triage to CI.** If volume outgrows on-demand triage, the same
 > `triage-issues`/`issue-fixer` logic can move into CI via

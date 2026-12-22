@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Scaffolds one combination of a stack from this checkout and checks what it generates:
 #   1. `dude init` with the given flags, into a temporary directory;
-#   2. lockfiles (uv lock, pnpm install --lockfile-only), so the checks see resolved versions;
+#   2. lockfiles (uv lock, pnpm install --lockfile-only in each project directory), so the
+#      checks see resolved versions;
 #   3. Renovate, lookup only (--platform=local): the updates the templates should take;
 #   4. `dude security scan` on the code and dependencies, then on each production image.
 # Then collect.mjs writes <out-dir>/result.json, every item traced to its template file.
@@ -72,11 +73,17 @@ echo "[template-health] $stack ($label): dude init $flags"
 "${dude[@]}" init --stack "$repo/stacks/$stack" --yes $flags "$project" > "$out/init.log" 2>&1 \
   || { cat "$out/init.log" >&2; exit 1; }
 
+# Every top-level directory of the scaffold that is a Python or Node project
+# (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp). The root
+# package.json only pins dude itself.
 echo "[template-health] lockfiles"
-(cd "$project/backend" && uv lock --quiet)
-for dir in frontend e2e; do
-  [ -f "$project/$dir/package.json" ] || continue
-  (cd "$project/$dir" && pnpm install --lockfile-only --silent)
+for manifest in "$project"/*/pyproject.toml; do
+  [ -f "$manifest" ] || continue
+  (cd "$(dirname "$manifest")" && uv lock --quiet)
+done
+for manifest in "$project"/*/package.json; do
+  [ -f "$manifest" ] || continue
+  (cd "$(dirname "$manifest")" && pnpm install --lockfile-only --silent)
 done
 
 echo "[template-health] Renovate ($renovate_image)"
@@ -90,10 +97,13 @@ docker run --rm \
 echo "[template-health] security scan: code and dependencies"
 scan code "${dude[@]}" security scan --only bandit,semgrep,trivy-fs
 
+# Each production image is <service>/Dockerfile.prod, built with <service>/ as its
+# context, as the stacks' `dude iac build` does.
 image_args=()
-for service in backend frontend; do
+for file in "$project"/*/Dockerfile.prod; do
+  [ -f "$file" ] || continue
+  service=$(basename "$(dirname "$file")")
   dockerfile="$service/Dockerfile.prod"
-  [ -f "$project/$dockerfile" ] || continue
   image="template-health-$stack-$label-$service:scan"
   echo "[template-health] security scan: $dockerfile"
   docker build -q -f "$project/$dockerfile" -t "$image" "$project/$service" > /dev/null

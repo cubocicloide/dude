@@ -1,9 +1,10 @@
-# What `dude init` generates today for react-django and react-fastapi, checked weekly.
+# What `dude init` generates today for react-django, react-fastapi and fastmcp, checked weekly.
 #
 # Each matrix job scaffolds one combination with every additive option on, so the
 # few combinations cover every template file that carries a version; only the
 # mutually exclusive choices (react-django's tasks backend, react-fastapi's IaC
-# provider) need a job each. scripts/template-health/scan.sh then runs, on the
+# provider) need a job each. scan.sh finds the scaffold's Python and Node
+# projects and its production images (<service>/Dockerfile.prod) by itself. scripts/template-health/scan.sh then runs, on the
 # generated project:
 #   Renovate, lookup only   the updates the templates should take;
 #   dude security scan      bandit, semgrep and trivy-fs, then trivy-image on each
@@ -70,6 +71,10 @@ jobs:
             label: azure-aca
             flags: --database postgres --celery --celerybeat --iac azure-aca --ci github
             overlays: base postgres celery celerybeat azure-aca ci-github
+          - stack: fastmcp
+            label: aws-ecs
+            flags: --iac aws-ecs
+            overlays: base aws-ecs
     steps:
       - uses: actions/checkout@v7
 
