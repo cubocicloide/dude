@@ -84,8 +84,12 @@ server's plain `/health` route.
 
 ## Image tags and deploys
 
-`dude iac build` tags images with the **git short SHA** (suffixed `-dirty` when
-the tree has uncommitted changes) unless you pass `--tag`. `deploy` writes that
+`dude iac build` tags images with the **git short SHA** (suffixed `-dirty-<hash>`,
+a digest of the uncommitted changes, when the tree has any) unless you pass
+`--tag`. The ECR repository is immutable: a tag can be pushed only once, so
+pushing the same commit with the same changes twice stops before the build and
+says what to do — commit, pass another `--tag`, or `deploy` the tag already
+pushed. `deploy` writes that
 tag into `environments/<env>/terraform.tfvars` (`image_tag = "…"`), then runs a
 targeted `terraform apply` — so the tfvars file is always the source of truth
 for what each env runs, and a plain `dude iac apply` never silently changes the
