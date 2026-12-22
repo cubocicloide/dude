@@ -1,7 +1,7 @@
 provider "aws" {
   region = var.region
 
-  # Pin to the standard public endpoints — the AWS provider 5.x enables
+  # Pin to the standard public endpoints — the AWS provider can enable
   # endpoint discovery by default and can return VPC-endpoint-scoped URLs
   # that don't resolve from a local machine.
   endpoints {
