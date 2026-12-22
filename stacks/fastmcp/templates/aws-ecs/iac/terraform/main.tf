@@ -369,7 +369,7 @@ resource "aws_ecs_service" "app" {
   desired_count   = var.desired_count
   launch_type     = "FARGATE"
 
-  # Shell into a running task: aws ecs execute-command --command /bin/bash …
+  # Shell into a running task: aws ecs execute-command --command /bin/sh …
   enable_execute_command = true
 
   network_configuration {
