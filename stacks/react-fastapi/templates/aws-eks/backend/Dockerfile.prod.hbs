@@ -9,7 +9,7 @@
 # because Debian's slim image carries HIGH vulnerabilities its maintainers have
 # not fixed, which no `apt-get upgrade` can remove.
 
-FROM ghcr.io/astral-sh/uv:python3.14-alpine AS build
+FROM ghcr.io/astral-sh/uv:python3.15-alpine AS build
 WORKDIR /app
 # Use the image's Python (the same path as in the final stage), copy packages
 # instead of hard-linking them from the cache, and compile bytecode now: the
@@ -18,7 +18,7 @@ ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-cache --no-dev
 
-FROM python:3.14-alpine
+FROM python:3.15-alpine
 # Upstream rebuilds this image less often than Alpine fixes its packages: take the
 # fixed ones at build time. pip goes too: nothing installs packages at run time,
 # and the setuptools code it vendors is what vulnerability scanners flag.

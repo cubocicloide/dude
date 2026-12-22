@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
         with:
-          python-version: "3.14"
+          python-version: "3.15"
       - name: Install
         run: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
       - name: Ruff
