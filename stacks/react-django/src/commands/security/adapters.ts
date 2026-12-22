@@ -7,6 +7,12 @@ import { type Finding, Severity, parseSeverity } from './models.js'
 export interface AdapterOpts {
   /** Used as a prefix for Docker named volumes (e.g. the project directory name). */
   cachePrefix: string
+  /**
+   * A directory for the scanners' caches, bind-mounted in place of the
+   * `<cachePrefix>-*` named volumes: `DUDE_SECURITY_CACHE_DIR`. CI runners that
+   * allow no named volume (Bitbucket Pipelines) need it, and a CI cache can keep it.
+   */
+  cacheDir?: string
   /** Override the Docker image tag for `trivy-image`. Defaults to the `backend` image `dude up --build` builds. */
   targetImage?: string
 }
@@ -23,6 +29,25 @@ export interface Adapter {
 
 function reportInContainer(projectRoot: string, runDir: string, name: string): string {
   return `/src/${path.relative(projectRoot, path.join(runDir, `${name}.json`))}`
+}
+
+/** The `-v` source:target of a scanner cache: a subdirectory of `cacheDir`, else a named volume. */
+export function cacheMount(opts: AdapterOpts, name: string, target: string): string {
+  return opts.cacheDir
+    ? `${path.join(opts.cacheDir, name)}:${target}`
+    : `${opts.cachePrefix}-${name}-cache:${target}`
+}
+
+/** The adapter options for a project, from its directory and the environment. */
+export function adapterOpts(
+  projectRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+): AdapterOpts {
+  const cacheDir = env['DUDE_SECURITY_CACHE_DIR']
+  return {
+    cachePrefix: path.basename(projectRoot),
+    ...(cacheDir ? { cacheDir: path.resolve(projectRoot, cacheDir) } : {}),
+  }
 }
 
 // ── Bandit ────────────────────────────────────────────────────────────────────
@@ -60,7 +85,7 @@ export const banditAdapter: Adapter = {
       '-v',
       `${projectRoot}:/src`,
       '-v',
-      `${opts.cachePrefix}-pip-cache:/root/.cache/pip`,
+      cacheMount(opts, 'pip', '/root/.cache/pip'),
       '-w',
       '/src',
       'python:3.12-slim',
@@ -257,7 +282,7 @@ export const trivyFsAdapter: Adapter = {
       '-v',
       `${projectRoot}:/src`,
       '-v',
-      `${opts.cachePrefix}-trivy-cache:/root/.cache/`,
+      cacheMount(opts, 'trivy', '/root/.cache/'),
       '-w',
       '/src',
       TRIVY_IMAGE,
@@ -382,21 +407,44 @@ function trivyTargetImage(opts: AdapterOpts): string {
   )
 }
 
+/**
+ * How trivy reaches the image: by name through the Docker socket, or, when the
+ * target is a `docker save` archive (a path ending in `.tar`, relative to the
+ * project), from the file, with no socket mounted (Bitbucket Pipelines allows
+ * none). An archive inside the project is read through the `/src` mount.
+ */
+function trivyImageSource(
+  projectRoot: string,
+  target: string,
+): { mounts: string[]; args: string[] } {
+  if (!target.endsWith('.tar')) {
+    return { mounts: ['-v', '/var/run/docker.sock:/var/run/docker.sock'], args: [target] }
+  }
+  const archive = path.resolve(projectRoot, target)
+  const relative = path.relative(projectRoot, archive)
+  if (!relative.startsWith('..') && !path.isAbsolute(relative)) {
+    return { mounts: [], args: ['--input', `/src/${relative}`] }
+  }
+  return {
+    mounts: ['-v', `${path.dirname(archive)}:/image:ro`],
+    args: ['--input', `/image/${path.basename(archive)}`],
+  }
+}
+
 export const trivyImageAdapter: Adapter = {
   name: 'trivy-image',
   buildCommand(projectRoot, runDir, opts) {
     const report = reportInContainer(projectRoot, runDir, 'trivy-image')
-    const targetImage = trivyTargetImage(opts)
+    const source = trivyImageSource(projectRoot, trivyTargetImage(opts))
     return [
       'docker',
       'run',
       '--rm',
-      '-v',
-      '/var/run/docker.sock:/var/run/docker.sock',
+      ...source.mounts,
       '-v',
       `${projectRoot}:/src`,
       '-v',
-      `${opts.cachePrefix}-trivy-cache:/root/.cache/`,
+      cacheMount(opts, 'trivy', '/root/.cache/'),
       // The ignore file is a path relative to the project root.
       '-w',
       '/src',
@@ -409,14 +457,15 @@ export const trivyImageAdapter: Adapter = {
       '--severity',
       'MEDIUM,HIGH,CRITICAL',
       ...trivyIgnoreArgs(projectRoot),
-      targetImage,
+      ...source.args,
     ]
   },
   noReportHint(opts) {
     return (
       `trivy-image scans a built image, ${trivyTargetImage(opts)}: build it with ` +
       '`dude up --build`, name another with TRIVY_TARGET_IMAGE, or leave trivy-image ' +
-      'out with --only bandit,semgrep,trivy-fs.'
+      'out with --only bandit,semgrep,trivy-fs. A `docker save` archive (a path ending ' +
+      'in .tar) is read from the file.'
     )
   },
   parse(data) {

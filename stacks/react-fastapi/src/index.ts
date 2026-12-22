@@ -130,6 +130,7 @@ export default defineStack({
       { file: 'api.md', title: 'Command reference' },
       { file: 'cheatsheet.md', title: 'Cheatsheet' },
       { file: 'mkdocs.md', title: 'Writing docs' },
+      { file: 'ci.md', title: 'CI', when: 'withCi' },
       { file: 'deploy.md', title: 'Deploy to the cloud', when: 'withIac' },
     ],
   },
@@ -222,7 +223,8 @@ export default defineStack({
     }
 
     // CI overlay — a pull-request pipeline for the chosen host, running the
-    // local verify loop: dude review, the backend checks and the tests.
+    // local verify loop: dude review, the backend checks and the tests; the
+    // dependency update config; a scheduled `dude security scan`; the CI docs page.
     if (ci) {
       await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
@@ -312,6 +314,8 @@ export default defineStack({
         ctx.logger.info(`  Pull-request checks: ${ci.file} runs dude review, the backend`)
         ctx.logger.info('  checks and the tests. Commit the pnpm lockfiles, and pin the backend')
         ctx.logger.info('  too (cd backend && uv lock), so CI installs what you tested.')
+        ctx.logger.info('  Scheduled checks: dependency updates and a security scan, set up once')
+        ctx.logger.info('  per docs/docs/ci.md (tokens, schedules, how to run them by hand).')
       }
     },
   },

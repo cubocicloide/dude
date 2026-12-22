@@ -1,0 +1,77 @@
+# CI
+
+`dude init --ci github` generated three things under `.github/`:
+
+| File | What it does | When |
+|------|--------------|------|
+| `workflows/pull-request.yml` | `dude review`, the backend checks and the tests | every pull request |
+| `dependabot.yml` | dependency update pull requests | weekly |
+| `workflows/security.yml` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | every Monday, and on demand |
+
+The pull-request workflow needs nothing beyond pushing it; its header says how to
+reproduce each failure locally. The other two need the steps below, once.
+
+## Dependency updates (Dependabot)
+
+Dependabot opens a pull request when a newer version of a dependency is published:
+npm (`frontend/`, `e2e/`), Python (`backend/`, through uv), the Dockerfiles' base
+images, the docker-compose services, the GitHub Actions{{#if withIac}}, the IaC runner and the
+Terraform providers and modules{{/if}}. Minor and patch updates come grouped, one pull
+request per ecosystem and week; each major comes alone; at most five are open per
+ecosystem. The pull-request workflow checks each one like any other.
+
+The dude CLI and stack pins are left out on purpose: move them with `dude upgrade`,
+which keeps `package.json` and `dude.json` in step.
+{{#if withKubernetes}}
+
+Dependabot does not read the chart versions of the `helm_release` resources in
+`iac/terraform/` (the load balancer controller, external-dns): check them when you
+upgrade the cluster.
+{{/if}}
+
+**Setup**
+
+1. Nothing to install: version updates start once `.github/dependabot.yml` is on
+   the default branch. *Insights → Dependency graph → Dependabot* shows each run.
+2. For security updates (a pull request as soon as an advisory names one of your
+   dependencies, whatever the schedule), open *Settings → Advanced Security* and
+   enable **Dependabot alerts** and **Dependabot security updates**.
+
+## Scheduled security scan
+
+`workflows/security.yml` runs `security/scan-all.sh` every Monday at 05:17 UTC:
+`dude security scan` on the code and the dependencies (bandit, semgrep,
+trivy-fs){{#if withIac}}, then on each production image, built from `backend/Dockerfile.prod`
+and `frontend/Dockerfile.prod` (trivy-image){{/if}}. The reports are kept for 30 days as
+the run's `security-reports` artifact; the scanners' caches between runs.
+
+**Setup**
+
+1. Nothing to configure: the schedule starts once the workflow is on the default
+   branch. Change the `cron:` line to move it.
+2. To run it by hand: *Actions → Security scan → Run workflow*.
+3. GitHub disables scheduled workflows in a repository with no activity for 60
+   days, and says so on the *Actions* page: re-enable the workflow there.
+
+### When the scan fails
+
+`dude security scan` fails on a **new** finding at HIGH or above: one that
+`security/baseline.json` does not hold. The summary of each scan
+(`summary.md`, in the reports) lists them, most severe first. For each one:
+
+- **fix it**: upgrade the dependency or the base image (often already proposed by
+  an update pull request), or change the code;
+- **accept a code or dependency finding** you mean to address later: run
+  `dude security accept --only bandit,semgrep,trivy-fs` locally and commit
+  `security/baseline.json`;
+- **accept a finding that is correct by design**: add it to
+  `security/.trivyignore.yaml`, with a `statement:` saying why. Image findings
+  belong here: the baseline records where a finding was seen, and an image need
+  not carry the same name on your machine and in CI.
+
+To reproduce the scheduled scan locally, with Docker running and the dependencies
+installed (`pnpm install`):
+
+```bash
+sh security/scan-all.sh
+```

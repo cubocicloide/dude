@@ -18,16 +18,28 @@
 # Commit pnpm-lock.yaml, frontend/pnpm-lock.yaml, e2e/pnpm-lock.yaml and backend/uv.lock:
 # with them CI installs exactly what you tested.
 #
-# Not here yet: `dude security scan`, whose scanners cannot run on hosted runners
-# today (https://github.com/cubocicloide/dude/issues/167).
+# Two custom pipelines too, run by a schedule (Repository settings → Pipelines →
+# Schedules) or by hand (Pipelines → Run pipeline); docs/docs/ci.md says how to set
+# them up and which credentials Renovate needs.
+#   renovate       dependency update pull requests (renovate.json)
+{{#if withIac}}
+#   security-scan  `dude security scan` on the code, the dependencies and the
+#                  production images (security/scan-all.sh)
+{{else}}
+#   security-scan  `dude security scan` on the code and the dependencies
+#                  (security/scan-all.sh)
+{{/if}}
 
 definitions:
   caches:
     pnpm-store: ~/.pnpm-store
     uv: ~/.cache/uv
-{{#if withServices}}
+    security: private/security-cache
 
   services:
+    # The scanners and the image builds of security-scan.
+    docker:
+      memory: 2048
 {{#if withPostgres}}
     postgres:
       image: postgres:19-alpine
@@ -39,7 +51,6 @@ definitions:
 {{#if withRedis}}
     redis:
       image: redis:8-alpine
-{{/if}}
 {{/if}}
 
   steps:
@@ -118,3 +129,40 @@ pipelines:
       - parallel:
           - step: *lint
           - step: *backend
+
+  custom:
+    # Dependency update pull requests. Needs RENOVATE_USERNAME (the Atlassian account
+    # email of the user Renovate acts as) and RENOVATE_PASSWORD (an API token of that
+    # user), as secured repository variables.
+    renovate:
+      - step:
+          name: Renovate
+          image: ghcr.io/renovatebot/renovate:45
+          script:
+            - export RENOVATE_PLATFORM=bitbucket
+            - export RENOVATE_REPOSITORIES="$BITBUCKET_REPO_FULL_NAME"
+            - renovate
+
+    # `dude security scan` on the code{{#if withIac}}, the dependencies and the production images{{else}} and the dependencies{{/if}}.
+    # Pipelines lets a container mount only paths inside the clone, and no Docker
+    # socket: the caches stay in private/, and each image reaches trivy as an archive.
+    security-scan:
+      - step:
+          name: Security scan
+          image: node:26-bookworm
+          services:
+            - docker
+          caches:
+            - pnpm-store
+            - security
+          script:
+            - export DUDE_SECURITY_CACHE_DIR=private/security-cache
+            - export SCAN_IMAGES_AS=archive
+            # pnpm 10: newer majors fail the install on dependencies' build scripts that
+            # are not explicitly allowed. From npm, since Node 25+ ships without corepack.
+            - npm install -g pnpm@10
+            - pnpm config set store-dir ~/.pnpm-store
+            - pnpm install
+            - sh security/scan-all.sh
+          artifacts:
+            - private/sast-reports/**

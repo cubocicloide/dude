@@ -1,0 +1,91 @@
+# CI
+
+`dude init --ci bitbucket` generated `bitbucket-pipelines.yml` and
+`renovate.json`:
+
+| Pipeline | What it does | When |
+|----------|--------------|------|
+| `pull-requests` | `dude review`, the backend checks and the tests | every pull request |
+| `custom: renovate` | dependency update pull requests | a schedule you create |
+| `custom: security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | a schedule you create |
+
+The pull-request pipeline needs Pipelines enabled (*Repository settings →
+Pipelines → Settings*); the file's header says how to reproduce each failure
+locally. The two custom pipelines need the steps below, once. Either also runs by
+hand: *Pipelines → Run pipeline*, the default branch, then the pipeline.
+
+## Dependency updates (Renovate)
+
+Renovate opens a pull request when a newer version of a dependency is published:
+npm, Python (through uv), the Dockerfiles' base images, the docker-compose
+services{{#if withIac}}, the IaC runner, the Terraform providers and modules{{/if}}{{#if withKubernetes}} and the Helm
+charts{{/if}}: whatever it finds in the repository. `renovate.json` groups every minor
+and patch update in one pull request, opens one per major, keeps at most five
+open, and opens one at once for a dependency an advisory names
+(`osvVulnerabilityAlerts`).
+
+The dude CLI and stack pins are left out on purpose: move them with `dude upgrade`,
+which keeps `package.json` and `dude.json` in step.
+
+**Setup**
+
+1. Choose the Atlassian account Renovate acts as (preferably a dedicated one) and
+   give it write access to the repository.
+2. Create an API token for it: *Atlassian account settings → Security → Create
+   and manage API tokens → Create API token with scopes*, for Bitbucket, with the
+   scopes `read:repository:bitbucket`, `write:repository:bitbucket`,
+   `read:pullrequest:bitbucket`, `write:pullrequest:bitbucket`,
+   `read:user:bitbucket` and `read:workspace:bitbucket`. Bitbucket no longer
+   accepts app passwords.
+3. Store the credentials: *Repository settings → Pipelines → Repository
+   variables*: `RENOVATE_USERNAME`, the account's email, and `RENOVATE_PASSWORD`,
+   the token, **Secured**.
+4. Optional: `RENOVATE_GITHUB_COM_TOKEN`, a GitHub personal access token with no
+   scope, so that Renovate can read release notes and GitHub-hosted versions
+   without hitting GitHub's anonymous rate limit.
+5. Schedule it: *Repository settings → Pipelines → Schedules → New schedule*, the
+   default branch, the pipeline `custom: renovate`, daily or weekly.
+
+The Mend Renovate app for Bitbucket does the same without the pipeline and its
+build minutes; with it, delete the `renovate` pipeline and keep `renovate.json`.
+
+## Scheduled security scan
+
+The `security-scan` pipeline runs `security/scan-all.sh`: `dude security scan` on
+the code and the dependencies (bandit, semgrep, trivy-fs){{#if withIac}}, then on each
+production image, built from `backend/Dockerfile.prod` and
+`frontend/Dockerfile.prod` (trivy-image){{/if}}. Pipelines lets a container mount only
+paths inside the clone, and no Docker socket: the scanners' caches stay in
+`private/security-cache`, and each image reaches trivy as a `docker save` archive
+(`SCAN_IMAGES_AS=archive`). The reports are the step's artifacts (*Artifacts*
+tab, kept 14 days).
+
+**Setup**
+
+1. Schedule it: *Repository settings → Pipelines → Schedules → New schedule*, the
+   default branch, the pipeline `custom: security-scan`, weekly.
+2. Pipelines saves caches only after a successful run: after a failing scan, the
+   next one downloads the vulnerability database again.
+
+### When the scan fails
+
+`dude security scan` fails on a **new** finding at HIGH or above: one that
+`security/baseline.json` does not hold. The summary of each scan
+(`summary.md`, in the reports) lists them, most severe first. For each one:
+
+- **fix it**: upgrade the dependency or the base image (often already proposed by
+  an update pull request), or change the code;
+- **accept a code or dependency finding** you mean to address later: run
+  `dude security accept --only bandit,semgrep,trivy-fs` locally and commit
+  `security/baseline.json`;
+- **accept a finding that is correct by design**: add it to
+  `security/.trivyignore.yaml`, with a `statement:` saying why. Image findings
+  belong here: the baseline records where a finding was seen, and an image need
+  not carry the same name on your machine and in CI.
+
+To reproduce the scheduled scan locally, with Docker running and the dependencies
+installed (`pnpm install`):
+
+```bash
+sh security/scan-all.sh
+```
