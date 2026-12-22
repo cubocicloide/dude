@@ -185,6 +185,9 @@ describe.each(VARIANTS)('scaffold variant: $name', (variant) => {
       expect(pkg['pnpm'], `${file} should have no "pnpm" field`).toBeUndefined()
     }
     expect(project.readFile('e2e/pnpm-workspace.yaml')).toContain("'semver@7.8.5': 7.8.6")
+    // pnpm 9 ignores the override: its lockfile would fail CI's frozen install.
+    const e2e = JSON.parse(project.readFile('e2e/package.json')) as { engines?: { pnpm?: string } }
+    expect(e2e.engines?.pnpm).toBe('>=10')
   })
 
   it('passes `dude lint` on the fresh scaffold', () => {

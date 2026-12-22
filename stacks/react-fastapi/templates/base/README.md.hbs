@@ -9,7 +9,7 @@ Scaffolded with [`dude`](https://github.com/cubocicloide/dude) using the
 
 - **Docker Desktop** — running (the whole stack runs in containers).
 - **Node.js ≥ 20** and **pnpm** — to provision the project toolchain. Use pnpm 10
-  or later, as CI does: pnpm 9 ignores `e2e/pnpm-workspace.yaml`'s overrides.
+  or later, as CI does: `e2e/` requires it (`engines.pnpm`) for its overrides.
 
 The `dude` CLI and its stack are published on the public npm registry, so no
 registry auth or token is needed to install them.

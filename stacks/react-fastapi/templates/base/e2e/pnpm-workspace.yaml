@@ -1,5 +1,7 @@
-# e2e/ is a pnpm project of its own. `packages` names it, which pnpm 9 requires
-# of this file. pnpm 10 and later read the settings below; pnpm 9 ignores them.
+# e2e/ is a pnpm project of its own. `packages` names it. pnpm 10 and later read
+# the settings below; pnpm 9 ignores them, and would write a lockfile without the
+# override that CI's frozen install then rejects: `engines.pnpm` in package.json
+# makes pnpm 9 refuse instead.
 packages:
   - '.'
 
