@@ -140,7 +140,10 @@ breaks writes back into it (`dude format`, for instance) on any host whose UID
 is not 1000.{{#if withIac}} The image that ships, `fastmcp/Dockerfile.prod`, does run
 unprivileged. The other entries record the infrastructure choices a scan flags
 (a public load balancer, plain HTTP until a domain is set, tasks in public
-subnets without a NAT gateway, S3-managed encryption), each with its reason.{{/if}}
+subnets without a NAT gateway, S3-managed encryption), each with its reason.
+One of them is a warning more than a choice: the load balancer admits
+`allowed_cidrs`, anywhere by default, and the scaffolded server has no
+authentication — restrict it or add auth before real use (see the deploy page).{{/if}}
 
 ---
 

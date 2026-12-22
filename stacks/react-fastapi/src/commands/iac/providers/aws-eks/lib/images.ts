@@ -266,7 +266,7 @@ export function tagAlreadyPushed(
         '     The default tag is derived from your git state, so the same commit with\n' +
         '     the same uncommitted changes always resolves to the same tag. Either:\n\n' +
         '       • commit your work and re-run — a new SHA gives a new tag;\n' +
-        `       • push under a different tag:  dude iac push --env ${env} --tag ${tag}.1\n` +
+        `       • ship it under another tag:  dude iac ship --env ${env} --tag ${tag}.1\n` +
         `       • or deploy what is already there:  dude iac deploy --env ${env} --tag ${tag}\n\n`,
     )
     return true

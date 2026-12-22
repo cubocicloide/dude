@@ -36,19 +36,25 @@ misconfigurations:
     paths:
       - iac/terraform/main.tf
     statement: >
-      The load balancer is the MCP server's public entry point, so it is
-      internet-facing by design. The ECS tasks behind it admit traffic only
-      from the load balancer.
+      The load balancer is the MCP server's entry point, so it is
+      internet-facing; who may reach it is set by `allowed_cidrs` (see
+      AVD-AWS-0107). The ECS tasks behind it admit traffic only from the load
+      balancer.
 
   - id: AVD-AWS-0107
     paths:
       - iac/terraform/main.tf
     statement: >
-      The load balancer's security group admits HTTP and HTTPS from
-      `allowed_cidrs`, which defaults to anywhere because it fronts a public
-      MCP endpoint. Set `allowed_cidrs` in the environment's terraform.tfvars
-      to restrict it (an internal server, a staging environment). It is the only
-      group open to the internet: the task group admits the load balancer only.
+      The scaffolded server has NO authentication: whoever reaches the load
+      balancer can call every MCP tool. Its security group admits HTTP and
+      HTTPS from `allowed_cidrs`, which defaults to anywhere only so a fresh
+      deploy can be reached at all. Before real use, restrict `allowed_cidrs`
+      in the environment's terraform.tfvars to your networks, or add
+      authentication (a FastMCP auth provider) — see docs/docs/deploy.md. Accepted
+      here so the warning lives in those files rather than in every scan; if
+      you would rather keep it as a live finding, delete this entry. It is the
+      only group open to the internet: the task group admits the load balancer
+      only.
 
   - id: AVD-AWS-0054
     paths:
