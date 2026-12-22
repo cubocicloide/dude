@@ -26,12 +26,12 @@ COPY . .
 RUN pnpm build
 
 # nginx-unprivileged is the stock nginx image rebuilt to run as UID 101 with no
-# root master process (trivy DS002). Because it cannot bind a privileged port,
+# root master process (trivy DS-0002). Because it cannot bind a privileged port,
 # it listens on 8080 — see nginx.conf and `frontend.port` in the Helm values.
 FROM nginxinc/nginx-unprivileged:1.31-alpine
 # Upstream rebuilds this image less often than Alpine fixes its packages: take the
 # fixed ones at build time, as root; `USER nginx` below drops back to the
-# unprivileged user (trivy DS002).
+# unprivileged user (trivy DS-0002).
 USER root
 RUN apk upgrade --no-cache
 COPY --from=build /app/dist /usr/share/nginx/html

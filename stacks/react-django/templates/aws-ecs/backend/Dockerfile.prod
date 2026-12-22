@@ -43,7 +43,7 @@ FROM python:3.15-alpine
 RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
 WORKDIR /app
 
-# An unprivileged user (trivy DS002) that owns /app: Celery beat writes its
+# An unprivileged user (trivy DS-0002) that owns /app: Celery beat writes its
 # schedule file (celerybeat-schedule) to the working directory.
 RUN adduser -D appuser && chown appuser:appuser /app
 

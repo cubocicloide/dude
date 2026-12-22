@@ -11,7 +11,7 @@
 # entry below becomes a live finding again.
 
 misconfigurations:
-  - id: DS002
+  - id: DS-0002
     paths:
       - backend/Dockerfile
       - frontend/Dockerfile
@@ -24,7 +24,7 @@ misconfigurations:
       whose UID is not 1000.
 {{#if withIac}}
 
-  - id: DS002
+  - id: DS-0002
     paths:
       - iac/runner/Dockerfile
     statement: >
@@ -34,7 +34,7 @@ misconfigurations:
       read those credential files (mode 600, owned by your host user) whatever
       your host UID happens to be.
 
-  - id: AVD-AWS-0053
+  - id: AWS-0053
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -42,7 +42,7 @@ misconfigurations:
       internet-facing by design. Everything behind it — the ECS tasks, RDS{{#if withRedis}},
       ElastiCache{{/if}} — admits traffic only from the load balancer or the backend.
 
-  - id: AVD-AWS-0107
+  - id: AWS-0107
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -53,7 +53,7 @@ misconfigurations:
       group open to the internet: the task, database{{#if withRedis}} and Redis{{/if}} groups admit
       other security groups only.
 
-  - id: AVD-AWS-0054
+  - id: AWS-0054
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -62,7 +62,7 @@ misconfigurations:
       the load balancer, which answers on its AWS DNS name. With them, the HTTP
       listener only redirects to HTTPS. Configure a domain before production.
 
-  - id: AVD-AWS-0104
+  - id: AWS-0104
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -73,7 +73,7 @@ misconfigurations:
       load balancer's egress stays inside the VPC, and the database{{#if withRedis}} and
       Redis{{/if}} groups have none.
 
-  - id: AVD-AWS-0164
+  - id: AWS-0164
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -83,7 +83,7 @@ misconfigurations:
       can connect to a task's public IP. Move the tasks to private subnets with
       NAT if your policy requires it.
 
-  - id: AVD-AWS-0132
+  - id: AWS-0132
     paths:
       - iac/terraform/main.tf
       - iac/terraform/bootstrap/main.tf

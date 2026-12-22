@@ -26,7 +26,7 @@ vulnerabilities:
       Re-check when moving to react-router 8 for any other reason.
 
 misconfigurations:
-  - id: DS002
+  - id: DS-0002
     paths:
       - backend/Dockerfile
       - frontend/Dockerfile
@@ -38,7 +38,7 @@ misconfigurations:
       (`dude db makemigration` writing alembic/versions/, for one) on any host
       whose UID is not 1000.
 
-  - id: DS002
+  - id: DS-0002
     paths:
       - iac/runner/Dockerfile
     statement: >
@@ -49,7 +49,7 @@ misconfigurations:
       whatever your host UID happens to be.
 {{#if withAzureAks}}
 
-  - id: AVD-AZU-0041
+  - id: AZU-0041
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -59,4 +59,19 @@ misconfigurations:
       list that leaves them out locks apply and deploy out of the cluster.
       Access still requires your Azure identity. List your office, VPN and CI
       addresses there before production (see the Deploy page).
+{{/if}}
+{{#if withAzure}}
+
+  - id: AZU-0012
+    paths:
+      - iac/terraform/bootstrap/main.tf
+    statement: >
+      The storage account that holds the Terraform state accepts connections
+      from any network: `dude iac` and Terraform reach it from wherever they run
+      (your machine, CI), addresses that cannot be known when the project is
+      scaffolded, and a default action of Deny without them locks every plan and
+      apply out of the state. Access still needs the account key or your Azure
+      identity, over HTTPS with TLS 1.2, and no blob is public. To restrict it,
+      add a `network_rules` block with `default_action = "Deny"` and your
+      office, VPN and CI addresses in `ip_rules`.
 {{/if}}

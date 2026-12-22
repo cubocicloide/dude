@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'pathe'
 import { describe, expect, it } from 'vitest'
 import { adapterOpts, banditAdapter, trivyFsAdapter, trivyImageAdapter } from './adapters'
+import { Severity } from './models'
 
 const OPTS = { cachePrefix: 'myproj' }
 
@@ -107,6 +108,80 @@ describe('trivy command lines', () => {
         cacheDir: `${ROOT}/private/security-cache`,
       })
       expect(adapterOpts(ROOT, { DUDE_SECURITY_CACHE_DIR: '/cache' }).cacheDir).toBe('/cache')
+    })
+  })
+})
+
+describe('trivyFsAdapter.parse', () => {
+  // Trimmed from real trivy 0.77.0 reports: a CVE found in a uv.lock (which 0.52.2
+  // never read), and misconfigurations under the IDs 0.77.0 reports.
+  it('parses a trivy 0.77.0 report: uv.lock vulnerabilities and the new rule IDs', () => {
+    const findings = trivyFsAdapter.parse({
+      Results: [
+        {
+          Target: 'fastmcp/uv.lock',
+          Class: 'lang-pkgs',
+          Type: 'uv',
+          Vulnerabilities: [
+            {
+              VulnerabilityID: 'CVE-2024-22195',
+              PkgName: 'jinja2',
+              InstalledVersion: '3.1.2',
+              FixedVersion: '3.1.3',
+              Severity: 'MEDIUM',
+              Title:
+                'jinja2: HTML attribute injection when passing user input as keys to xmlattr filter',
+              PrimaryURL: 'https://avd.aquasec.com/nvd/cve-2024-22195',
+            },
+          ],
+        },
+        {
+          Target: 'fastmcp/Dockerfile',
+          Class: 'config',
+          Type: 'dockerfile',
+          Misconfigurations: [
+            {
+              ID: 'DS-0002',
+              Severity: 'HIGH',
+              Title: "Image user should not be 'root'",
+              Resolution: "Add 'USER <non root user name>' line to the Dockerfile",
+              PrimaryURL: 'https://avd.aquasec.com/misconfig/ds-0002',
+              Type: 'Dockerfile Security Check',
+              CauseMetadata: {},
+            },
+          ],
+        },
+        {
+          Target: 'iac/terraform/main.tf',
+          Class: 'config',
+          Type: 'terraform',
+          Misconfigurations: [
+            {
+              ID: 'AWS-0053',
+              Severity: 'HIGH',
+              Title: 'Load balancer is exposed to the internet.',
+              PrimaryURL: 'https://avd.aquasec.com/misconfig/aws-0053',
+              Type: 'Terraform Security Check',
+              CauseMetadata: { StartLine: 194 },
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(findings.map((f) => f.ruleId)).toEqual(['CVE-2024-22195', 'DS-0002', 'AWS-0053'])
+    expect(findings[0]).toMatchObject({
+      severity: Severity.MEDIUM,
+      file: 'fastmcp/uv.lock',
+      component: 'fastmcp',
+      title: 'CVE-2024-22195 in jinja2 3.1.2',
+      extra: { package: 'jinja2', fixed_version: '3.1.3' },
+    })
+    expect(findings[1]).toMatchObject({ severity: Severity.HIGH, line: 0 })
+    expect(findings[2]).toMatchObject({
+      severity: Severity.HIGH,
+      file: 'iac/terraform/main.tf',
+      line: 194,
     })
   })
 })

@@ -11,7 +11,7 @@
 # entry below becomes a live finding again.
 
 misconfigurations:
-  - id: DS002
+  - id: DS-0002
     paths:
       - fastmcp/Dockerfile
     statement: >
@@ -22,7 +22,7 @@ misconfigurations:
       on any host whose UID is not 1000.
 {{#if withIac}}
 
-  - id: DS002
+  - id: DS-0002
     paths:
       - iac/runner/Dockerfile
     statement: >
@@ -32,16 +32,16 @@ misconfigurations:
       read those credential files (mode 600, owned by your host user) whatever
       your host UID happens to be.
 
-  - id: AVD-AWS-0053
+  - id: AWS-0053
     paths:
       - iac/terraform/main.tf
     statement: >
       The load balancer is the MCP server's entry point, so it is
       internet-facing; who may reach it is set by `allowed_cidrs` (see
-      AVD-AWS-0107). The ECS tasks behind it admit traffic only from the load
+      AWS-0107). The ECS tasks behind it admit traffic only from the load
       balancer.
 
-  - id: AVD-AWS-0107
+  - id: AWS-0107
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -56,7 +56,7 @@ misconfigurations:
       only group open to the internet: the task group admits the load balancer
       only.
 
-  - id: AVD-AWS-0054
+  - id: AWS-0054
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -65,7 +65,7 @@ misconfigurations:
       the load balancer, which answers on its AWS DNS name. With them, the HTTP
       listener only redirects to HTTPS. Configure a domain before production.
 
-  - id: AVD-AWS-0104
+  - id: AWS-0104
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -75,7 +75,7 @@ misconfigurations:
       per hour and per zone), and an MCP server's tools often call external
       APIs. The load balancer's egress stays inside the VPC.
 
-  - id: AVD-AWS-0164
+  - id: AWS-0164
     paths:
       - iac/terraform/main.tf
     statement: >
@@ -85,7 +85,7 @@ misconfigurations:
       can connect to a task's public IP. Move the tasks to private subnets with
       NAT if your policy requires it.
 
-  - id: AVD-AWS-0132
+  - id: AWS-0132
     paths:
       - iac/terraform/bootstrap/main.tf
     statement: >

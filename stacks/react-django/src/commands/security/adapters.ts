@@ -232,7 +232,10 @@ export const semgrepAdapter: Adapter = {
 
 // ── Trivy (shared) ────────────────────────────────────────────────────────────
 
-const TRIVY_IMAGE = 'aquasec/trivy:0.52.2'
+// 0.52.2 read no uv.lock, so the Python dependencies went unscanned. 0.77.0
+// reports misconfigurations as `AWS-0053`, `DS-0002`, …, the IDs the ignore files
+// use; it still matches the older `AVD-AWS-0053` and `DS002` there.
+const TRIVY_IMAGE = 'aquasec/trivy:0.77.0'
 
 const TRIVY_SEV: Record<string, Severity> = {
   UNKNOWN: Severity.UNKNOWN,
@@ -299,7 +302,7 @@ export const trivyFsAdapter: Adapter = {
       // (`git::https:/github.com/terraform-aws-modules/…`), not the local path
       // it was vendored to — so --skip-dirs cannot suppress them. Without this
       // flag the report is dominated by findings inside the upstream VPC/EKS
-      // modules (AVD-AWS-0104, AVD-AWS-0130), which nobody here can act on.
+      // modules (AWS-0104, AWS-0130), which nobody here can act on.
       '--tf-exclude-downloaded-modules',
       ...trivyIgnoreArgs(projectRoot),
       '.',
