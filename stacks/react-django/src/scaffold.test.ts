@@ -124,6 +124,15 @@ const VARIANTS: Variant[] = [
     composeExcludes: ['postgres:', 'minio:'],
   },
   {
+    // aws-ecs runs PostgreSQL on RDS, so it implies --database postgres (#222).
+    name: 'iac-aws-ecs',
+    flags: ['--iac', 'aws-ecs'],
+    present: [...POSTGRES_FILES, 'iac/terraform/main.tf', 'backend/Dockerfile.prod'],
+    absent: [...S3_FILES, ...CELERY_FILES, ...CELERYBEAT_FILES],
+    composeIncludes: ['postgres:'],
+    composeExcludes: ['minio:', 'redis:', 'celery_worker:', 'celery_beat:'],
+  },
+  {
     name: 'full',
     flags: ['--database', 'postgres', '--storage', 's3', '--tasks', 'celery-beat'],
     present: [...POSTGRES_FILES, ...S3_FILES, ...CELERY_FILES, ...CELERYBEAT_FILES],
@@ -192,5 +201,32 @@ describe.each(VARIANTS)('scaffold variant: $name', (variant) => {
     expect(deps[manifest.stack], `stack ${manifest.stack} must be pinned`).toBe(
       manifest.stackVersion,
     )
+  })
+})
+
+describe('--iac aws-ecs implies --database postgres', () => {
+  let project: Project
+
+  beforeAll(() => {
+    // `--database none` given explicitly: the implication still wins, because
+    // the infrastructure has no database but RDS PostgreSQL.
+    project = Project.scaffold({
+      stack: './stacks/react-django',
+      prefix: 'dude-iac-db-',
+      flags: ['--yes', '--database', 'none', '--iac', 'aws-ecs'],
+    })
+  }, 60_000)
+
+  afterAll(() => project.cleanup())
+
+  it('records the PostgreSQL answer in dude.json', () => {
+    const manifest = JSON.parse(project.readFile('dude.json')) as {
+      answers: Record<string, unknown>
+    }
+    expect(manifest.answers.database).toBe('postgres')
+  })
+
+  it('gives the backend its PostgreSQL driver', () => {
+    expect(project.readFile('backend/pyproject.toml')).toContain('psycopg[binary]')
   })
 })

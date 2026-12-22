@@ -57,6 +57,13 @@ function ciProvider(answer: unknown): { overlay: string; file: string } | null {
   return CI_PROVIDERS[name] ?? null
 }
 
+// --iac aws-ecs always runs PostgreSQL on RDS: a SQLite file cannot survive
+// Fargate's task storage. It implies --database postgres, so the backend gets its
+// driver and local development runs the same database as production (#222).
+function databaseIsPostgres(answers: Record<string, unknown>): boolean {
+  return answers.database === 'postgres' || answers.iac === 'aws-ecs'
+}
+
 export default defineStack({
   name: 'react-django',
   version: '0.1.0',
@@ -101,7 +108,7 @@ export default defineStack({
     {
       name: 'iac',
       type: 'select',
-      prompt: 'Infrastructure-as-Code (Terraform, AWS ECS Fargate)',
+      prompt: 'Infrastructure-as-Code (Terraform, AWS ECS Fargate; aws-ecs implies --database postgres)',
       choices: ['none', 'aws-ecs'],
       default: 'none',
     },
@@ -145,7 +152,7 @@ export default defineStack({
   async scaffold(ctx) {
     const { answers, dest, stackRoot, dudeVersion, stackVersion } = ctx
 
-    const withPostgres = answers.database === 'postgres'
+    const withPostgres = databaseIsPostgres(answers)
     const withS3 = answers.storage === 's3'
     const tasks = tasksChoice(answers)
     const withDjangoTasks = tasks === 'django'
@@ -232,6 +239,16 @@ export default defineStack({
   },
 
   hooks: {
+    // aws-ecs implies PostgreSQL. Set here, before scaffold() and before dude.json
+    // records the answers, so the project, its dude.json and its cheatsheet agree.
+    async preInit(ctx) {
+      if (ctx.answers.iac === 'aws-ecs' && ctx.answers.database !== 'postgres') {
+        ctx.answers.database = 'postgres'
+        ctx.logger.info('--iac aws-ecs runs PostgreSQL on RDS: --database postgres enabled, so')
+        ctx.logger.info('local development runs the same database as production.')
+      }
+    },
+
     async postInit(ctx) {
       const name = String(ctx.answers.projectName ?? 'your-project')
       const withS3 = ctx.answers.storage === 's3'
@@ -260,7 +277,7 @@ export default defineStack({
       if (tasks === 'django') {
         ctx.logger.info('  The task_worker service (manage.py db_worker) runs django.tasks;')
         ctx.logger.info('  follow it with: dude logs --service task_worker')
-        if (ctx.answers.database !== 'postgres') {
+        if (!databaseIsPostgres(ctx.answers)) {
           ctx.logger.info('  Note: the task queue lives in the database. SQLite plus a concurrent')
           ctx.logger.info('  worker contends for locks — prefer --database postgres beyond a demo.')
         }

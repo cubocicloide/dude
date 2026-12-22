@@ -9,9 +9,10 @@
 # database — a Kubernetes control plane would cost more per month than the
 # workload itself. Fargate runs the containers serverlessly.
 #
-# NOTE: production always runs PostgreSQL (RDS), even when local development
-# was scaffolded on SQLite — a file database cannot survive Fargate's ephemeral
-# task storage, so there is no SQLite option here by design.
+# NOTE: production always runs PostgreSQL (RDS) — a file database cannot
+# survive Fargate's ephemeral task storage, so there is no SQLite option here by
+# design. `--iac aws-ecs` implies `--database postgres`, so local development
+# runs PostgreSQL too.
 
 locals {
   name          = "${var.project_name}-${var.environment}"
@@ -205,8 +206,8 @@ resource "aws_cloudwatch_log_group" "beat" {
 {{/if}}
 
 # ── Database (RDS PostgreSQL) ────────────────────────────────────────────────
-# Always provisioned: production runs Postgres even when local dev chose
-# SQLite (Fargate task storage is ephemeral). Single-AZ, small instance —
+# Always provisioned: production runs Postgres, as local development does
+# (Fargate task storage is ephemeral). Single-AZ, small instance —
 # bump db_instance_class / add multi_az for production-grade durability.
 
 resource "random_password" "db" {

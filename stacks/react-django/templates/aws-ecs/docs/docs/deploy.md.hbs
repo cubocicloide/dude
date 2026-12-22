@@ -19,8 +19,10 @@ entirely by `dude iac …` commands. Architecture:
                              EventBridge Scheduler ──▶ prune task (nightly)
 {{/if}}```
 
-Production always runs **PostgreSQL on RDS**, regardless of the local
-database choice — `config/settings/production.py` requires `DATABASE_URL`.
+Production always runs **PostgreSQL on RDS** — `config/settings/production.py`
+requires `DATABASE_URL`. That is why `--iac aws-ecs` implies `--database
+postgres`: local development runs the same database, and the backend ships its
+PostgreSQL driver.
 Static assets are served by whitenoise from the backend image (collected at
 build time); uploads{{#if withS3}} go to the S3 bucket via presigned URLs{{else}} use the default storage{{/if}}.
 

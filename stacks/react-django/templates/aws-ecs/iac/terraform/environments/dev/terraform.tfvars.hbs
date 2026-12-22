@@ -26,8 +26,8 @@ worker_memory        = 1024
 worker_desired_count = 1
 {{/if}}
 
-# Database. Production parity: this environment always runs RDS PostgreSQL,
-# even when local development was scaffolded on SQLite.
+# Database. This environment always runs RDS PostgreSQL, the same database
+# local development runs.
 db_instance_class    = "db.t4g.micro"
 db_allocated_storage = 20
 
