@@ -16,7 +16,6 @@ paths:
 | `stacks/fastmcp/`         | `@cubocicloide/stack-fastmcp`       | Stack plugin|
 | `stacks/react-native-firebase/`   | `@cubocicloide/stack-react-native-firebase` | Stack plugin|
 | `stacks/tauri/`           | `@cubocicloide/stack-tauri`         | Stack plugin|
-| `stacks/frappe/`          | `@cubocicloide/stack-frappe`        | Stack plugin|
 
 ## Adding a new stack
 

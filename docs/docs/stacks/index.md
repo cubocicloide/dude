@@ -25,10 +25,6 @@ An Apache Airflow project — organized DAGs & plugins, native or Entra ID SSO, 
 
 A FastMCP (Python) server — modular MCP feature sub-servers, with optional AWS ECS Fargate IaC.
 
-### [`frappe`](frappe.md)
-
-A Frappe Framework ticketing system (Frappe Helpdesk) with a worked custom-app example and optional AWS ECS Fargate IaC.
-
 ### [`react-django`](react-django.md)
 
 React (Vite) frontend with a Django REST Framework backend — optional S3 storage and AWS ECS Fargate IaC.
@@ -53,7 +49,6 @@ A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/An
 | ----- | ------------ | ----------- | -----: | ------------- |
 | [`airflow`](airflow.md) | `aws-ecs` | `AF` | 10 | `>= 0.1.0` |
 | [`fastmcp`](fastmcp.md) | `aws-ecs` | `MCP` | 17 | `>= 0.1.0` |
-| [`frappe`](frappe.md) | `aws-ecs` | `APP`, `DT`, `PY` | 11 | `>= 0.1.0` |
 | [`react-django`](react-django.md) | `aws-ecs` | `BE`, `E2E`, `FE` | 33 | `>= 0.1.0` |
 | [`react-fastapi`](react-fastapi.md) | `aws-eks`<br>`azure-aks`<br>`azure-aca` | `BE`, `E2E`, `FE` | 30 | `>= 0.1.0` |
 | [`react-native-firebase`](react-native-firebase.md) | — | `FB`, `RN` | 10 | `>= 0.17.2` |
@@ -69,9 +64,6 @@ A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/An
 | An MCP server exposing tools/resources to LLM clients over a typed Python API | [`fastmcp`](fastmcp.md) |
 | A modular monolith of MCP feature sub-servers that can grow independently | [`fastmcp`](fastmcp.md) |
 | A lightweight service that ships to AWS ECS Fargate without a Kubernetes footprint | [`fastmcp`](fastmcp.md) |
-| A ticketing/helpdesk system running Frappe Helpdesk out of the box | [`frappe`](frappe.md) |
-| A team learning Frappe's core building blocks via a worked custom-app example | [`frappe`](frappe.md) |
-| A DocType/workflow-driven backend with a straightforward path to AWS ECS Fargate | [`frappe`](frappe.md) |
 | A CRUD/admin-heavy web app that benefits from Django's batteries (admin, ORM, auth) | [`react-django`](react-django.md) |
 | An API that needs auto-generated OpenAPI docs (drf-spectacular) behind a React frontend | [`react-django`](react-django.md) |
 | S3-compatible file storage (MinIO locally) with a straightforward path to AWS ECS Fargate | [`react-django`](react-django.md) |
