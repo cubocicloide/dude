@@ -43,6 +43,22 @@ To chat with the server through an LLM (Claude Desktop / Claude Code), see
 
 Run `dude help` for the live, full catalog.
 
+{{#if withCi}}
+## Pull-request checks
+
+`{{ciFile}}` runs on every pull request what you run locally: `dude lint`, then
+`ruff check`, `ruff format --check`, `mypy` and pytest in `fastmcp/`. Its header
+says how to reproduce each failure locally.
+
+Pin the server's dependencies (`cd fastmcp && uv lock`) and commit `uv.lock` and
+`pnpm-lock.yaml`, so CI installs what you tested.
+
+Two scheduled checks come with it: dependency updates, and `dude security scan`
+on the code{{#if withIac}}, the dependencies and the production image{{else}} and the dependencies{{/if}}. Each needs a one-time
+setup (a token, a schedule), described in `docs/docs/ci.md` — the **CI** page of
+the docs site.
+
+{{/if}}
 ## Layout
 
 ```

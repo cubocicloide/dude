@@ -1,0 +1,85 @@
+# CI
+
+`dude init --ci gitlab` generated `.gitlab-ci.yml` and `renovate.json`:
+
+| Job | What it does | When |
+|-----|--------------|------|
+| `lint`, `server` | `dude lint`, then ruff, mypy and pytest on the server | every merge request |
+| `renovate` | dependency update merge requests | a pipeline schedule with `SCHEDULED_JOB` = `renovate` |
+| `security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production image{{/if}} | a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
+
+The merge-request jobs need nothing beyond pushing the file; its header says how to
+reproduce each failure locally. Commit `pnpm-lock.yaml` and `fastmcp/uv.lock`
+(`cd fastmcp && uv lock`), so they install exactly what you tested. The two
+scheduled jobs need the steps below, once.
+Either also runs by hand: *Build → Pipelines → New pipeline*, on the default
+branch, with the variable `SCHEDULED_JOB` set to the job's name.
+
+## Dependency updates (Renovate)
+
+Renovate opens a merge request when a newer version of a dependency is published:
+Python (`fastmcp/`, through uv), the Dockerfiles' base images, the docker-compose
+services, the GitLab CI images{{#if withIac}}, the IaC runner and the Terraform providers
+and modules{{/if}}: whatever it finds in the repository. `renovate.json` groups every minor
+and patch update in one merge request, opens one per major, keeps at most five
+open, and opens one at once for a dependency an advisory names
+(`osvVulnerabilityAlerts`). Renovate also keeps a *Dependency Dashboard* issue
+listing what it found.
+
+The dude CLI and stack pins are left out on purpose: move them with `dude upgrade`,
+which keeps `package.json` and `dude.json` in step.
+
+**Setup**
+
+1. Create the token Renovate acts with: *Settings → Access tokens → Add new token*,
+   a project access token with the **Developer** role and the **api** scope. Where
+   your plan offers no project access tokens, use a personal access token of a
+   dedicated user, with the `api` scope, and make that user a Developer of the
+   project.
+2. Store it: *Settings → CI/CD → Variables → Add variable*, key `RENOVATE_TOKEN`,
+   **Masked** and **Protected** (the schedule runs on the default branch, which is
+   protected).
+3. Optional: `RENOVATE_GITHUB_COM_TOKEN`, a GitHub personal access token with no
+   scope, so that Renovate can read release notes and GitHub-hosted versions
+   without hitting GitHub's anonymous rate limit.
+4. Schedule it: *Build → Pipeline schedules → New schedule*, for example
+   `0 4 * * 1-5`, target the default branch, variable `SCHEDULED_JOB` = `renovate`.
+
+## Scheduled security scan
+
+The `security-scan` job runs `security/scan-all.sh`: `dude security scan` on the
+code and the dependencies (bandit, semgrep, trivy-fs){{#if withIac}}, then on the production
+image, built from `fastmcp/Dockerfile.prod` (trivy-image){{/if}}. The scanners run in containers, so the job uses Docker-in-Docker. Its
+reports are kept as job artifacts for 30 days; the scanners' caches in the job
+cache.
+
+**Setup**
+
+1. Schedule it: *Build → Pipeline schedules → New schedule*, for example
+   `17 5 * * 1` (every Monday), target the default branch, variable
+   `SCHEDULED_JOB` = `security-scan`.
+2. GitLab.com's hosted runners run Docker-in-Docker. On your own runners, the
+   Docker executor needs `privileged = true`.
+
+### When the scan fails
+
+`dude security scan` fails on a **new** finding at HIGH or above: one that
+`security/baseline.json` does not hold. The summary of each scan
+(`summary.md`, in the reports) lists them, most severe first. For each one:
+
+- **fix it**: upgrade the dependency or the base image (often already proposed by
+  an update merge request), or change the code;
+- **accept a code or dependency finding** you mean to address later: run
+  `dude security accept --only bandit,semgrep,trivy-fs` locally and commit
+  `security/baseline.json`;
+- **accept a finding that is correct by design**: add it to
+  `security/.trivyignore.yaml`, with a `statement:` saying why. Image findings
+  belong here: the baseline records where a finding was seen, and an image need
+  not carry the same name on your machine and in CI.
+
+To reproduce the scheduled scan locally, with Docker running and the dependencies
+installed (`pnpm install`):
+
+```bash
+sh security/scan-all.sh
+```

@@ -21,6 +21,26 @@ import { shellCommand } from './commands/shell/index.js'
 import { testCommand } from './commands/test/index.js'
 import { upCommand } from './commands/up/index.js'
 
+// The pull-request pipeline `dude init --ci <provider>` scaffolds: the overlay
+// that renders it and the file it lands in. `none` scaffolds nothing.
+const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
+  none: null,
+  github: { overlay: 'ci-github', file: '.github/workflows/pull-request.yml' },
+  gitlab: { overlay: 'ci-gitlab', file: '.gitlab-ci.yml' },
+  bitbucket: { overlay: 'ci-bitbucket', file: 'bitbucket-pipelines.yml' },
+}
+
+function ciProvider(answer: unknown): { overlay: string; file: string } | null {
+  const name = String(answer ?? 'none')
+  // Own keys only: `in` would let `--ci toString` through.
+  if (!Object.hasOwn(CI_PROVIDERS, name)) {
+    throw new Error(
+      `Unknown CI provider "${name}": choose one of ${Object.keys(CI_PROVIDERS).join(', ')}.`,
+    )
+  }
+  return CI_PROVIDERS[name] ?? null
+}
+
 export default defineStack({
   name: 'fastmcp',
   version: '0.1.0',
@@ -42,6 +62,13 @@ export default defineStack({
       choices: ['none', 'aws-ecs'],
       default: 'none',
     },
+    {
+      name: 'ci',
+      type: 'select',
+      prompt: 'CI/CD pull-request pipeline (lint, type checks, tests)',
+      choices: Object.keys(CI_PROVIDERS),
+      default: 'none',
+    },
   ],
 
   docs: {
@@ -59,6 +86,7 @@ export default defineStack({
       { file: 'dude.md', title: 'Working with dude' },
       { file: 'connect.md', title: 'Connecting a client' },
       { file: 'architecture.md', title: 'Architecture' },
+      { file: 'ci.md', title: 'CI', when: 'withCi' },
       { file: 'deploy.md', title: 'Deploy (AWS ECS)', when: 'withIac' },
       { file: 'api.md', title: 'Command reference' },
       { file: 'cheatsheet.md', title: 'Cheatsheet' },
@@ -70,10 +98,13 @@ export default defineStack({
     const { answers, dest, stackRoot, dudeVersion, stackVersion } = ctx
 
     const withIac = answers.iac === 'aws-ecs'
+    const ci = ciProvider(answers.ci)
 
     const data: Record<string, unknown> = {
       ...answers,
       withIac,
+      withCi: ci !== null,
+      ciFile: ci?.file ?? '',
       dudeVersion,
       stackVersion,
     }
@@ -81,13 +112,20 @@ export default defineStack({
     const templates = path.join(stackRoot, 'templates')
 
     // Base template — always rendered. The stack ships a single Python service,
-    // so the only conditional overlay is the IaC one.
+    // so the conditional overlays are the IaC one and the CI one.
     await renderTemplateTree({ src: path.join(templates, 'base'), dest, data })
 
     // IaC overlay — Terraform for ECS Fargate + ALB, the production Dockerfile,
     // the IaC runner and the deploy docs page.
     if (withIac) {
       await renderTemplateTree({ src: path.join(templates, 'aws-ecs'), dest, data })
+    }
+
+    // CI overlay — a pull-request pipeline for the chosen host, running the
+    // local verify loop: dude lint, ruff, mypy and pytest; the dependency update
+    // config; a scheduled `dude security scan`; the CI docs page.
+    if (ci) {
+      await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
   },
 
@@ -119,6 +157,15 @@ export default defineStack({
         ctx.logger.info('       dude iac bootstrap --state-bucket-prefix <your-org> --env dev --yes')
         ctx.logger.info('       dude iac init --env dev && dude iac apply --env dev')
         ctx.logger.info('       dude iac ship --env dev')
+      }
+      const ci = ciProvider(ctx.answers.ci)
+      if (ci) {
+        ctx.logger.info('')
+        ctx.logger.info(`  Pull-request checks: ${ci.file} runs dude lint, ruff, mypy`)
+        ctx.logger.info('  and pytest. Pin the dependencies (cd fastmcp && uv lock) and commit')
+        ctx.logger.info('  uv.lock and pnpm-lock.yaml, so CI installs what you tested.')
+        ctx.logger.info('  Scheduled checks: dependency updates and a security scan, set up once')
+        ctx.logger.info('  per docs/docs/ci.md (tokens, schedules, how to run them by hand).')
       }
     },
   },

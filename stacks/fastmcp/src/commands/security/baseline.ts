@@ -77,7 +77,15 @@ export class Baseline {
     }
   }
 
-  classify(findings: Finding[]): {
+  /**
+   * `scanned` names the tools that produced `findings`, when not every tool ran
+   * (`--only`). Only their entries can be resolved: a scanner that did not run has
+   * cleared nothing, and `accept` would otherwise prune its entries.
+   */
+  classify(
+    findings: Finding[],
+    scanned?: readonly string[],
+  ): {
     newFindings: Finding[]
     knownFindings: Finding[]
     resolved: string[]
@@ -85,7 +93,10 @@ export class Baseline {
     const currentFps = new Set(findings.map(fingerprint))
     const newFindings = findings.filter((f) => !this.entries.has(fingerprint(f)))
     const knownFindings = findings.filter((f) => this.entries.has(fingerprint(f)))
-    const resolved = [...this.entries.keys()].filter((fp) => !currentFps.has(fp)).sort()
+    const resolved = [...this.entries]
+      .filter(([fp, entry]) => !currentFps.has(fp) && (!scanned || scanned.includes(entry.tool)))
+      .map(([fp]) => fp)
+      .sort()
     return { newFindings, knownFindings, resolved }
   }
 }

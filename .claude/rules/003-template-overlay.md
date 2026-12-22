@@ -18,7 +18,7 @@ Overlays live under `stacks/<stack>/templates/`:
    - react-django selects background work with one `--tasks none|django|celery|celery-beat`
      answer instead (`--celery`/`--celerybeat` stay as hidden aliases), and adds
      `templates/django-tasks/` — applied when `--tasks django`
-5. `templates/ci-<provider>/` — react-fastapi and react-django only, applied
+5. `templates/ci-<provider>/` — react-fastapi, react-django and fastmcp, applied
    when `--ci github|gitlab|bitbucket`: the pull-request pipeline, the dependency
    update config, the scheduled security scan and `docs/docs/ci.md`
 
@@ -36,7 +36,7 @@ Every `.hbs` file has access to:
 | `withWorker`     | boolean | `true` when Celery or django.tasks is (react-django)              |
 | `withRedis`      | boolean | `true` when Celery or CeleryBeat is enabled                       |
 | `withServices`   | boolean | `true` when Postgres or Redis is (react-fastapi, react-django)    |
-| `withCi`         | boolean | `true` when `--ci` names a provider (react-fastapi, react-django) |
+| `withCi`         | boolean | `true` when `--ci` names a provider (react-fastapi, react-django, fastmcp) |
 | `ciFile`         | string  | The pipeline file `--ci` scaffolds, e.g. `.gitlab-ci.yml`         |
 
 Use `{{#if withPostgres}}…{{/if}}` to guard conditional blocks.
