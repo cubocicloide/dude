@@ -150,6 +150,11 @@
       "title": "Writing docs"
     },
     {
+      "file": "ci.md",
+      "title": "CI",
+      "when": "withCi"
+    },
+    {
       "file": "deploy.md",
       "title": "Deploy to the cloud",
       "when": "withIac"

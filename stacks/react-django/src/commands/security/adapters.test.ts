@@ -4,6 +4,7 @@ import path from 'pathe'
 import { describe, it, expect, afterEach } from 'vitest'
 import {
   BANDIT_EXCLUDE,
+  adapterOpts,
   banditAdapter,
   composeImage,
   semgrepAdapter,
@@ -309,6 +310,66 @@ describe('buildCommand', () => {
       expect(hint).toContain('myproj-backend:latest')
       expect(hint).toContain('dude up --build')
       expect(hint).toContain('TRIVY_TARGET_IMAGE')
+    })
+  })
+
+  describe('trivy-image from a docker save archive', () => {
+    it('reads an archive inside the project through /src, with no Docker socket', () => {
+      const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, {
+        ...OPTS,
+        targetImage: 'private/security-images/backend.tar',
+      })
+      expect(cmd.slice(-2)).toEqual(['--input', '/src/private/security-images/backend.tar'])
+      expect(cmd.join(' ')).not.toContain('docker.sock')
+    })
+
+    it('mounts the directory of an archive outside the project, read-only', () => {
+      const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, {
+        ...OPTS,
+        targetImage: '/tmp/images/backend.tar',
+      })
+      expect(cmd).toContain('/tmp/images:/image:ro')
+      expect(cmd.slice(-2)).toEqual(['--input', '/image/backend.tar'])
+      expect(cmd.join(' ')).not.toContain('docker.sock')
+    })
+
+    it('reaches an image named by tag through the Docker socket', () => {
+      const cmd = trivyImageAdapter.buildCommand(ROOT, RUN, { ...OPTS, targetImage: 'app:scan' })
+      expect(cmd).toContain('/var/run/docker.sock:/var/run/docker.sock')
+      expect(cmd.at(-1)).toBe('app:scan')
+      expect(cmd).not.toContain('--input')
+    })
+  })
+
+  describe('scanner caches', () => {
+    it('are named volumes by default', () => {
+      expect(banditAdapter.buildCommand(ROOT, RUN, OPTS)).toContain(
+        'myproj-pip-cache:/root/.cache/pip',
+      )
+      for (const adapter of [trivyFsAdapter, trivyImageAdapter]) {
+        expect(adapter.buildCommand(ROOT, RUN, OPTS)).toContain('myproj-trivy-cache:/root/.cache/')
+      }
+    })
+
+    it('are subdirectories of cacheDir when it is set, and no named volume is used', () => {
+      const opts = { ...OPTS, cacheDir: `${ROOT}/private/security-cache` }
+      expect(banditAdapter.buildCommand(ROOT, RUN, opts)).toContain(
+        `${ROOT}/private/security-cache/pip:/root/.cache/pip`,
+      )
+      for (const adapter of [trivyFsAdapter, trivyImageAdapter]) {
+        const cmd = adapter.buildCommand(ROOT, RUN, opts)
+        expect(cmd).toContain(`${ROOT}/private/security-cache/trivy:/root/.cache/`)
+        expect(cmd.join(' ')).not.toContain('myproj-trivy-cache')
+      }
+    })
+
+    it('adapterOpts reads DUDE_SECURITY_CACHE_DIR, relative to the project', () => {
+      expect(adapterOpts(ROOT, {})).toEqual({ cachePrefix: 'project' })
+      expect(adapterOpts(ROOT, { DUDE_SECURITY_CACHE_DIR: 'private/security-cache' })).toEqual({
+        cachePrefix: 'project',
+        cacheDir: `${ROOT}/private/security-cache`,
+      })
+      expect(adapterOpts(ROOT, { DUDE_SECURITY_CACHE_DIR: '/cache' }).cacheDir).toBe('/cache')
     })
   })
 

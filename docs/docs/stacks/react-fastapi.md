@@ -70,6 +70,7 @@ Every scaffolded project gets its own documentation site, served with
 | `api.md` | Command reference | always |
 | `cheatsheet.md` | Cheatsheet | always |
 | `mkdocs.md` | Writing docs | always |
+| `ci.md` | CI | when `withCi` |
 | `deploy.md` | Deploy to the cloud | when `withIac` |
 
 ## Versions

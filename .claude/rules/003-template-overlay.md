@@ -19,7 +19,8 @@ Overlays live under `stacks/<stack>/templates/`:
      answer instead (`--celery`/`--celerybeat` stay as hidden aliases), and adds
      `templates/django-tasks/` — applied when `--tasks django`
 5. `templates/ci-<provider>/` — react-fastapi and react-django only, applied
-   when `--ci github|gitlab|bitbucket`: the pull-request pipeline
+   when `--ci github|gitlab|bitbucket`: the pull-request pipeline, the dependency
+   update config, the scheduled security scan and `docs/docs/ci.md`
 
 ## Handlebars context variables
 

@@ -4,7 +4,7 @@ import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { type Finding, Severity, SEV_LABEL, findingToRecord } from './models.js'
 import { Baseline } from './baseline.js'
-import { ALL_ADAPTERS, DEFAULT_ADAPTERS, type AdapterOpts } from './adapters.js'
+import { ALL_ADAPTERS, DEFAULT_ADAPTERS, adapterOpts } from './adapters.js'
 
 // ── Display helpers ────────────────────────────────────────────────────────────
 
@@ -198,8 +198,12 @@ function runScan(config: RunConfig): RunResult {
   const latestDir = path.join(config.reportsRoot, 'latest')
   mkdirSync(runDir, { recursive: true })
 
-  const cachePrefix = path.basename(config.projectRoot)
-  const opts: AdapterOpts = { cachePrefix }
+  const opts = adapterOpts(config.projectRoot)
+  // Bind-mount sources must exist: Docker would create them as root.
+  if (opts.cacheDir) {
+    for (const name of ['pip', 'trivy'])
+      mkdirSync(path.join(opts.cacheDir, name), { recursive: true })
+  }
   const findings: Finding[] = []
   // A scanner that did not run, or left no readable report, has not scanned: its
   // findings are not "none". The scan fails rather than pass, or rewrite the

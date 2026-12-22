@@ -20,6 +20,9 @@ nav:
   - Cheatsheet: cheatsheet.md
   - Tutorials: tutorials/index.md
   - Writing docs: mkdocs.md
+{{#if withCi}}
+  - CI: ci.md
+{{/if}}
 {{#if withIac}}
   - Deploy ({{iacLabel}}): deploy.md
 {{/if}}

@@ -230,6 +230,16 @@ Results are written to `private/sast-reports/latest/`.
 | `trivy-fs` | Filesystem: vulnerabilities, IaC misconfigs, secrets |
 | `trivy-image` | Container image CVEs of the `backend` image: run `dude up --build` first, or name another with `TRIVY_TARGET_IMAGE` |
 
+**Everything at once**: `sh security/scan-all.sh` runs one scan on the code and
+the dependencies, then one trivy-image scan per production image it builds from a
+`<service>/Dockerfile.prod`. It exits with the worst status of the scans, so 2
+(a scan that did not complete) is never hidden behind a 1.{{#if withCi}} The scheduled
+security scan of the CI runs it; see [CI](ci.md).{{/if}} Two variables adapt it to
+CI runners: `DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory
+rather than in Docker volumes, and `SCAN_IMAGES_AS=archive` hands each image to
+trivy as a `docker save` archive rather than through the Docker socket.
+`TRIVY_TARGET_IMAGE` accepts such an archive too: a path ending in `.tar`.
+
 **Baseline workflow**:
 
 ```bash

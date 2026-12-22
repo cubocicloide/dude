@@ -2,10 +2,11 @@
  * Integration test: the `ci` init option.
  *
  * Drives the real `dude init` CLI once per CI provider and verifies that exactly
- * that provider's pull-request pipeline lands, that it parses, that it triggers on
- * pull (merge) requests only, and that it follows the answers: service containers
- * only for what was selected. Whether the pipeline actually passes is proved by
- * running it; this guards its shape.
+ * that provider's files land and parse: the pull-request pipeline, which runs on
+ * pull (merge) requests only and starts service containers only for what was
+ * selected; the dependency update config, naming only the ecosystems the project
+ * has; the scheduled security scan; the CI docs page. Whether the pipelines
+ * actually pass is proved by running them; this guards their shape.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
@@ -21,6 +22,20 @@ const CI_FILES = {
 type Provider = keyof typeof CI_FILES
 const PROVIDERS = Object.keys(CI_FILES) as Provider[]
 
+/** The dependency update config: Dependabot on GitHub, Renovate elsewhere. */
+const UPDATE_FILES = {
+  github: '.github/dependabot.yml',
+  gitlab: 'renovate.json',
+  bitbucket: 'renovate.json',
+} as const
+/** Files only a CI provider scaffolds, beyond its pipeline. */
+const CI_ONLY_FILES = [
+  '.github/dependabot.yml',
+  '.github/workflows/security.yml',
+  'renovate.json',
+  'docs/docs/ci.md',
+]
+
 /** What the backend job must run, by whether PostgreSQL was selected. */
 function backendMarkers(withPostgres: boolean): string[] {
   return [
@@ -35,12 +50,49 @@ function backendMarkers(withPostgres: boolean): string[] {
 }
 
 // `any`: these walk parsed YAML.
+// The review jobs run on pull (merge) requests only; the scheduled jobs never do.
 function triggersOnPullRequestsOnly(provider: Provider, doc: any): void {
+  const mergeRequest = [{ if: '$CI_PIPELINE_SOURCE == "merge_request_event"' }]
   if (provider === 'github') expect(Object.keys(doc.on)).toEqual(['pull_request'])
   if (provider === 'gitlab') {
-    expect(doc.workflow.rules).toEqual([{ if: '$CI_PIPELINE_SOURCE == "merge_request_event"' }])
+    expect(doc.workflow.rules[0]).toEqual(mergeRequest[0])
+    expect(doc['.merge-request'].rules).toEqual(mergeRequest)
+    for (const job of ['lint', 'backend']) expect(doc[job].extends).toBe('.merge-request')
+    for (const job of ['renovate', 'security-scan']) {
+      expect(doc[job].rules).toEqual([{ if: `$SCHEDULED_JOB == "${job}"` }])
+    }
   }
-  if (provider === 'bitbucket') expect(Object.keys(doc.pipelines)).toEqual(['pull-requests'])
+  if (provider === 'bitbucket') {
+    expect(Object.keys(doc.pipelines).sort()).toEqual(['custom', 'pull-requests'])
+  }
+}
+
+/** What the scheduled security scan runs, and how it keeps its reports. */
+function securityScan(provider: Provider, project: Project, doc: any): void {
+  if (provider === 'github') {
+    const workflow = parse(project.readFile('.github/workflows/security.yml'))
+    expect(Object.keys(workflow.on).sort()).toEqual(['schedule', 'workflow_dispatch'])
+    const steps = workflow.jobs.scan.steps
+    expect(steps.map((s: any) => s.run)).toContain('sh security/scan-all.sh')
+    const upload = steps.find((s: any) => String(s.uses).startsWith('actions/upload-artifact'))
+    expect(upload.if).toBe('always()')
+    expect(upload.with.path).toBe('private/sast-reports/')
+  }
+  if (provider === 'gitlab') {
+    const job = doc['security-scan']
+    expect(job.services).toEqual(['docker:29-dind'])
+    expect(job.script).toEqual(['sh security/scan-all.sh'])
+    expect(job.artifacts.when).toBe('always')
+    expect(doc.renovate.script).toEqual(['renovate'])
+  }
+  if (provider === 'bitbucket') {
+    const step = doc.pipelines.custom['security-scan'][0].step
+    expect(step.services).toEqual(['docker'])
+    expect(step.script).toContain('export SCAN_IMAGES_AS=archive')
+    expect(step.script).toContain('sh security/scan-all.sh')
+    expect(step.artifacts).toEqual(['private/sast-reports/**'])
+    expect(doc.pipelines.custom.renovate[0].step.script).toContain('renovate')
+  }
 }
 
 function jobNames(provider: Provider, doc: any): string[] {
@@ -65,9 +117,14 @@ describe('ci: none (the default)', () => {
   afterAll(() => project.cleanup())
 
   it('scaffolds no pipeline', () => {
-    for (const file of Object.values(CI_FILES)) {
+    for (const file of [...Object.values(CI_FILES), ...CI_ONLY_FILES]) {
       expect(project.exists(file), `expected ${file} to be absent`).toBe(false)
     }
+    expect(project.readFile('docs/mkdocs.yml')).not.toContain('ci.md')
+  })
+
+  it('still ships the scan script, for running every scan locally', () => {
+    expect(project.exists('security/scan-all.sh')).toBe(true)
   })
 })
 
@@ -98,7 +155,13 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
       withServices: true,
     },
     { label: 'with no services', flags: [], withServices: false },
-  ])('$label', ({ flags, withServices }) => {
+    {
+      label: 'with IaC',
+      flags: ['--iac', 'aws-eks', '--database', 'postgres', '--celery'],
+      withServices: true,
+      withIac: true,
+    },
+  ])('$label', ({ flags, withServices, withIac = false }) => {
     let project: Project
     let text: string
     let doc: unknown
@@ -143,6 +206,40 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
 
     it('checks the migrations only when there is a database', () => {
       expect(text.includes('alembic')).toBe(withServices)
+    })
+
+    it('schedules the security scan, and keeps its reports', () => {
+      securityScan(provider, project, doc)
+    })
+
+    it('ships the dependency update config, naming only what the project has', () => {
+      const file = UPDATE_FILES[provider]
+      for (const other of new Set(Object.values(UPDATE_FILES))) {
+        expect(project.exists(other), other).toBe(other === file)
+      }
+      if (provider === 'github') {
+        const config = parse(project.readFile(file))
+        const dirs = (u: any): string[] => u.directories ?? [u.directory]
+        const ecosystems = config.updates.map((u: any) => u['package-ecosystem'])
+        expect(ecosystems.includes('terraform')).toBe(withIac)
+        const all = config.updates.flatMap(dirs)
+        expect(all.some((d: string) => d.startsWith('/iac'))).toBe(withIac)
+        expect(all.includes('/iac/helm/app')).toBe(withIac && true)
+        // The dude pins (the root package.json) move with `dude upgrade`, never alone.
+        const npm = config.updates.find((u: any) => u['package-ecosystem'] === 'npm')
+        expect(dirs(npm)).toEqual(['/frontend', '/e2e'])
+      } else {
+        const config = JSON.parse(project.readFile(file))
+        expect(config.packageRules).toContainEqual(
+          expect.objectContaining({ matchPackageNames: ['@cubocicloide/**'], enabled: false }),
+        )
+      }
+    })
+
+    it('documents the setup in the docs site', () => {
+      expect(project.exists('docs/docs/ci.md')).toBe(true)
+      expect(project.readFile('docs/mkdocs.yml')).toContain('CI: ci.md')
+      expect(project.readFile('docs/docs/ci.md')).not.toContain('{{')
     })
 
     it('starts the services the answers need, and only those', () => {
