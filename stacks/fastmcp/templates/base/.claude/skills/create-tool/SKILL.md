@@ -54,8 +54,8 @@ Ask only for what the user hasn't already provided:
    of them. It must be annotated too.
 5. **Failure modes** — what predictable failures exist, and what message the
    client should see (they become `ToolError`, MCP016).
-6. **Does it need `Context`?** — progress reporting, logging back to the client,
-   or sampling. If yes, the tool becomes `async def … (…, ctx: Context)` (MCP009).
+6. **Does it need `Context`?** — progress reporting, session state, reading
+   other resources. If yes, the tool becomes `async def … (…, ctx: Context)` (MCP009).
 
 ---
 
@@ -174,7 +174,7 @@ from fastmcp import Context
 @server.tool
 async def <tool>(text: str, ctx: Context) -> str:
     """<description>"""
-    await ctx.info("working")
+    await ctx.report_progress(0, 1, "working")
     return service.<fn>(text)
 ```
 
