@@ -4,6 +4,7 @@ import { collectComponentModules } from '../../_ast.js'
 /** I/O / persistence libraries that signal logic leaking into the binding layer. */
 const FORBIDDEN_IMPORTS = [
   'httpx',
+  'httpx2',
   'requests',
   'aiohttp',
   'urllib',

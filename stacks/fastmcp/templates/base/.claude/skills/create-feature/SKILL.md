@@ -275,7 +275,7 @@ Constraints to honour while writing:
 - Services raise `DomainError`; components catch it and raise `ToolError`. Never
   raise a bare `Exception` and never `assert` for control flow (MCP016).
 - No `print(` anywhere under `app/` — it corrupts the stdio JSON-RPC transport.
-  Use `await ctx.info(...)` for the client, `logging` for operators (MCP015).
+  Use `await ctx.report_progress(...)` for the client, `logging` for operators (MCP015).
 - Read env vars only in `app/config.py` (MCP014).
 - Write meaningful tests, not smoke tests: an in-memory client test per component
   (mirroring `tests/features/notes/tools/test_create_note.py`) **plus** a pure

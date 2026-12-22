@@ -11,5 +11,5 @@ from app.schemas.note import Note
 async def create_note(title: str, body: str, ctx: Context) -> Note:
     """Create a note and return it (with its assigned id)."""
     note = service.store.create(title, body)
-    await ctx.info(f"created note {note.id}: {note.title!r}")
+    await ctx.report_progress(1, 1, f"created note {note.id}: {note.title!r}")
     return note
