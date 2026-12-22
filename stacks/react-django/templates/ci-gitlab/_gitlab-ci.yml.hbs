@@ -58,7 +58,7 @@ lint:
 
 backend:
   extends: .merge-request
-  image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
+  image: ghcr.io/astral-sh/uv:python3.15-trixie-slim
 {{#if withServices}}
   services:
 {{#if withPostgres}}
