@@ -283,8 +283,8 @@ a published package, and flags `@types/node` majors that drift ahead of
 Dependabot cannot see the versions a stack's templates hand to new projects:
 they live in `.hbs` files (`package.json.hbs`, `pyproject.toml.hbs`,
 `main.tf.hbs`) that no update bot can parse. So every Monday
-`template-health.yml` scaffolds react-django and react-fastapi from `master` and
-checks the result instead:
+`template-health.yml` scaffolds react-django, react-fastapi and fastmcp from
+`master` and checks the result instead:
 
 - **Combinations.** One per stack and mutually exclusive choice, with every
   additive option on (database, storage, Celery, IaC, `--ci github`): together
@@ -292,12 +292,16 @@ checks the result instead:
   combination's flags and the overlays they apply; keep it in step when a stack
   gains an option or an overlay.
 - **Updates.** Renovate in lookup-only mode (`--platform=local`) on the
-  generated project, after `uv lock` and `pnpm install --lockfile-only`. Only
+  generated project, after `uv lock` and `pnpm install --lockfile-only` in each
+  of its Python and Node directories (`backend/`, `frontend/`, `e2e/`,
+  `fastmcp/`). Only
   versions outside what the templates declare are reported: an update the
   declared range already allows reaches every new project by itself.
 - **Vulnerabilities.** `dude security scan` — bandit, semgrep and trivy-fs on
   the code, dependencies, Dockerfiles and Terraform, then trivy-image on each
-  production image.
+  production image: every `<service>/Dockerfile.prod`, built with `<service>/`
+  as its context. A new stack joins with a matrix entry, provided it registers
+  `dude security` and keeps that layout.
 
 The report job keeps one open issue per stack, **"Template health: <stack>"**
 (labels `dependencies`, `stack:<stack>`), rewritten by every run and closed
