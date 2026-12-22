@@ -75,6 +75,11 @@ resource "azurerm_storage_account" "state" {
   allow_nested_items_to_be_public = false
   shared_access_key_enabled       = true
 
+  # A second layer of encryption at rest, at the infrastructure level. Azure sets
+  # it only when the account is created: changing it on an account that already
+  # holds state would replace the account, and the state with it.
+  infrastructure_encryption_enabled = true
+
   blob_properties {
     # Versioning is what makes a corrupted or truncated state recoverable; 30
     # days of retention is enough to notice and roll back.
