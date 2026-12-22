@@ -51,7 +51,7 @@ resource "aws_s3_bucket_versioning" "state" {
 
 # Terraform state records every attribute of every resource — including the
 # generated RDS password — so it gets a customer managed key rather than the
-# AWS-owned S3 key (AVD-AWS-0132). The practical difference is control: rotation
+# AWS-owned S3 key (AWS-0132). The practical difference is control: rotation
 # you can schedule, a key policy you can audit, and the ability to revoke access
 # to the state without touching the bucket.
 resource "aws_kms_key" "state" {

@@ -178,6 +178,8 @@ export default defineStack({
       withAwsEks,
       withAzureAks,
       withAzureAca,
+      // Either Azure target: the two share the Terraform state bootstrap.
+      withAzure: withAzureAks || withAzureAca,
       withKubernetes,
       iacLabel,
       dudeVersion,

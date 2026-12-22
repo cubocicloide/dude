@@ -143,7 +143,7 @@ trivy as a `docker save` archive rather than through the Docker socket.
 | `security/baseline.json` | findings you have triaged and mean to address | fingerprinted; a finding reappears as *new* if its location changes, and `dude security verify` prunes it once fixed |
 | `security/.trivyignore.yaml` | findings that are correct **by design** and will never be fixed | matched by rule id + path; permanently silent, with a `statement:` recording why |
 
-The scaffold ships an ignore entry for **DS002** (container runs as root) on
+The scaffold ships an ignore entry for **DS-0002** (container runs as root) on
 `fastmcp/Dockerfile`, the development image `dude up` builds: it never leaves
 your machine, it bind-mounts your source tree, and pinning it to a non-root UID
 breaks writes back into it (`dude format`, for instance) on any host whose UID

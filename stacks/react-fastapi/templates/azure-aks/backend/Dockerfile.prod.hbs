@@ -25,7 +25,7 @@ FROM python:3.15-alpine
 RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
 WORKDIR /app
 
-# Run as an unprivileged user (trivy DS002).
+# Run as an unprivileged user (trivy DS-0002).
 RUN adduser -D -u 1000 appuser && chown appuser:appuser /app
 USER appuser
 
