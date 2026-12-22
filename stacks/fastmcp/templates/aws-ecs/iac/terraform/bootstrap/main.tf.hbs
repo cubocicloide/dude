@@ -82,7 +82,7 @@ resource "aws_dynamodb_table" "lock" {
 # here, with the rest of the shared backend.
 resource "aws_ecr_repository" "server" {
   name                 = "${var.project_name}-server"
-  image_tag_mutability = "MUTABLE"
+  image_tag_mutability = "IMMUTABLE"
   force_delete         = true
 
   image_scanning_configuration {

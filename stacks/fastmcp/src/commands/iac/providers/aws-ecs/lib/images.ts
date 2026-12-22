@@ -1,5 +1,6 @@
 /** ECR image build/push + ECS deploy helpers for the AWS ECS provider. */
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'pathe'
 import { childEnv } from '../../../shared.js'
@@ -21,7 +22,8 @@ export interface EcsTarget {
 export const tagArg = {
   tag: {
     type: 'string' as const,
-    description: 'Image tag (default: git short SHA, with -dirty if uncommitted changes).',
+    description:
+      'Image tag (default: git short SHA, plus -dirty-<hash> if there are uncommitted changes).',
   },
 }
 
@@ -74,9 +76,18 @@ export function requireEcsTarget(projectRoot: string, profile: string): EcsTarge
 /**
  * Resolve the image tag. Precedence:
  *   1. an explicit `--tag` (validated as a Docker tag),
- *   2. the short git SHA of HEAD, suffixed with `-dirty` when the working tree
- *      has uncommitted changes (so an unreproducible build is never mistaken for
- *      a clean commit).
+ *   2. the short git SHA of HEAD, suffixed with `-dirty-<hash>` when the working
+ *      tree has uncommitted changes (so an unreproducible build is never
+ *      mistaken for a clean commit).
+ *
+ * The `<hash>` digests the uncommitted diff, and it is what makes the ECR repo
+ * usable while it is `IMMUTABLE`: a bare `-dirty` suffix is constant across
+ * edits, so the second `dude iac ship` of a work-in-progress branch would push
+ * a tag that already exists and be rejected. Digesting the diff gives each
+ * distinct working-tree state its own tag, so iterating just works — while
+ * re-shipping *the same* state still (correctly) collides, and `doPush`
+ * explains what to do about it.
+ *
  * Returns `null` (after printing an error) when no tag can be derived.
  */
 export function resolveTag(projectRoot: string, args: Record<string, unknown>): string | null {
@@ -96,10 +107,95 @@ export function resolveTag(projectRoot: string, args: Record<string, unknown>): 
     )
     return null
   }
-  let tag = sha.stdout.trim()
+  const tag = sha.stdout.trim()
+  const dirt = workingTreeDigest(projectRoot)
+  return dirt ? `${tag}-dirty-${dirt}` : tag
+}
+
+/**
+ * A short digest of everything uncommitted, or `null` on a clean tree. Combines
+ * `git status --porcelain` (which names untracked and staged files) with the
+ * full diff against HEAD (which carries their tracked contents), so any edit
+ * that would change the built image also changes the digest.
+ */
+function workingTreeDigest(projectRoot: string): string | null {
   const status = capture('git', ['status', '--porcelain'], projectRoot)
-  if (status.status === 0 && status.stdout.trim() !== '') tag += '-dirty'
-  return tag
+  if (status.status !== 0 || status.stdout.trim() === '') return null
+  const diff = capture('git', ['diff', 'HEAD'], projectRoot)
+  return createHash('sha256')
+    .update(status.stdout)
+    .update(diff.status === 0 ? diff.stdout : '')
+    .digest('hex')
+    .slice(0, 8)
+}
+
+/** The repository name inside an ECR URL (`<acct>.dkr.ecr.<r>.amazonaws.com/<name>`). */
+function repoName(repositoryUrl: string): string {
+  return repositoryUrl.split('/').slice(1).join('/')
+}
+
+/**
+ * Whether `tag` is already present in an ECR repository. A non-zero exit from
+ * `describe-images` is the "not found" case (and also the no-credentials case,
+ * which the push itself will then report properly) — so this only ever
+ * short-circuits on a positive, unambiguous hit.
+ */
+function ecrTagExists(
+  projectRoot: string,
+  profile: string | undefined,
+  repositoryUrl: string,
+  tag: string,
+  region: string,
+): boolean {
+  const r = capture(
+    'aws',
+    [
+      'ecr',
+      'describe-images',
+      '--repository-name',
+      repoName(repositoryUrl),
+      '--image-ids',
+      `imageTag=${tag}`,
+      '--region',
+      region,
+      '--output',
+      'json',
+    ],
+    projectRoot,
+    profile,
+  )
+  return r.status === 0 && r.stdout.includes('imageDigest')
+}
+
+/**
+ * Whether an ECR repository refuses to overwrite tags. Repositories created by
+ * an older bootstrap are `MUTABLE`, and pushing over a tag there is still
+ * allowed — so only a positive `IMMUTABLE` answer counts.
+ */
+function ecrTagsImmutable(
+  projectRoot: string,
+  profile: string | undefined,
+  repositoryUrl: string,
+  region: string,
+): boolean {
+  const r = capture(
+    'aws',
+    [
+      'ecr',
+      'describe-repositories',
+      '--repository-names',
+      repoName(repositoryUrl),
+      '--query',
+      'repositories[0].imageTagMutability',
+      '--region',
+      region,
+      '--output',
+      'text',
+    ],
+    projectRoot,
+    profile,
+  )
+  return r.status === 0 && r.stdout.trim() === 'IMMUTABLE'
 }
 
 /** `aws ecr get-login-password | docker login` without a shell pipe. */
@@ -163,13 +259,47 @@ export function doBuild(
   )
 }
 
+/**
+ * True (after explaining itself on stderr) when `tag` is already published to
+ * an immutable repository.
+ *
+ * The bootstrap creates the repository with `image_tag_mutability =
+ * "IMMUTABLE"`, so a tag can only ever be written once (a repository from an
+ * older bootstrap may still be `MUTABLE`, and keep accepting overwrites).
+ * Checking up front turns docker's opaque `tag invalid: … cannot be
+ * overwritten` into advice — and `ship` calls it before building, so an arm64
+ * laptop is not made to spend minutes emulating an amd64 build that could never
+ * have been pushed.
+ */
+export function tagAlreadyPushed(
+  projectRoot: string,
+  profile: string | undefined,
+  tag: string,
+  target: EcsTarget,
+  env: string,
+): boolean {
+  if (!ecrTagExists(projectRoot, profile, target.repository, tag, target.region)) return false
+  if (!ecrTagsImmutable(projectRoot, profile, target.repository, target.region)) return false
+  process.stderr.write(
+    `\n  ✗  ${target.repository}:${tag} already exists, and the repository is immutable.\n\n` +
+      '     The default tag is derived from your git state, so the same commit with\n' +
+      '     the same uncommitted changes always resolves to the same tag. Either:\n\n' +
+      '       • commit your work and re-run — a new SHA gives a new tag;\n' +
+      `       • push under a different tag:  dude iac push --env ${env} --tag ${tag}.1\n` +
+      `       • or deploy what is already there:  dude iac deploy --env ${env} --tag ${tag}\n\n`,
+  )
+  return true
+}
+
 /** Log in to ECR and push the server image at `:tag`. */
 export function doPush(
   projectRoot: string,
   profile: string | undefined,
   tag: string,
   target: EcsTarget,
+  env: string,
 ): number {
+  if (tagAlreadyPushed(projectRoot, profile, tag, target, env)) return 1
   const code = dockerLogin(target.registryHost, target.region, projectRoot, profile)
   if (code !== 0) return code
   process.stdout.write(`\n  → pushing ${target.repository}:${tag}\n`)

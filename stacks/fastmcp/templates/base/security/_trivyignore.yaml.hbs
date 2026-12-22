@@ -1,0 +1,91 @@
+# Trivy ignore file — accepted findings, with the reason recorded next to each.
+#
+# This is for findings that are *by design* and will never be "fixed", so they
+# would otherwise reappear on every scan. Findings you have merely triaged and
+# intend to address belong in the baseline instead:
+#
+#   dude security accept                 # absorb current findings
+#   dude security verify --rule-id <id>  # confirm a fix, prune from the baseline
+#
+# Wired in by `dude security scan` via --ignorefile; delete this file and every
+# entry below becomes a live finding again.
+
+misconfigurations:
+  - id: DS002
+    paths:
+      - fastmcp/Dockerfile
+    statement: >
+      Development image only. It is built by `dude up` and never leaves the
+      developer's machine{{#if withIac}} — ECS runs fastmcp/Dockerfile.prod, which does run
+      as an unprivileged user{{/if}}. Forcing a non-root UID here breaks writes to the
+      bind-mounted source tree (`dude format` rewriting fastmcp/app/, for one)
+      on any host whose UID is not 1000.
+{{#if withIac}}
+
+  - id: DS002
+    paths:
+      - iac/runner/Dockerfile
+    statement: >
+      Local tooling container, not a workload. `dude iac *` runs terraform
+      inside it with your own ~/.aws mounted read-only; it is started on demand,
+      never deployed, and never exposed. Running as root is what lets the tools
+      read those credential files (mode 600, owned by your host user) whatever
+      your host UID happens to be.
+
+  - id: AVD-AWS-0053
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The load balancer is the MCP server's public entry point, so it is
+      internet-facing by design. The ECS tasks behind it admit traffic only
+      from the load balancer.
+
+  - id: AVD-AWS-0107
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The load balancer's security group admits HTTP and HTTPS from
+      `allowed_cidrs`, which defaults to anywhere because it fronts a public
+      MCP endpoint. Set `allowed_cidrs` in the environment's terraform.tfvars
+      to restrict it (an internal server, a staging environment). It is the only
+      group open to the internet: the task group admits the load balancer only.
+
+  - id: AVD-AWS-0054
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      Plain HTTP is served only when no domain is configured: without
+      `domain_name` and `route53_zone_name` there is no certificate to put on
+      the load balancer, which answers on its AWS DNS name. With them, the HTTP
+      listener only redirects to HTTPS. Configure a domain before production.
+
+  - id: AVD-AWS-0104
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The server tasks reach the internet: they pull their image from ECR and
+      ship logs to CloudWatch through the public AWS endpoints, as there is
+      neither a NAT gateway nor VPC endpoints (each interface endpoint is billed
+      per hour and per zone), and an MCP server's tools often call external
+      APIs. The load balancer's egress stays inside the VPC.
+
+  - id: AVD-AWS-0164
+    paths:
+      - iac/terraform/main.tf
+    statement: >
+      The subnets are public and hand out public IPs because the ECS tasks run
+      there, to reach AWS without a NAT gateway (about $65/month for a pair).
+      Their security group admits traffic from the load balancer only; nothing
+      can connect to a task's public IP. Move the tasks to private subnets with
+      NAT if your policy requires it.
+
+  - id: AVD-AWS-0132
+    paths:
+      - iac/terraform/bootstrap/main.tf
+    statement: >
+      The Terraform state bucket is encrypted at rest with S3-managed keys
+      (SSE-S3). A customer-managed KMS key adds a monthly fee, a charge per
+      request and a key policy to maintain, for control over key rotation and
+      access that this scaffold does not need. Switch to SSE-KMS if your
+      compliance regime requires customer-managed keys.
+{{/if}}

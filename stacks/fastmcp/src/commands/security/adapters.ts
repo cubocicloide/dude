@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import path from 'pathe'
 import { type Finding, Severity, parseSeverity } from './models.js'
 
@@ -204,6 +205,26 @@ function trivyComponent(filePath: string): string {
 
 // ── Trivy FS ──────────────────────────────────────────────────────────────────
 
+/**
+ * Directories trivy must not descend into. `.terraform` is where `dude iac
+ * init` vendors provider and module code; skipping it keeps the vuln/secret
+ * scanners off code we did not write.
+ *
+ * Note this does *not* cover terraform misconfigurations — see
+ * `--tf-exclude-downloaded-modules` below.
+ */
+const TRIVY_SKIP_DIRS = 'private,.venv,fastmcp/.venv,.terraform'
+
+/** Trivy's ignore file, when the project ships one (see `security/.trivyignore.yaml`). */
+const TRIVY_IGNORE_FILE = 'security/.trivyignore.yaml'
+
+/** `--ignorefile` for trivy-fs and trivy-image, when the project ships the file. */
+function trivyIgnoreArgs(projectRoot: string): string[] {
+  return existsSync(path.join(projectRoot, TRIVY_IGNORE_FILE))
+    ? ['--ignorefile', TRIVY_IGNORE_FILE]
+    : []
+}
+
 export const trivyFsAdapter: Adapter = {
   name: 'trivy-fs',
   buildCommand(projectRoot, runDir, opts) {
@@ -227,7 +248,12 @@ export const trivyFsAdapter: Adapter = {
       '--output',
       report,
       '--skip-dirs',
-      'private,.venv,fastmcp/.venv',
+      TRIVY_SKIP_DIRS,
+      // Terraform misconfigurations are reported against a downloaded module's
+      // *source*, not the local path it was vendored to — so --skip-dirs cannot
+      // suppress them.
+      '--tf-exclude-downloaded-modules',
+      ...trivyIgnoreArgs(projectRoot),
       '.',
     ]
   },
@@ -359,6 +385,7 @@ export const trivyImageAdapter: Adapter = {
       report,
       '--severity',
       'MEDIUM,HIGH,CRITICAL',
+      ...trivyIgnoreArgs(projectRoot),
       targetImage,
     ]
   },

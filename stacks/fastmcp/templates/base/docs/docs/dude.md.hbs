@@ -126,6 +126,22 @@ Results are written to `private/sast-reports/latest/`.
     `security/baseline.json` must be committed — it is the source of truth for
     accepted findings. Subsequent scans only flag findings **not** in the baseline.
 
+**Baseline or ignore file?** Two mechanisms, deliberately different:
+
+| | Use for | Behaviour |
+|-|---------|-----------|
+| `security/baseline.json` | findings you have triaged and mean to address | fingerprinted; a finding reappears as *new* if its location changes, and `dude security verify` prunes it once fixed |
+| `security/.trivyignore.yaml` | findings that are correct **by design** and will never be fixed | matched by rule id + path; permanently silent, with a `statement:` recording why |
+
+The scaffold ships an ignore entry for **DS002** (container runs as root) on
+`fastmcp/Dockerfile`, the development image `dude up` builds: it never leaves
+your machine, it bind-mounts your source tree, and pinning it to a non-root UID
+breaks writes back into it (`dude format`, for instance) on any host whose UID
+is not 1000.{{#if withIac}} The image that ships, `fastmcp/Dockerfile.prod`, does run
+unprivileged. The other entries record the infrastructure choices a scan flags
+(a public load balancer, plain HTTP until a domain is set, tasks in public
+subnets without a NAT gateway, S3-managed encryption), each with its reason.{{/if}}
+
 ---
 
 ## Documentation

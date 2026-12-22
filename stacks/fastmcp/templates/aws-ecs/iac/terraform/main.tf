@@ -90,11 +90,12 @@ resource "aws_security_group" "alb" {
     cidr_blocks = var.allowed_cidrs
   }
 
+  # The ALB only talks to the tasks, inside the VPC.
   egress {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [aws_vpc.this.cidr_block]
   }
 
   lifecycle {
@@ -198,6 +199,10 @@ resource "aws_lb" "this" {
 
   # MCP streamable HTTP holds long-lived SSE streams — see var.alb_idle_timeout.
   idle_timeout = var.alb_idle_timeout
+
+  # Drop requests whose header names are not valid HTTP, instead of passing
+  # them on to the server (request smuggling).
+  drop_invalid_header_fields = true
 }
 
 resource "aws_lb_target_group" "app" {
