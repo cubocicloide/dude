@@ -37,7 +37,6 @@ nav:
       - Overview: stacks/index.md
       - airflow: stacks/airflow.md
       - fastmcp: stacks/fastmcp.md
-      - frappe: stacks/frappe.md
       - react-django: stacks/react-django.md
       - react-fastapi: stacks/react-fastapi.md
       - react-native-firebase: stacks/react-native-firebase.md

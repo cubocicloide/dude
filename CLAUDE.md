@@ -18,7 +18,6 @@ monorepo. Read it fully before making changes.
 | `stacks/fastmcp/`         | `@cubocicloide/stack-fastmcp`       | Stack plugin for a FastMCP (Python) server — modular MCP feature sub-servers; optional AWS ECS IaC                                                     |
 | `stacks/react-native-firebase/`   | `@cubocicloide/stack-react-native-firebase` | Stack plugin for a universal React Native (Expo) app with Firebase Auth + Firestore via the Firebase JS SDK, emulators, and EAS profiles                                            |
 | `stacks/tauri/`           | `@cubocicloide/stack-tauri`         | Stack plugin for a Tauri 2 app (desktop + iOS/Android) — React + antd, Rust backend                                                                    |
-| `stacks/frappe/`          | `@cubocicloide/stack-frappe`        | Stack plugin for a Frappe Framework ticketing system (Frappe Helpdesk + worked-example custom app); IaC = AWS ECS Fargate (`--iac aws-ecs`)            |
 
 Everything is TypeScript + ESM. Toolchain: **pnpm workspaces**, **Turbo**, **tsup**.
 

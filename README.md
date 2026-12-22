@@ -60,7 +60,6 @@ Pick one at `dude init` with `--stack <id>`:
 | `fastmcp`       | FastMCP (Python) server — modular MCP sub-servers; optional AWS ECS IaC  |
 | `react-native-firebase` | React Native (Expo) app for Android/iOS/web; Firebase Auth + Firestore (JS SDK) |
 | `tauri`         | Tauri 2 app — desktop + iOS/Android (React + antd + Rust)                |
-| `frappe`        | Frappe Helpdesk ticketing system + custom app; optional AWS ECS IaC      |
 | `airflow`       | Apache Airflow deployment with example DAGs; optional SSO + ECS IaC      |
 
 ---

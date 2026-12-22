@@ -35,7 +35,6 @@ body:
         - fastmcp
         - react-native-firebase
         - tauri
-        - frappe
         - airflow
     validations:
       required: true
