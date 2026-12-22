@@ -26,7 +26,7 @@ services:
   # network). To chat with the server through an LLM, register it in Claude
   # Desktop / Claude Code as a stdio server instead — see docs/.
   inspector:
-    image: node:22-alpine
+    image: node:26-alpine
     profiles: ["dev"]
     command: ["npx", "-y", "@modelcontextprotocol/inspector@0.22.0"]
     environment:

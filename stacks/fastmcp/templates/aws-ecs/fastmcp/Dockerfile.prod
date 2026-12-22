@@ -1,19 +1,36 @@
 # Production image — self-contained (no bind mounts), runtime deps only,
 # non-root. Built and pushed to ECR by `dude iac build` / `dude iac ship`.
-FROM python:3.13-slim
+#
+# Two stages: uv builds the virtualenv in the first; the image that ships holds
+# only Python, the virtualenv and the code — no uv, no build tools. Alpine,
+# because Debian's slim image carries HIGH vulnerabilities its maintainers have
+# not fixed, which no `apt-get upgrade` can remove.
+FROM ghcr.io/astral-sh/uv:python3.15-alpine AS build
 WORKDIR /app
-
-# Install uv (fast Python package manager)
-RUN pip install --no-cache-dir uv
+# Use the image's Python (the same path as in the final stage), copy packages
+# instead of hard-linking them from the cache, and compile bytecode now: the
+# unprivileged user cannot write it at run time.
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1
 
 # Runtime dependencies only (no pytest/ruff/mypy in the production image).
-COPY pyproject.toml .
+COPY pyproject.toml uv.lock* ./
 RUN uv sync --no-cache --no-dev
 
+FROM python:3.15-alpine
+# Upstream rebuilds this image less often than Alpine fixes its packages: take the
+# fixed ones at build time. pip goes too: nothing installs packages at run time,
+# and the setuptools code it vendors is what vulnerability scanners flag.
+RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
+WORKDIR /app
+
+RUN adduser -D appuser
+
 # Bake the application in — unlike the dev image, nothing is bind-mounted.
+COPY --from=build /app/.venv ./.venv
 COPY app/ ./app/
 
-RUN useradd --system --create-home appuser
+ENV PATH="/app/.venv/bin:$PATH"
+
 USER appuser
 
 # Serve over streamable HTTP; ECS/compose can still override any MCP_* var.
