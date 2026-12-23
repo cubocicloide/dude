@@ -2,7 +2,14 @@
 name = "{{projectName}}"
 version = "0.1.0"
 description = "{{projectName}} — a Tauri 2 desktop app"
-edition = "2021"
+edition = "2024"
+# The oldest rustc that builds this app: Tauri 2.13 and wry 0.58 need 1.92.
+# `dude doctor` compares your rustc against it. Edition 2024 resolves
+# dependencies against it too (resolver 3): when a crate's newest release
+# needs a later rustc, Cargo picks the newest one that builds on this version,
+# if there is one.
+# Raise it, then `cargo update`, to move on to releases that need a later rustc.
+rust-version = "1.92"
 
 # Fixed library name so main.rs can call `app_lib::run()` regardless of the
 # project name (which may contain dashes).
@@ -23,7 +30,7 @@ serde_json = "1"
 thiserror = "2"
 {{#if withSqlite}}
 # `bundled` compiles SQLite into the binary — no system dependency to ship.
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 {{/if}}
 
 [profile.release]

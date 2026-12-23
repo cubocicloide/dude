@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { capture, isAvailable, localBin } from '../_exec.js'
@@ -30,6 +30,25 @@ export function isSupportedNode(version: string): boolean {
   return (major === 20 && minor >= 19) || (major === 22 && minor >= 13) || major >= 24
 }
 
+/** The `rust-version` a Cargo.toml declares, if any. */
+export function declaredRustVersion(cargoToml: string): string | undefined {
+  return /^\s*rust-version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1]
+}
+
+/** Whether `rustc --version` output (`rustc 1.92.0 (…)`) is at least `minimum` (`1.92`). */
+export function isRustcAtLeast(rustcVersion: string, minimum: string): boolean {
+  const have = /(\d+)\.(\d+)\.(\d+)/.exec(rustcVersion)
+  if (have == null) return false
+  const got = have.slice(1).map(Number)
+  const want = minimum.split('.').map(Number)
+  for (let i = 0; i < 3; i++) {
+    const a = got[i] ?? 0
+    const b = want[i] ?? 0
+    if (a !== b) return a > b
+  }
+  return true
+}
+
 export const doctorCommand: StackCommandDef = {
   description: 'Verify the desktop toolchain: Node, Rust, Tauri CLI and platform prerequisites.',
   async run({ projectRoot }) {
@@ -46,9 +65,26 @@ export const doctorCommand: StackCommandDef = {
 
     // ── Rust toolchain ────────────────────────────────────────────────────────
     const rustc = capture('rustc', ['--version'])
-    rows.push(
-      row('rustc', rustc != null, rustc ?? 'not found — install from https://rustup.rs'),
-    )
+    const cargoToml = path.join(projectRoot, 'src-tauri', 'Cargo.toml')
+    const minRust = existsSync(cargoToml)
+      ? declaredRustVersion(readFileSync(cargoToml, 'utf8'))
+      : undefined
+    if (rustc == null) {
+      rows.push(row('rustc', false, 'not found — install from https://rustup.rs'))
+    } else if (minRust != null) {
+      const recent = isRustcAtLeast(rustc, minRust)
+      rows.push(
+        row(
+          `rustc ≥ ${minRust}`,
+          recent,
+          recent
+            ? rustc
+            : `${rustc} — older than rust-version in src-tauri/Cargo.toml; run \`rustup update\``,
+        ),
+      )
+    } else {
+      rows.push(row('rustc', true, rustc))
+    }
     const cargo = capture('cargo', ['--version'])
     rows.push(
       row('cargo', cargo != null, cargo ?? 'not found — install from https://rustup.rs'),
