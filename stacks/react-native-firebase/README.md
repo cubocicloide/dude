@@ -19,5 +19,6 @@ dude firebase emulators
 dude dev --go
 ```
 
-Generated applications require Node.js 22.13 or newer. The stack plugin itself
+Generated applications require Node.js 24.12+ (or 26+), which the Firebase JS SDK 13
+and React Native 0.88 both accept. The stack plugin itself
 remains compatible with the dude monorepo's Node.js 20.19 baseline.

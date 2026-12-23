@@ -5,8 +5,8 @@
   "description": "A universal React Native app (Expo) with Firebase Authentication and Firestore via the Firebase JS SDK.",
   "tagline": "A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.",
   "technologies": [
-    "Expo SDK 57",
-    "React Native 0.86",
+    "Expo SDK 58",
+    "React Native 0.88",
     "Expo Router",
     "Firebase 13"
   ],

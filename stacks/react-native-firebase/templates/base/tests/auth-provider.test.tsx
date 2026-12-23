@@ -22,7 +22,7 @@ describe('AuthProvider', () => {
       listener({ uid: 'user-1' } as never)
       return jest.fn()
     })
-    const screen = render(
+    const screen = await render(
       <AuthProvider>
         <Consumer />
       </AuthProvider>,

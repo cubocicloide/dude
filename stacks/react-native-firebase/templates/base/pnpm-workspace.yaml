@@ -4,6 +4,10 @@ packages:
 allowBuilds:
   '@firebase/util': true
   esbuild: true
+  # File watcher of Jest 30 (jest-haste-map). Its install script builds from
+  # source only when npm_config_build_from_source=true; the prebuilt binary comes
+  # as an optional dependency, so there is nothing to run.
+  '@parcel/watcher': false
   protobufjs: true
   # Optional native regex engine of superstatic (firebase-tools' Hosting
   # emulator), which falls back to JS RegExp without it. This stack only runs
