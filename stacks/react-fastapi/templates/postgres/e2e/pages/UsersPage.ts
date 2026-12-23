@@ -4,9 +4,9 @@ import { Page } from 'playwright'
 export class UsersPage {
   constructor(private readonly page: Page) {}
 
-  /** The list row that shows `email`. */
+  /** The (first) list row that shows `email`. */
   row(email: string) {
-    return this.page.getByRole('row').filter({ hasText: email })
+    return this.page.getByRole('row').filter({ hasText: email }).first()
   }
 
   async open(email: string): Promise<void> {
@@ -16,6 +16,9 @@ export class UsersPage {
 
   /** The detail page's description list, once it shows `email`. */
   details(email: string) {
-    return this.page.locator('.ant-descriptions').filter({ hasText: email })
+    return this.page
+      .locator('.ant-descriptions')
+      .filter({ hasText: email })
+      .first()
   }
 }

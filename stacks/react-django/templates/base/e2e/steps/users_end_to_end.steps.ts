@@ -8,14 +8,16 @@ import { CustomWorld } from '../support/world'
 const DEMO_EMAIL = 'ada@example.com'
 
 // Creates the demo user once, through the users service (apps/users/services.py).
+// It is found by its username, the one unique field; the email is not unique, so a
+// user of your own with the same email does not stop it.
 // It runs in the backend container (`docker compose exec`), like the project's
 // other database chores, so it needs the stack started with `dude up`.
 const CREATE_DEMO_USER = `
 from apps.users.models import User
 from apps.users.services import create_user
 
-if not User.objects.filter(email="${DEMO_EMAIL}").exists():
-    create_user(username="ada", email="${DEMO_EMAIL}", first_name="Ada", last_name="Lovelace")
+if not User.objects.filter(username="ada.lovelace").exists():
+    create_user(username="ada.lovelace", email="${DEMO_EMAIL}", first_name="Ada", last_name="Lovelace")
 `
 
 Given('the demo user exists', function () {
