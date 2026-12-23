@@ -3,7 +3,7 @@
 The suite runs inside the Airflow image (`dude test`), where dags/ and
 plugins/ are mounted at /opt/airflow — but the paths are resolved relative to
 this file, so `pytest airflow/tests` also works in any checkout with Airflow
-installed.
+3.2+ installed (DagBag moved to airflow.dag_processing in 3.2).
 """
 
 import os
