@@ -145,6 +145,50 @@ test('a root project: its lockfile traces to the root package.json and its templ
   assert.equal(templateFor(vuln.file, ['base'], exists), 'base/package.json.hbs')
 })
 
+test('airflow: a requirements.txt finding traces to its template, with no lockfile in between', () => {
+  // airflow pins its packages in airflow/requirements.txt: trivy-fs reports there.
+  const [vuln] = parseFindings({
+    findings: [
+      {
+        tool: 'trivy-fs',
+        rule_id: 'CVE-5',
+        severity: 'CRITICAL',
+        title: 'CVE-5 in authlib',
+        file: 'airflow/requirements.txt',
+        extra: { package: 'authlib', installed_version: '1.3.2', fixed_version: '1.6.5' },
+      },
+    ],
+  })
+  assert.equal(vuln.file, 'airflow/requirements.txt')
+  const exists = (p) => p === 'base/airflow/requirements.txt.hbs'
+  assert.equal(templateFor(vuln.file, ['base', 'aws-ecs'], exists), 'base/airflow/requirements.txt.hbs')
+})
+
+test('airflow: an AIRFLOW_VERSION bump is one row per Dockerfile, each traced to its overlay', () => {
+  // Both Dockerfiles declare `ARG AIRFLOW_VERSION=…` and `FROM apache/airflow:${AIRFLOW_VERSION}`:
+  // Renovate's dockerfile manager proposes the image update in each file.
+  const bump = { depName: 'apache/airflow', currentValue: '3.4.1', updates: [{ updateType: 'minor', newValue: '3.5.0' }] }
+  const updates = parseRenovateLog(
+    log({
+      dockerfile: [
+        { packageFile: 'airflow/Dockerfile', deps: [bump] },
+        { packageFile: 'airflow/Dockerfile.prod', deps: [bump] },
+      ],
+    }),
+  )
+  const files = new Set(['base/airflow/Dockerfile', 'aws-ecs/airflow/Dockerfile.prod'])
+  const traced = updates.map((u) => ({ ...u, template: templateFor(u.file, ['base', 'aws-ecs'], (p) => files.has(p)) }))
+  assert.deepEqual(
+    traced.map((u) => [u.dep, u.proposed, u.template]),
+    [
+      ['apache/airflow', '3.5.0', 'base/airflow/Dockerfile'],
+      ['apache/airflow', '3.5.0', 'aws-ecs/airflow/Dockerfile.prod'],
+    ],
+  )
+  const summary = aggregate([{ stack: 'airflow', label: 'entra-id', flags: '', updates: traced, findings: [] }])
+  assert.equal(summary.updates.length, 2)
+})
+
 const result = (label, extra = {}) => ({
   stack: 'react-x',
   label,
