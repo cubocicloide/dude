@@ -180,7 +180,8 @@ export const doctorCommand: StackCommandDef = {
     rows.push(['EAS CLI (optional)', eas != null, eas ?? 'not global; builds use pnpm dlx', false])
     const java = capture('java', ['-version'])
     const javaMajor = Number(java?.match(/version "(\d+)/)?.[1] ?? 0)
-    rows.push(['Java >= 21', javaMajor >= 21, java ?? 'missing', true])
+    // firebase-tools 16 refuses to start the emulators on Java older than 25.
+    rows.push(['Java >= 25', javaMajor >= 25, java ?? 'missing', true])
 
     for (const [label, ok, detail] of rows) {
       process.stdout.write(

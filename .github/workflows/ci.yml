@@ -115,7 +115,8 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          # The generated project's Firebase emulators (firebase-tools 16) need Java 25.
+          java-version: 25
 
       - name: Install and build the monorepo
         run: |

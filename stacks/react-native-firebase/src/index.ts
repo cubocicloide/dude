@@ -90,7 +90,7 @@ export default defineStack({
       ctx.logger.info('  2. dude firebase emulators')
       ctx.logger.info('  3. In another terminal: dude dev --go')
       ctx.logger.info('')
-      ctx.logger.info('Node.js 22.13+ and Java 21+ are required; run `dude doctor`.')
+      ctx.logger.info('Node.js 22.13+ and Java 25+ are required; run `dude doctor`.')
     },
   },
   rules: [],
