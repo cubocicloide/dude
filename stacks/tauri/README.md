@@ -18,7 +18,9 @@ mobile (iOS, Android) from the same codebase:
 
 Commands: `dude dev`, `dude build`, `dude android init|dev|build`,
 `dude ios init|dev|build`, `dude doctor`, `dude icon`, `dude lint`,
-`dude format`, `dude review`, `dude test`, `dude docs`.
+`dude format`, `dude review`, `dude test`, `dude docs`, and
+`dude security scan|accept|verify` (semgrep and trivy, in Docker, over the
+code and both dependency trees).
 
 `dude lint` enforces the stack's structural conventions: 11 frontend checks
 (FE001–FE011) and 12 Rust/Tauri checks (BE001–BE012), each documented in the

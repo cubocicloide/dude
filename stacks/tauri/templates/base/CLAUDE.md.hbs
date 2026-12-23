@@ -118,6 +118,24 @@ Run `dude help` for the live catalog (it includes `.dude/commands/` too).
 | `dude review` | lint + ESLint + tsc + cargo fmt --check + cargo clippy. |
 | `dude test` | cargo test (`--filter <substr>` to narrow). |
 
+### Security (requires Docker)
+
+| Command | Meaning |
+| ------- | ------- |
+| `dude security scan` | semgrep + trivy-fs; exit 1 on new findings ≥ HIGH (`--only`, `--fail-on`, `--min-severity`). |
+| `dude security accept` | Re-scan and absorb every current finding into `security/baseline.json`. |
+| `dude security verify` | Confirm findings are fixed (`--rule-id <ids>`, `--remove-resolved`). |
+
+semgrep scans `src/` and `src-tauri/src/` (TypeScript, React and Rust rules);
+trivy scans `pnpm-lock.yaml` (devDependencies included), `src-tauri/Cargo.lock`
+(generated with `cargo generate-lockfile` when it is missing — commit it) and
+the whole tree for misconfigurations and secrets. Reports land in
+`private/sast-reports/latest/`; triaged findings go into
+`security/baseline.json` with `dude security accept`, and findings accepted by
+design into `security/.trivyignore.yaml`, each with its reason. The
+`security-scan` and `verify-security-fixes` skills and the `security-fixer`
+agent drive the loop.
+
 ### Documentation
 
 | Command | Meaning |

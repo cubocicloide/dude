@@ -27,6 +27,7 @@ dude cheatsheet # this project at a glance; --format json for agents
 dude format    # prettier + cargo fmt
 dude review    # everything, one pass
 dude test      # cargo test
+dude security scan # semgrep + trivy, in Docker
 dude docs      # this site, live-reload
 dude help      # live command catalog
 ```
@@ -76,3 +77,31 @@ dude explain FE003          # why that rule exists and how to satisfy it
 cleanly (`dude lint --format json | jq '.diagnostics[].code'`). Exit codes are
 the same as the human format: non-zero only when there is at least one error.
 Run `dude explain` with no code to list every rule that applies here.
+
+## Security scanning
+
+Both scanners run inside Docker — no host-level tool installation required.
+Results are written to `private/sast-reports/latest/` (`summary.md`,
+`findings.json`).
+
+| Command                                         | Description                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `dude security scan`                            | Run all scanners; exit 1 if new findings ≥ HIGH, exit 2 if a scanner writes no report |
+| `dude security scan --only semgrep`             | Run a subset of scanners                                                              |
+| `dude security scan --fail-on CRITICAL`         | Raise the failure threshold                                                           |
+| `dude security accept`                          | Re-scan and absorb all findings into the baseline                                     |
+| `dude security verify --rule-id CVE-2026-12345` | Confirm a specific finding has been fixed                                             |
+
+| Scanner    | What it checks                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `semgrep`  | TypeScript, JavaScript and React security rules over `src/`, Rust rules over `src-tauri/src/`                                                   |
+| `trivy-fs` | The npm dependencies in `pnpm-lock.yaml` (devDependencies included, as `pnpm audit` does), the crates in `src-tauri/Cargo.lock`, misconfigurations and secrets |
+
+Run `pnpm install` first: trivy reads the lockfiles. Cargo writes
+`src-tauri/Cargo.lock` on the first build; when it is missing, the scan
+generates it with `cargo generate-lockfile` (commit it), and fails if it cannot,
+rather than report no Rust dependencies. New findings fail the scan; once
+triaged, `dude security accept` records them in `security/baseline.json`. A
+finding accepted by design goes into `security/.trivyignore.yaml`, with the
+reason next to it. `DUDE_SECURITY_CACHE_DIR` keeps trivy's cache in a directory
+rather than in a Docker volume.

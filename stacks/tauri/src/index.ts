@@ -19,6 +19,11 @@ import { iconCommand } from './commands/icon/index.js'
 import { iosBuildCommand, iosDevCommand, iosInitCommand } from './commands/ios/index.js'
 import { lintCommand } from './commands/lint/index.js'
 import { reviewCommand } from './commands/review/index.js'
+import {
+  securityAcceptCommand,
+  securityScanCommand,
+  securityVerifyCommand,
+} from './commands/security/index.js'
 import { testCommand } from './commands/test/index.js'
 
 export default defineStack({
@@ -134,6 +139,11 @@ export default defineStack({
       init: iosInitCommand,
       dev: iosDevCommand,
       build: iosBuildCommand,
+    },
+    security: {
+      scan: securityScanCommand,
+      accept: securityAcceptCommand,
+      verify: securityVerifyCommand,
     },
   },
 })
