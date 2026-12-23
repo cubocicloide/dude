@@ -16,16 +16,18 @@ sub-directories, ids are the file names).
 
 Each file must `export default` a function that receives the project root and
 returns diagnostics (synchronously or as a Promise). Use the types from
-`@cubocicloide/dude` (already a dev dependency of this project):
+`@cubocicloide/dude` (already a dev dependency of this project). While a check
+does not read the root, name the argument `_root`, which the ESLint config
+accepts as unused; rename it to `root` once you use it:
 
 ```ts
 // .dude/lint/checks/PRJ/001.ts
 import type { RawDiagnostic } from '@cubocicloide/dude'
 
-export default function check(root: string): RawDiagnostic[] {
+export default function check(_root: string): RawDiagnostic[] {
   return [
     // {
-    //   file: 'backend/app/main.py', // path relative to the project root
+    //   file: 'src/App.tsx',         // path relative to the project root
     //   line: 1,
     //   col: 1,
     //   severity: 'error',           // 'error' fails the build; 'warning' doesn't
