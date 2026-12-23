@@ -32,6 +32,7 @@ const UPDATE_FILES = {
 const CI_ONLY_FILES = [
   '.github/dependabot.yml',
   '.github/workflows/security.yml',
+  '.github/workflows/tutorials.yml',
   'renovate.json',
   'docs/docs/ci.md',
 ]
@@ -57,7 +58,7 @@ function triggersOnPullRequestsOnly(provider: Provider, doc: any): void {
     expect(doc.workflow.rules[0]).toEqual(mergeRequest[0])
     expect(doc['.merge-request'].rules).toEqual(mergeRequest)
     for (const job of ['lint', 'backend']) expect(doc[job].extends).toBe('.merge-request')
-    for (const job of ['renovate', 'security-scan']) {
+    for (const job of ['renovate', 'security-scan', 'tutorials']) {
       expect(doc[job].rules).toEqual([{ if: `$SCHEDULED_JOB == "${job}"` }])
     }
   }
@@ -95,6 +96,47 @@ function securityScan(provider: Provider, project: Project, doc: any): void {
     expect(step.script).toContain('sh security/scan-all.sh')
     expect(step.artifacts).toEqual(['private/sast-reports/**'])
     expect(doc.pipelines.custom.renovate[0].step.script).toContain('renovate')
+  }
+}
+
+/** The tutorial videos: off by default, and kept as an artifact when run. */
+function tutorials(provider: Provider, project: Project, doc: any): void {
+  let text: string
+  if (provider === 'github') {
+    text = project.readFile('.github/workflows/tutorials.yml')
+    const workflow = parse(text)
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch'])
+    const steps = workflow.jobs.tutorials.steps
+    const upload = steps.find((s: any) => String(s.uses).startsWith('actions/upload-artifact'))
+    expect(upload.if).toBe('always()')
+    expect(upload.with.path).toContain('docs/docs/tutorials/*.mp4')
+    const run = steps.find((s: any) => s.run === 'pnpm dude tutorials')
+    expect(run.env.ELEVENLABS_API_KEY).toBe('${{ secrets.ELEVENLABS_API_KEY }}')
+    // .env is not committed: the project's voice comes from repository variables.
+    expect(run.env.ELEVENLABS_VOICE_ID).toBe('${{ vars.ELEVENLABS_VOICE_ID }}')
+  } else if (provider === 'gitlab') {
+    const job = doc.tutorials
+    text = JSON.stringify(job)
+    expect(job.rules).toEqual([{ if: '$SCHEDULED_JOB == "tutorials"' }])
+    expect(job.services).toEqual([{ name: 'docker:29-dind', alias: 'docker' }])
+    expect(job.artifacts.when).toBe('always')
+    expect(job.artifacts.paths).toContain('docs/docs/tutorials/*.mp4')
+  } else {
+    // A custom pipeline runs only when started by hand or by a schedule.
+    const step = doc.pipelines.custom.tutorials[0].step
+    text = JSON.stringify(step)
+    expect(step.services).toEqual(['docker-tutorials'])
+    expect(doc.definitions.services['docker-tutorials'].type).toBe('docker')
+    expect(step.artifacts).toContain('docs/docs/tutorials/*.mp4')
+  }
+  for (const marker of [
+    'docker compose up --build --detach',
+    'playwright install --with-deps chromium',
+    'ffmpeg',
+    '/api/health',
+    'pnpm dude tutorials',
+  ]) {
+    expect(text, marker).toContain(marker)
   }
 }
 
@@ -209,6 +251,10 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
 
     it('schedules the security scan, and keeps its reports', () => {
       securityScan(provider, project, doc)
+    })
+
+    it('builds the tutorial videos only on demand, and keeps them', () => {
+      tutorials(provider, project, doc)
     })
 
     it('ships the dependency update config, naming only what the project has', () => {

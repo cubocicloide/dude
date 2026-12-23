@@ -1,15 +1,16 @@
 # CI
 
-`dude init --ci github` generated three things under `.github/`:
+`dude init --ci github` generated four things under `.github/`:
 
 | File | What it does | When |
 |------|--------------|------|
 | `workflows/pull-request.yml` | `dude review`, the backend checks and the tests | every pull request |
 | `dependabot.yml` | dependency update pull requests | weekly |
 | `workflows/security.yml` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | every Monday, and on demand |
+| `workflows/tutorials.yml` | the tutorial videos (`dude tutorials`), as an artifact | only when you run it |
 
 The pull-request workflow needs nothing beyond pushing it; its header says how to
-reproduce each failure locally. The other two need the steps below, once.
+reproduce each failure locally. The others need the steps below, once.
 
 ## Dependency updates (Dependabot)
 
@@ -75,3 +76,22 @@ installed (`pnpm install`):
 ```bash
 sh security/scan-all.sh
 ```
+
+## Tutorial videos
+
+Off until you run it: `workflows/tutorials.yml` records every `@tutorial` scenario in `e2e/features/` with `dude tutorials`
+(*Working with dude → Tutorials*) against the app, started with Docker Compose in
+the job. It installs what the recorder needs: Chromium for Playwright and `ffmpeg`. The videos and
+their captions are the run's `tutorials` artifact, kept 30 days.
+
+**Setup**
+
+1. For a voice-over, add the repository secret `ELEVENLABS_API_KEY` (*Settings →
+   Secrets and variables → Actions*). Without it the videos are caption-only. Voice
+   clips are cached between runs, so a run pays only for the lines that changed.
+   `.env` is not committed: if it sets the project's voice, add `ELEVENLABS_VOICE_ID`
+   (and `ELEVENLABS_MODEL`) as repository **variables** on the same page, or CI
+   speaks with ElevenLabs' default voice. `@voice:` tags work as they do locally.
+2. To run it: *Actions → Tutorials → Run workflow*.
+3. A tutorial that fails `dude test --e2e` fails the run too: fix the scenario
+   locally first (`dude up`, then `dude tutorials`).
