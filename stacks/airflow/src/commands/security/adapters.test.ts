@@ -150,8 +150,8 @@ describe('trivy command lines', () => {
 })
 
 describe('trivyFsAdapter.parse', () => {
-  // Trimmed from real trivy 0.77.0 reports: a CVE in a pinned requirements.txt, and
-  // misconfigurations under the IDs 0.77.0 reports.
+  // Shaped like the trivy 0.77.0 reports on an airflow scaffold (requirements.txt is
+  // Type pip); the CVE itself is illustrative. Misconfigurations use the IDs 0.77.0 reports.
   it('parses a trivy 0.77.0 report: requirements.txt vulnerabilities and the rule IDs', () => {
     const findings = trivyFsAdapter.parse({
       Results: [

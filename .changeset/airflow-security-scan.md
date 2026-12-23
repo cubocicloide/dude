@@ -6,7 +6,7 @@ Generated projects get a `dude security` command group, as react-django, react-f
 
 The scan runs four scanners in Docker:
 
-- **bandit** and **semgrep** (`p/security-audit`, `p/python`) over the DAGs and plugins, `airflow/dags/` and `airflow/plugins/`;
+- **bandit** and **semgrep** (`p/security-audit`, `p/python` and `p/dockerfile`) over the DAGs and plugins, `airflow/dags/` and `airflow/plugins/`;
 - **trivy-fs** over the project: the pins in `airflow/requirements.txt`, the Dockerfiles, the Terraform under `iac/` when the project has it, and secrets. It skips `airflow/logs/`, which the running stack writes;
 - **trivy-image** over the image `dude up --build` builds (`<project>-airflow-apiserver:latest`), which differs from the production image only in the code it copies in. Set `TRIVY_TARGET_IMAGE` to scan another image, such as the production one `dude iac build` builds.
 
