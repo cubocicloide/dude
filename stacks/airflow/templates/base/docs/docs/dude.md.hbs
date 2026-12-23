@@ -60,6 +60,37 @@ cleanly (`dude lint --format json | jq '.diagnostics[].code'`). Exit codes are
 the same as the human format: non-zero only when there is at least one error.
 Run `dude explain` with no code to list every rule that applies here.
 
+## Security scanning
+
+Every scanner runs inside Docker — no host-level tool installation required.
+Results are written to `private/sast-reports/latest/` (`summary.md`,
+`findings.json`).
+
+| Command                                         | Description                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `dude security scan`                            | Run all scanners; exit 1 if new findings ≥ HIGH, exit 2 if a scanner writes no report |
+| `dude security scan --only bandit,semgrep`      | Run a subset of scanners                                                              |
+| `dude security scan --fail-on CRITICAL`         | Raise the failure threshold                                                           |
+| `dude security accept`                          | Re-scan and absorb all findings into the baseline                                     |
+| `dude security verify --rule-id CVE-2026-12345` | Confirm a specific finding has been fixed                                             |
+
+| Scanner       | What it checks                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `bandit`      | Python security issues in `airflow/dags/` and `airflow/plugins/`                                |
+| `semgrep`     | Python security rules (security-audit, python) over the same code                               |
+| `trivy-fs`    | The packages in `airflow/requirements.txt`, misconfigurations (Dockerfiles, Terraform), secrets |
+| `trivy-image` | The image `dude up --build` builds: the official Airflow image plus `requirements.txt`          |
+
+trivy-image needs that image: run `dude up --build` first, or leave it out with
+`--only bandit,semgrep,trivy-fs`. `TRIVY_TARGET_IMAGE` names another image, the
+production one{{#if withIac}} `dude iac build` builds{{/if}} for one. A vulnerability in the
+official image is fixed by moving `AIRFLOW_VERSION` in the Dockerfiles. New
+findings fail the scan; once triaged, `dude security accept` records them in
+`security/baseline.json`. A finding accepted by design goes into
+`security/.trivyignore.yaml`, with the reason next to it.
+`DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory rather than
+in Docker volumes.
+
 ## Upgrading
 
 ```bash

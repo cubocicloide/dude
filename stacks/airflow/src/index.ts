@@ -12,6 +12,11 @@ import { formatCommand } from './commands/format/index.js'
 import { iacCommands } from './commands/iac/index.js'
 import { lintCommand } from './commands/lint/index.js'
 import { logsCommand } from './commands/logs/index.js'
+import {
+  securityAcceptCommand,
+  securityScanCommand,
+  securityVerifyCommand,
+} from './commands/security/index.js'
 import { shellCommand } from './commands/shell/index.js'
 import { testCommand } from './commands/test/index.js'
 import { upCommand } from './commands/up/index.js'
@@ -149,5 +154,10 @@ export default defineStack({
     docs: defineDocsCommand(),
     dag: dagCommands,
     iac: iacCommands,
+    security: {
+      scan: securityScanCommand,
+      accept: securityAcceptCommand,
+      verify: securityVerifyCommand,
+    },
   },
 })
