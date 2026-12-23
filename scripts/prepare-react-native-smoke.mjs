@@ -24,8 +24,15 @@ pkg.devDependencies['@cubocicloide/stack-react-native-firebase'] = fileSpec(stac
 
 await writeFile(packageFile, `${JSON.stringify(pkg, null, 2)}\n`)
 
+// The template may already declare `overrides:` (react-native-firebase pins
+// advisories there): add the entry to that block, since a second key with the
+// same name is a YAML error pnpm refuses.
 const workspace = await readFile(workspaceFile, 'utf8')
+const entry = `  '@cubocicloide/dude': ${yamlString(fileSpec(dude))}\n`
+const block = /^overrides:[ \t]*\n/m
 await writeFile(
   workspaceFile,
-  `${workspace.trimEnd()}\n\noverrides:\n  '@cubocicloide/dude': ${yamlString(fileSpec(dude))}\n`,
+  block.test(workspace)
+    ? workspace.replace(block, (line) => `${line}${entry}`)
+    : `${workspace.trimEnd()}\n\noverrides:\n${entry}`,
 )
