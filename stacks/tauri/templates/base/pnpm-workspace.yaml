@@ -1,8 +1,7 @@
 packages:
   - '.'
 
-# pnpm 11+ runs a dependency's build script only when it is listed here, and
-# fails the install on one nobody has allowed or denied.
-allowBuilds:
-  # Vite 6 bundles with esbuild, whose install script checks its platform binary.
-  esbuild: true
+# pnpm 11+ runs a dependency's build script only when `allowBuilds` lists it
+# (`<name>: true`, or `false` to skip it), and fails the install on one nobody
+# has allowed or denied. No dependency of this scaffold has one: Vite 8 bundles
+# with Rolldown, not esbuild. Add the section when `pnpm install` names one.

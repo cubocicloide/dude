@@ -28,7 +28,11 @@ enforces all of them.
 `types.tsx`):
 
 - `usePageTitle('<Name>')` first.
-- Ant Design components; feedback via `App.useApp().message`.
+- Ant Design components; feedback via `App.useApp().message`. This is Ant
+  Design 6: props it deprecated log a warning in the browser console in dev
+  (for instance `Space` takes `orientation`, not `direction`; `Alert` takes
+  `title`, not `message`), so check the console and use the prop the warning
+  names.
 - Backend data through `@/ipc` wrappers only — never `invoke()` directly
   (FE009); event subscriptions through `useTauriEvent` only (FE010).
 - Static assets go in `src/assets/` (FE008).
