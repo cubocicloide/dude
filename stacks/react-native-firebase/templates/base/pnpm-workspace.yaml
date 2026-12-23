@@ -3,7 +3,6 @@ packages:
 
 allowBuilds:
   '@firebase/util': true
-  esbuild: true
   # File watcher of Jest 30 (jest-haste-map). Its install script builds from
   # source only when npm_config_build_from_source=true; the prebuilt binary comes
   # as an optional dependency, so there is nothing to run.
@@ -15,3 +14,16 @@ allowBuilds:
   # fails on build scripts nobody has approved or denied.
   re2: false
   unrs-resolver: true
+
+# Two advisories in build and test tooling that no upgrade removes yet. Drop each
+# entry once the package that pins the old major moves on.
+overrides:
+  # GHSA-rwwr-mcmf-whxp. Expo's config plugins reach plist through xcode 4 and
+  # simple-plist 1.3.1, its latest release, which asks for plist ^3; xcode only
+  # reads one Core Data model file with it. plist 5 is ESM, which require()
+  # loads on the Node versions engines admits.
+  'simple-plist>plist': ^5.0.1
+  # GHSA-wp8c-jm64-5g84. jest-environment-jsdom 30 pins jsdom ^26.1.0 (and
+  # @types/jsdom 21), which ask for parse5 ^7; jsdom 26 parses and serializes on
+  # parse5 8. Only jest-expo's web preset runs jsdom.
+  'parse5@7': ^8.1.1
