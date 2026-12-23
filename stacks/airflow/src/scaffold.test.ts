@@ -67,6 +67,9 @@ const VARIANTS: Variant[] = [
       { file: '.env.example', marker: 'AIRFLOW_ADMIN_USERNAME' },
       { file: 'docker-compose.yml', marker: '_AIRFLOW_WWW_USER_CREATE' },
       { file: 'airflow/Dockerfile', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
+      // PostgreSQL 18+ keeps its data under /var/lib/postgresql/<major>/docker.
+      { file: 'docker-compose.yml', marker: 'image: postgres:18-alpine' },
+      { file: 'docker-compose.yml', marker: 'postgres-db:/var/lib/postgresql\n' },
       { file: 'airflow/requirements.txt', marker: 'pytest==9.' },
       // Airflow 3.4's DagBag: new module, no include_examples argument.
       {
@@ -107,6 +110,7 @@ const VARIANTS: Variant[] = [
       { file: 'iac/terraform/ecs.tf', marker: 'AwsEcsExecutor' },
       // Same Airflow as the dev image.
       { file: 'airflow/Dockerfile.prod', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
+      { file: 'iac/terraform/variables.tf', marker: 'default     = "18"' },
       { file: 'iac/terraform/ecs.tf', marker: 'AZURE_TENANT_ID' },
       {
         file: 'iac/terraform/environments/dev/terraform.tfvars',
