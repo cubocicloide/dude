@@ -53,7 +53,7 @@ jobs:
         run: make agent-surface-check
 
       # The workflows `dude init --ci github` scaffolds (pull request, scheduled
-      # security scan) must pass actionlint: on the react stacks with and without
+      # security scan, on the react stacks the tutorial videos) must pass actionlint: on the react stacks with and without
       # service containers, on fastmcp with and without IaC. The GitLab and
       # Bitbucket pipelines have no offline linter: ci.test.ts checks their shape.
       - name: Lint the generated GitHub workflows
@@ -62,7 +62,8 @@ jobs:
             # shellcheck disable=SC2086 # $3 is a list of flags
             node packages/dude/bin/dude.mjs init --stack "./stacks/$1" --yes --ci github $3 "$2" > /dev/null
             echo "actionlint: $2"
-            docker run --rm -v "$2/.github/workflows:/w:ro" -w /w rhysd/actionlint:1.7.12 -color pull-request.yml security.yml
+            # shellcheck disable=SC2046 # one argument per workflow file
+            docker run --rm -v "$2/.github/workflows:/w:ro" -w /w rhysd/actionlint:1.7.12 -color $(cd "$2/.github/workflows" && ls -- *.yml)
           }
           for stack in react-django react-fastapi; do
             lint "$stack" "$RUNNER_TEMP/ci-$stack-base" ""

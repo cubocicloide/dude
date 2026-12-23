@@ -8,10 +8,11 @@
 | `pull-requests` | `dude review`, the backend checks and the tests | every pull request |
 | `custom: renovate` | dependency update pull requests | a schedule you create |
 | `custom: security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | a schedule you create |
+| `custom: tutorials` | the tutorial videos (`dude tutorials`), as step artifacts | only when you run it |
 
 The pull-request pipeline needs Pipelines enabled (*Repository settings →
 Pipelines → Settings*); the file's header says how to reproduce each failure
-locally. The two custom pipelines need the steps below, once. Either also runs by
+locally. The custom pipelines need the steps below, once. Each also runs by
 hand: *Pipelines → Run pipeline*, the default branch, then the pipeline.
 
 ## Dependency updates (Renovate)
@@ -89,3 +90,22 @@ installed (`pnpm install`):
 ```bash
 sh security/scan-all.sh
 ```
+
+## Tutorial videos
+
+Off until you run it: the `tutorials` pipeline records every `@tutorial` scenario in `e2e/features/` with `dude tutorials`
+(*Working with dude → Tutorials*) against the app, started with Docker Compose in
+the job. It installs what the recorder needs: Chromium for Playwright and `ffmpeg`. The app's containers
+run on the Docker service, which gets 6 GB of a 2x step (8 GB, twice the build
+minutes of a 1x step). The videos and their captions are the step's artifacts
+(*Artifacts* tab, kept 14 days).
+
+**Setup**
+
+1. For a voice-over, add a secured repository variable `ELEVENLABS_API_KEY`
+   (*Repository settings → Pipelines → Repository variables*). Without it the videos
+   are caption-only. Voice clips are cached, so a run pays only for the lines that
+   changed (Pipelines saves caches only after a successful run).
+2. To run it: *Pipelines → Run pipeline*, the default branch, `custom: tutorials`.
+3. A tutorial that fails `dude test --e2e` fails the pipeline too: fix the scenario
+   locally first (`dude up`, then `dude tutorials`).

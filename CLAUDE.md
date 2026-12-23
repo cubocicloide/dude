@@ -135,8 +135,9 @@ Celery is enabled, drop it in `templates/celery/`; for IaC-only files, use
 On react-fastapi, react-django and fastmcp, `--ci github|gitlab|bitbucket` applies one
 `ci-<provider>` overlay last: the pull-request pipeline, the dependency update
 config (Dependabot on GitHub, Renovate on GitLab and Bitbucket), a scheduled
-`dude security scan` (`security/scan-all.sh`, shipped by `base`) and the
-`docs/docs/ci.md` page with each provider's one-time setup. `ci.test.ts` covers
+`dude security scan` (`security/scan-all.sh`, shipped by `base`), on the React
+stacks an opt-in job that builds the tutorial videos (`dude tutorials`) as an
+artifact, and the `docs/docs/ci.md` page with each provider's one-time setup. `ci.test.ts` covers
 their shape, and `ci.yml` runs actionlint on the GitHub workflows.
 
 ---

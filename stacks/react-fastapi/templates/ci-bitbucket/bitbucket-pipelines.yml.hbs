@@ -18,7 +18,7 @@
 # Commit pnpm-lock.yaml, frontend/pnpm-lock.yaml, e2e/pnpm-lock.yaml and backend/uv.lock:
 # with them CI installs exactly what you tested.
 #
-# Two custom pipelines too, run by a schedule (Repository settings → Pipelines →
+# Three custom pipelines too, run by a schedule (Repository settings → Pipelines →
 # Schedules) or by hand (Pipelines → Run pipeline); docs/docs/ci.md says how to set
 # them up and which credentials Renovate needs.
 #   renovate       dependency update pull requests (renovate.json)
@@ -29,17 +29,23 @@
 #   security-scan  `dude security scan` on the code and the dependencies
 #                  (security/scan-all.sh)
 {{/if}}
+#   tutorials      `dude tutorials`: the tutorial videos, as step artifacts
 
 definitions:
   caches:
     pnpm-store: ~/.pnpm-store
     uv: ~/.cache/uv
     security: private/security-cache
+    tutorials-voice: .dude/cache/tutorials
 
   services:
     # The scanners and the image builds of security-scan.
     docker:
       memory: 2048
+    # The app's containers, built and run by the tutorials step (a 2x step, 8 GB).
+    docker-tutorials:
+      type: docker
+      memory: 6144
 {{#if withPostgres}}
     postgres:
       image: postgres:19-alpine
@@ -166,3 +172,42 @@ pipelines:
             - sh security/scan-all.sh
           artifacts:
             - private/sast-reports/**
+
+    # Tutorial videos: `dude tutorials` against the app, started with Docker Compose on
+    # the Docker service. With an ELEVENLABS_API_KEY secured variable the videos get a
+    # voice-over; without it they are caption-only. Pipelines provides the docker CLI
+    # but not its compose plugin, which the step downloads.
+    tutorials:
+      - step:
+          name: Tutorials
+          image: node:26-bookworm
+          size: 2x
+          services:
+            - docker-tutorials
+          caches:
+            - pnpm-store
+            - tutorials-voice
+          script:
+            - export BASE_URL=http://localhost:5173
+            - apt-get update && apt-get install -y --no-install-recommends ffmpeg
+            - mkdir -p ~/.docker/cli-plugins
+            - curl -fsSL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64 -o ~/.docker/cli-plugins/docker-compose
+            - chmod +x ~/.docker/cli-plugins/docker-compose
+            # pnpm 10: newer majors fail the install on dependencies' build scripts that
+            # are not explicitly allowed. From npm, since Node 25+ ships without corepack.
+            - npm install -g pnpm@10
+            - pnpm config set store-dir ~/.pnpm-store
+            - pnpm install
+            - pnpm --dir e2e install
+            - pnpm --dir e2e exec playwright install --with-deps chromium
+            - docker compose up --build --detach
+            - |
+              for i in $(seq 1 60); do
+                curl -sf -o /dev/null "$BASE_URL/api/health" && break
+                [ "$i" = 60 ] && { echo "The app did not answer at $BASE_URL within 5 minutes." >&2; docker compose logs; exit 1; }
+                sleep 5
+              done
+            - pnpm dude tutorials
+          artifacts:
+            - docs/docs/tutorials/*.mp4
+            - docs/docs/tutorials/*.vtt

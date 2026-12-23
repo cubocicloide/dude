@@ -20,7 +20,8 @@ Overlays live under `stacks/<stack>/templates/`:
      `templates/django-tasks/` — applied when `--tasks django`
 5. `templates/ci-<provider>/` — react-fastapi, react-django and fastmcp, applied
    when `--ci github|gitlab|bitbucket`: the pull-request pipeline, the dependency
-   update config, the scheduled security scan and `docs/docs/ci.md`
+   update config, the scheduled security scan, on react-fastapi and react-django the
+   opt-in tutorial videos job, and `docs/docs/ci.md`
 
 ## Handlebars context variables
 

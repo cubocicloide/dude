@@ -7,10 +7,11 @@
 | `lint`, `backend` | `dude review`, the backend checks and the tests | every merge request |
 | `renovate` | dependency update merge requests | a pipeline schedule with `SCHEDULED_JOB` = `renovate` |
 | `security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
+| `tutorials` | the tutorial videos (`dude tutorials`), as job artifacts | only a pipeline with `SCHEDULED_JOB` = `tutorials` |
 
 The merge-request jobs need nothing beyond pushing the file; its header says how to
-reproduce each failure locally. The two scheduled jobs need the steps below, once.
-Either also runs by hand: *Build → Pipelines → New pipeline*, on the default
+reproduce each failure locally. The scheduled jobs need the steps below, once.
+Each also runs by hand: *Build → Pipelines → New pipeline*, on the default
 branch, with the variable `SCHEDULED_JOB` set to the job's name.
 
 ## Dependency updates (Renovate)
@@ -82,3 +83,23 @@ installed (`pnpm install`):
 ```bash
 sh security/scan-all.sh
 ```
+
+## Tutorial videos
+
+Off unless a pipeline asks for it: the `tutorials` job records every `@tutorial` scenario in `e2e/features/` with `dude tutorials`
+(*Working with dude → Tutorials*) against the app, started with Docker Compose in
+the job. It installs what the recorder needs: Chromium for Playwright and `ffmpeg`. The app runs on
+a Docker-in-Docker service, so the job reaches it by that service's address. The
+videos and their captions are job artifacts, kept 30 days.
+
+**Setup**
+
+1. For a voice-over, add a masked CI/CD variable `ELEVENLABS_API_KEY` (*Settings →
+   CI/CD → Variables*). Without it the videos are caption-only. Voice clips are kept
+   in the job cache, so a run pays only for the lines that changed.
+2. Run it by hand (*Build → Pipelines → New pipeline*, `SCHEDULED_JOB` =
+   `tutorials`), or on a schedule like the other jobs.
+3. Like `security-scan`, it needs Docker-in-Docker: GitLab.com's hosted runners have
+   it; on your own runners the Docker executor needs `privileged = true`.
+4. A tutorial that fails `dude test --e2e` fails the job too: fix the scenario
+   locally first (`dude up`, then `dude tutorials`).
