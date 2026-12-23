@@ -225,9 +225,10 @@ says "…"`). `dude test --e2e` runs it as a plain test; `dude tutorials` record
 running app (`dude up`) into `docs/docs/tutorials/<id>.mp4` with `.vtt` captions. It needs
 `ffmpeg` on the host. To write one, ask your coding agent for the `create-tutorial` skill.
 
-- **They are yours.** `dude init` copied the stack's tutorials (the *Project tour*) into
-  `e2e/features/`: edit, replace or delete them like any other file. `dude upgrade` does not
-  touch them.
+- **They are yours.** `dude init` copied the stack's tutorials into `e2e/features/`: the
+  *Project tour*, *Users, end to end* (with Postgres), which follows a page down to the
+  database, and *Adding a feature*, the endpoint → page → scenario → tutorial workflow. Edit,
+  replace or delete them like any other file; `dude upgrade` does not touch them.
 - **Ids.** A video's id is its scenario's name in lower case, with every run of other characters
   turned into `-`: `Scenario: Project tour` builds `project-tour.mp4`. To replace a tutorial,
   give the new scenario the same name and delete the old one: two scenarios with the same id
