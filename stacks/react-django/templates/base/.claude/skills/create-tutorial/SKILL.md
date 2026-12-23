@@ -34,7 +34,8 @@ also works as a regression test. `dude tutorials` records it (the recorder is
 `e2e/support/tutorial.ts`) and writes `docs/docs/tutorials/<id>.mp4` + `.vtt` and the docs page.
 Videos are built on each machine and never committed.
 
-Read `e2e/features/project_tour.feature` before writing a new one: it is the worked example.
+Read `e2e/features/project_tour.feature` and `users_end_to_end.feature` before writing a new one: they are the
+worked examples (the second creates its own test data and follows a page down to the database).
 
 ---
 

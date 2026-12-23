@@ -1,4 +1,4 @@
-import { Given, Then } from '@cucumber/cucumber'
+import { Given, Then, When } from '@cucumber/cucumber'
 import { CustomWorld } from '../support/world'
 import { narrate } from '../support/tutorial'
 
@@ -31,6 +31,37 @@ Given('the application is running', async function (this: CustomWorld) {
 Then('the page title should not be empty', async function (this: CustomWorld) {
   const title = await this.page.title()
   if (!title) throw new Error('Page title is empty')
+})
+
+// ── Shared navigation (used by more than one feature) ─────────────────────────
+
+When(
+  'I open {string} from the menu',
+  async function (this: CustomWorld, name: string) {
+    await this.page.getByRole('menuitem', { name }).click()
+    await this.page.waitForLoadState('networkidle')
+  }
+)
+
+When('I open the API reference', async function (this: CustomWorld) {
+  // Served by the backend and reached through the dev server's /api proxy.
+  await this.page.goto(`${this.baseUrl}/api/docs/`)
+  await this.page.getByText('Check service health').first().waitFor()
+})
+
+When(
+  'I open the {string} section of the API reference',
+  async function (this: CustomWorld, tag: string) {
+    await this.page.goto(`${this.baseUrl}/api/docs/`)
+    await this.page.getByText('Check service health').first().waitFor()
+    // The reference renders a tag's operations once its sidebar entry is opened.
+    await this.page.getByRole('link', { name: tag, exact: true }).click()
+  }
+)
+
+When('I go back to the home page', async function (this: CustomWorld) {
+  await this.page.goto(this.baseUrl)
+  await this.page.waitForLoadState('networkidle')
 })
 
 // ── Tutorial narration (see support/tutorial.ts) ────────────────────────────

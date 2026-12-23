@@ -32,7 +32,14 @@ interface Variant {
   composeExcludes: string[]
 }
 
-const POSTGRES_FILES = ['backend/app/models/user.py', 'backend/alembic.ini']
+const POSTGRES_FILES = [
+  'backend/app/models/user.py',
+  'backend/alembic.ini',
+  // The Users tutorial needs the Users page, which only Postgres brings (#220).
+  'e2e/features/users_end_to_end.feature',
+  'e2e/steps/users_end_to_end.steps.ts',
+  'e2e/pages/UsersPage.ts',
+]
 const CELERY_FILES = ['backend/app/worker.py', 'backend/app/tasks/example.py']
 const CELERYBEAT_FILES = ['backend/app/tasks/scheduled.py']
 
@@ -47,6 +54,8 @@ const VARIANTS: Variant[] = [
       'e2e/support/tutorial.ts',
       'e2e/features/project_tour.feature',
       'e2e/steps/project_tour.steps.ts',
+      'e2e/features/adding_a_feature.feature',
+      'e2e/steps/adding_a_feature.steps.ts',
       'docs/docs/tutorials/.gitignore',
       '.claude/skills/create-tutorial/SKILL.md',
     ],
