@@ -2,7 +2,8 @@
 # Scaffolds one combination of a stack from this checkout and checks what it generates:
 #   1. `dude init` with the given flags, into a temporary directory;
 #   2. lockfiles (uv lock, pnpm install --lockfile-only in each project directory, the
-#      root included when it is a pnpm project), so the checks see resolved versions;
+#      root included when it is a pnpm project; cargo generate-lockfile for each Rust
+#      crate), so the checks see resolved versions;
 #   3. Renovate, lookup only (--platform=local): the updates the templates should take;
 #   4. `dude security scan` on the code and dependencies, then on each production image.
 # Then collect.mjs writes <out-dir>/result.json, every item traced to its template file.
@@ -10,8 +11,9 @@
 #   scripts/template-health/scan.sh <stack> <label> "<overlays>" <out-dir> <init flags…>
 #
 # <overlays> are the overlays the flags apply, in order (base first): a generated file
-# is traced to the last of them that holds it. Needs Docker, uv, pnpm and a built
-# CLI and stack (pnpm --filter @cubocicloide/dude --filter @cubocicloide/stack-<stack> build).
+# is traced to the last of them that holds it. Needs Docker, uv, pnpm, cargo (for a
+# stack that generates a Rust crate) and a built CLI and stack
+# (pnpm --filter @cubocicloide/dude --filter @cubocicloide/stack-<stack> build).
 # RENOVATE_GITHUB_COM_TOKEN, when set, lets Renovate look up GitHub-hosted versions
 # (actions, the Terraform CLI) without hitting the anonymous rate limit.
 set -euo pipefail
@@ -77,8 +79,9 @@ echo "[template-health] $stack ($label): dude init $flags"
 # (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp; airflow/ on
 # airflow, a requirements.txt of pinned packages with no lockfile), and the root
 # when it is a pnpm project of its own: a pnpm-workspace.yaml next to its
-# package.json (react-native-firebase). On the other stacks the root package.json
-# only pins dude itself.
+# package.json (react-native-firebase, tauri). On the other stacks the root
+# package.json only pins dude itself. Each top-level Rust crate (tauri's src-tauri/)
+# gets its Cargo.lock, which Cargo would otherwise write on the first build.
 echo "[template-health] lockfiles"
 python_projects=0
 for manifest in "$project"/*/pyproject.toml; do
@@ -95,6 +98,10 @@ node_manifests=("$project"/*/package.json)
 for manifest in "${node_manifests[@]}"; do
   [ -f "$manifest" ] || continue
   (cd "$(dirname "$manifest")" && pnpm install --lockfile-only --silent)
+done
+for manifest in "$project"/*/Cargo.toml; do
+  [ -f "$manifest" ] || continue
+  (cd "$(dirname "$manifest")" && cargo generate-lockfile --quiet)
 done
 
 echo "[template-health] Renovate ($renovate_image)"

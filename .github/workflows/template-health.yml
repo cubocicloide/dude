@@ -1,5 +1,5 @@
 # What `dude init` generates today for react-django, react-fastapi, fastmcp,
-# react-native-firebase and airflow, checked weekly.
+# react-native-firebase, airflow and tauri, checked weekly.
 #
 # Each matrix job scaffolds one combination with every additive option on, so the
 # few combinations cover every template file that carries a version; only the
@@ -11,7 +11,8 @@
 #                           Python: a pyproject.toml or a requirements.txt), then
 #                           trivy-image on each production image.
 # It finds the scaffold's Python and Node projects (the root too, when it is a
-# pnpm project) and its production images (<service>/Dockerfile.prod) by itself,
+# pnpm project), its Rust crates (*/Cargo.toml, locked with the runner's cargo)
+# and its production images (<service>/Dockerfile.prod) by itself,
 # so a stack joins with a matrix entry.
 # The report job merges the combinations and keeps one issue per stack
 # ("Template health: <stack>") in step: every item names its template file. A scan
@@ -98,6 +99,12 @@ jobs:
             label: entra-id
             flags: --sso entra-id --iac aws-ecs
             overlays: base aws-ecs
+          # One project at the root and a Rust crate in src-tauri/; the only option
+          # is additive (the sqlite overlay adds to base).
+          - stack: tauri
+            label: sqlite
+            flags: --database sqlite
+            overlays: base sqlite
     steps:
       - uses: actions/checkout@v7
 

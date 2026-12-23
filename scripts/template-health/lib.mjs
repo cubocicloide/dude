@@ -70,7 +70,11 @@ export function parseRenovateLog(text) {
 
 // ── Security findings ─────────────────────────────────────────────────────────
 
-const MANIFEST_OF_LOCK = { 'pnpm-lock.yaml': 'package.json', 'uv.lock': 'pyproject.toml' }
+const MANIFEST_OF_LOCK = {
+  'pnpm-lock.yaml': 'package.json',
+  'uv.lock': 'pyproject.toml',
+  'Cargo.lock': 'Cargo.toml',
+}
 
 /**
  * The findings of one `dude security scan` (its `findings.json`), each with the

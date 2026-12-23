@@ -284,7 +284,8 @@ Dependabot cannot see the versions a stack's templates hand to new projects:
 they live in `.hbs` files (`package.json.hbs`, `pyproject.toml.hbs`,
 `main.tf.hbs`) that no update bot can parse. So every Monday
 `template-health.yml` scaffolds react-django, react-fastapi, fastmcp,
-react-native-firebase and airflow from `master` and checks the result instead:
+react-native-firebase, airflow and tauri from `master` and checks the result
+instead:
 
 - **Combinations.** One per stack and mutually exclusive choice, with every
   additive option on (database, storage, Celery, IaC, `--ci github`): together
@@ -297,15 +298,21 @@ react-native-firebase and airflow from `master` and checks the result instead:
   generated project, after `uv lock` and `pnpm install --lockfile-only` in each
   of its Python and Node directories (`backend/`, `frontend/`, `e2e/`,
   `fastmcp/`), and at the root when the project lives there: a
-  `pnpm-workspace.yaml` at the root (react-native-firebase). airflow's
-  `airflow/requirements.txt` is already pinned and has no lockfile. Only
+  `pnpm-workspace.yaml` at the root (react-native-firebase, tauri). Each Rust
+  crate (tauri's `src-tauri/`) gets `cargo generate-lockfile`, with the runner's
+  cargo. airflow's `airflow/requirements.txt` is already pinned and has no
+  lockfile. Only
   versions outside what the templates declare are reported: an update the
   declared range already allows reaches every new project by itself. On
   react-native-firebase the Expo SDK (`expo`) fixes the versions of
   `react-native`, `react` and the `expo-*` modules: take those with an SDK bump
   and `pnpm expo install --fix`, not one row at a time. On airflow,
   `apache/airflow` shows up once per Dockerfile (`airflow/Dockerfile`,
-  `airflow/Dockerfile.prod`): move `AIRFLOW_VERSION` in both together.
+  `airflow/Dockerfile.prod`): move `AIRFLOW_VERSION` in both together. On
+  tauri, Renovate's `cargo` manager reads `src-tauri/Cargo.toml`; a crate that
+  raises its minimum rustc inside the declared range is no update it shows, so
+  `rust-version` in that file moves by hand (resolver 3 keeps new projects on
+  releases that build with it).
 - **Vulnerabilities.** `dude security scan` — semgrep and trivy-fs (and bandit
   when the scaffold has a Python project: a `pyproject.toml` or a
   `requirements.txt`) on the code, dependencies,
@@ -335,7 +342,8 @@ log. Rows dropped to fit GitHub's issue size limit, and every combination's raw
 reports (`renovate.log`, the scanners' `findings.json`, `result.json`), are in
 the run's artifacts.
 
-Run one combination locally (Docker, uv and pnpm; the CLI and the stack built):
+Run one combination locally (Docker, uv and pnpm, and cargo for tauri; the CLI
+and the stack built):
 
 ```bash
 scripts/template-health/scan.sh react-django celery \
