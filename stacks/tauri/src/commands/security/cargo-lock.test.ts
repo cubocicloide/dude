@@ -38,6 +38,17 @@ describe('ensureCargoLock', () => {
     expect(ensureCargoLock(root, run)).toBe('generated')
   })
 
+  it('does not run cargo when there is no src-tauri/Cargo.toml', () => {
+    rmSync(path.join(tauriDir, 'Cargo.toml'))
+    const calls: string[][] = []
+    const run: RunCommand = (cmd, args) => {
+      calls.push([cmd, ...args])
+      return { ok: true, output: '' }
+    }
+    expect(ensureCargoLock(root, run)).toBe('no-crate')
+    expect(calls).toEqual([])
+  })
+
   it("reports cargo's last line when generating fails", () => {
     const run: RunCommand = () => ({
       ok: false,

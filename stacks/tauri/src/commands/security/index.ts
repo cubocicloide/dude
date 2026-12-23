@@ -229,6 +229,10 @@ function runScan(config: RunConfig): RunResult {
           '[security] generated src-tauri/Cargo.lock (cargo generate-lockfile): commit it, ' +
             'so builds and scans resolve the same Rust dependencies.\n',
         )
+      } else if (lock === 'no-crate') {
+        process.stderr.write(
+          '[security] no src-tauri/Cargo.toml: trivy-fs scans the project without Rust dependencies.\n',
+        )
       } else if (lock !== 'present') {
         process.stderr.write(
           `[security] ERROR: trivy-fs needs src-tauri/Cargo.lock to scan the Rust dependencies, ` +

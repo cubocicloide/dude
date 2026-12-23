@@ -22,7 +22,7 @@ const runCommand: RunCommand = (cmd, args, cwd) => {
   }
 }
 
-export type CargoLockState = 'present' | 'generated' | { missing: string }
+export type CargoLockState = 'present' | 'generated' | 'no-crate' | { missing: string }
 
 /**
  * trivy-fs reads the Rust dependencies from `src-tauri/Cargo.lock`, which Cargo
@@ -30,10 +30,12 @@ export type CargoLockState = 'present' | 'generated' | { missing: string }
  * no Rust dependency at all, which would read as "nothing to fix" and let
  * `dude security accept` prune every Cargo finding from the baseline. So the
  * lockfile is generated when it is missing (`cargo generate-lockfile`, which
- * resolves without building), and the reason is returned when that fails.
+ * resolves without building), and the reason is returned when that fails. A
+ * project with no `src-tauri/Cargo.toml` has no Rust tree to lock: `no-crate`.
  */
 export function ensureCargoLock(projectRoot: string, run: RunCommand = runCommand): CargoLockState {
   const tauriDir = path.join(projectRoot, 'src-tauri')
+  if (!existsSync(path.join(tauriDir, 'Cargo.toml'))) return 'no-crate'
   if (existsSync(path.join(tauriDir, 'Cargo.lock'))) return 'present'
   const r = run('cargo', ['generate-lockfile'], tauriDir)
   if (r.ok && existsSync(path.join(tauriDir, 'Cargo.lock'))) return 'generated'
