@@ -86,13 +86,14 @@ jobs:
             overlays: base
             # The generated project's engines: Node 24.12+ (Firebase 13).
             node: 24
-          # The sign-on choice is exclusive, and each renders its own files
-          # (webserver_config.py, requirements.txt: authlib only with entra-id,
-          # docker-compose.yml). The IaC overlay rides on the entra-id job.
+          # The sign-on choice is exclusive, and each renders its own files: in
+          # base (webserver_config.py, requirements.txt: authlib only with
+          # entra-id, docker-compose.yml) and in the IaC overlay (native's admin
+          # password in secrets.tf and ecs.tf), so both jobs take --iac aws-ecs.
           - stack: airflow
             label: native
-            flags: --sso native
-            overlays: base
+            flags: --sso native --iac aws-ecs
+            overlays: base aws-ecs
           - stack: airflow
             label: entra-id
             flags: --sso entra-id --iac aws-ecs
