@@ -96,6 +96,14 @@ finding accepted by design goes into
 `DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory rather than
 in Docker volumes.
 
+The scaffold's ignore file accepts two setuptools advisories in the copy pip
+vendors inside the official image, which holds none of the affected code.{{#if withIac}}
+Its other entries record the infrastructure choices a scan flags (a public load
+balancer, plain HTTP until a domain is set, tasks in public subnets without a
+NAT gateway, S3-managed encryption, root in the IaC runner), each with its
+reason. One of them is a warning more than a choice: the load balancer admits
+`allowed_cidrs`, anywhere by default; restrict it before real use.{{/if}}
+
 ## Upgrading
 
 ```bash

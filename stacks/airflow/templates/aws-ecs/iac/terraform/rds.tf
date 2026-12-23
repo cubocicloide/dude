@@ -19,12 +19,8 @@ resource "aws_security_group" "rds" {
     security_groups = [aws_security_group.service.id]
   }
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+  # No egress rule: the database never opens a connection, and replies to the
+  # connections it accepts are allowed by the group's state tracking.
 
   lifecycle {
     create_before_destroy = true

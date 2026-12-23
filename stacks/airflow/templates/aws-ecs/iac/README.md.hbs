@@ -81,5 +81,18 @@ aws secretsmanager get-secret-value --profile {{projectName}}-dev \
 | New environment | `dude iac new-env --env staging` |
 | Tear down | `dude iac destroy --env dev` |
 
+## Image tags and deploys
+
+`dude iac build` tags the image with the **git short SHA** (suffixed
+`-dirty-<hash>`, a digest of the uncommitted changes, when the tree has any)
+unless you pass `--tag`. The ECR repository is immutable: a tag can be pushed
+only once, so pushing the same commit with the same changes twice stops before
+the build and says what to do — commit, pass another `--tag`, or `deploy` the
+tag already pushed. `deploy` writes that tag into
+`environments/<env>/terraform.tfvars` (`image_tag = "…"`), then runs
+`terraform apply` — so the tfvars file is always the source of truth for what
+each env runs. Default build platform is `linux/amd64` (Fargate x86); pass
+`--platform` to override.
+
 See `docs/docs/deploy.md` (or `dude docs`) for the full walkthrough, including
 how the hybrid executors and the example DAGs use this infrastructure.
