@@ -54,6 +54,14 @@ const CORE_FILES = [
   'airflow/tests/test_dag_integrity.py',
   '.claude/rules/AF/001.md',
   '.claude/rules/AF/010.md',
+  // `dude security`: the baseline, trivy's ignore file and the agent surface
+  // that ships with a security command group.
+  'security/baseline.json',
+  'security/.trivyignore.yaml',
+  '.claude/agents/security-fixer.md',
+  '.claude/skills/security-scan/SKILL.md',
+  '.claude/skills/verify-security-fixes/SKILL.md',
+  '.claude/skills/create-jira-issue/SKILL.md',
 ]
 
 const VARIANTS: Variant[] = [

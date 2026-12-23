@@ -61,6 +61,19 @@ dude format        # ruff format + import sort
 
 Run `dude lint && dude test` before considering any change done.
 
+## Security
+
+`dude security scan` runs, in Docker, bandit and semgrep on `airflow/dags/` and
+`airflow/plugins/`, trivy on the repository (`airflow/requirements.txt`, the
+Dockerfiles{{#if withIac}}, the Terraform{{/if}} and secrets), and trivy on the image
+`dude up --build` builds. A vulnerability in the official Airflow image is fixed
+by moving `AIRFLOW_VERSION`, not in this repository's code. Reports land in
+`private/sast-reports/latest/`; triaged findings go into
+`security/baseline.json` with `dude security accept`, and findings accepted by
+design into `security/.trivyignore.yaml`, each with its reason. The
+`security-scan` and `verify-security-fixes` skills and the `security-fixer`
+agent drive the loop.
+
 ## Architecture notes
 
 - All components (api-server :8080, scheduler, dag-processor, triggerer) run

@@ -1,0 +1,22 @@
+# Trivy ignore file — accepted findings, with the reason recorded next to each.
+#
+# This is for findings that are *by design* and will never be "fixed", so they
+# would otherwise reappear on every scan. Findings you have merely triaged and
+# intend to address belong in the baseline instead:
+#
+#   dude security accept                 # absorb current findings
+#   dude security verify --rule-id <id>  # confirm a fix, prune from the baseline
+#
+# Wired in by `dude security scan` via --ignorefile, for trivy-fs and
+# trivy-image; delete this file and every entry below becomes a live finding
+# again. Each entry names the rule, the files it applies to and why, for example:
+#
+#   vulnerabilities:
+#     - id: CVE-2026-12345
+#       paths:
+#         - airflow/requirements.txt
+#       statement: >
+#         Pinned by the constraints file of the image's Airflow version; no fixed
+#         version that Airflow supports yet. Remove with the next Airflow bump.
+
+vulnerabilities: []
