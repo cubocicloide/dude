@@ -1,0 +1,8 @@
+packages:
+  - '.'
+
+# pnpm 11+ runs a dependency's build script only when it is listed here, and
+# fails the install on one nobody has allowed or denied.
+allowBuilds:
+  # Vite 6 bundles with esbuild, whose install script checks its platform binary.
+  esbuild: true
