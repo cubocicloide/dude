@@ -19,10 +19,10 @@ describe('AuthScreen', () => {
       signOut: jest.fn(),
     })
 
-    const screen = render(<AuthScreen mode={mode} />)
-    fireEvent.changeText(screen.getByLabelText('Email'), 'person@example.com')
-    fireEvent.changeText(screen.getByLabelText('Password'), 'secret12')
-    fireEvent.press(screen.getByText(mode === 'sign-up' ? 'Sign up' : 'Sign in'))
+    const screen = await render(<AuthScreen mode={mode} />)
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'person@example.com')
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret12')
+    await fireEvent.press(screen.getByText(mode === 'sign-up' ? 'Sign up' : 'Sign in'))
 
     await waitFor(() => expect(screen.getByText('Firebase rejected the request')).toBeTruthy())
     expect(action).toHaveBeenCalledWith('person@example.com', 'secret12')

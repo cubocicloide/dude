@@ -39,12 +39,16 @@ describe('react-native-firebase scaffold', () => {
       devDependencies: Record<string, string>
       engines: { node: string }
     }
-    expect(pkg.dependencies.expo).toMatch(/^~57\./)
-    expect(pkg.dependencies['react-native']).toMatch(/^0\.86\./)
+    expect(pkg.dependencies.expo).toMatch(/^~58\./)
+    expect(pkg.dependencies['react-native']).toMatch(/^0\.88\./)
+    // Pinned so pnpm does not install a newer one as a peer of react-native-worklets:
+    // it must move with react-native.
+    expect(pkg.devDependencies['@react-native/metro-config']).toBe(pkg.dependencies['react-native'])
     expect(pkg.dependencies.firebase).toMatch(/^\^13\./)
     // Version 6 declares `firebase ^13` as its peer: the two move together.
     expect(pkg.devDependencies['@firebase/rules-unit-testing']).toMatch(/^\^6\./)
-    expect(pkg.engines.node).toBe('>=22.13')
+    // Firebase 13 (>=24.12.0) and React Native 0.88 (^22.13 || ^24.3 || >=26) together.
+    expect(pkg.engines.node).toBe('^24.12.0 || >=26.0.0')
     expect('pnpm' in pkg).toBe(false)
     expect(project.readFile('pnpm-workspace.yaml')).toContain('allowBuilds:')
   })

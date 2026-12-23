@@ -152,7 +152,10 @@ export const doctorCommand: StackCommandDef = {
     const rows: Array<[string, boolean, string, boolean]> = []
     const node = process.versions.node
     const [major = 0, minor = 0] = node.split('.').map(Number)
-    rows.push(['Node >= 22.13', major > 22 || (major === 22 && minor >= 13), node, true])
+    // Firebase 13 wants Node >=24.12.0 and React Native 0.88 ^22.13 || ^24.3 || >=26:
+    // together, ^24.12.0 || >=26.0.0.
+    const nodeOk = (major === 24 && minor >= 12) || major >= 26
+    rows.push(['Node 24.12+ or 26+', nodeOk, node, true])
     const pnpm = capture('pnpm', ['--version'])
     rows.push(['pnpm', pnpm != null, pnpm ?? 'missing', true])
     rows.push([
@@ -242,12 +245,8 @@ export const testCommand: StackCommandDef = {
     if (!emulatorOnly) {
       section('Jest')
       const jest = requireLocalBin(projectRoot, 'jest')
-      ok =
-        exec(
-          jest,
-          ['--runInBand', '--testPathIgnorePatterns', 'firestore.rules.test.ts'],
-          projectRoot,
-        ) && ok
+      // jest.config.cjs keeps the emulator rules tests out of Jest.
+      ok = exec(jest, ['--runInBand'], projectRoot) && ok
     }
     if (!unitOnly) {
       section('Firebase Emulator Suite')
