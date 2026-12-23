@@ -283,22 +283,29 @@ a published package, and flags `@types/node` majors that drift ahead of
 Dependabot cannot see the versions a stack's templates hand to new projects:
 they live in `.hbs` files (`package.json.hbs`, `pyproject.toml.hbs`,
 `main.tf.hbs`) that no update bot can parse. So every Monday
-`template-health.yml` scaffolds react-django, react-fastapi and fastmcp from
-`master` and checks the result instead:
+`template-health.yml` scaffolds react-django, react-fastapi, fastmcp and
+react-native-firebase from `master` and checks the result instead:
 
 - **Combinations.** One per stack and mutually exclusive choice, with every
   additive option on (database, storage, Celery, IaC, `--ci github`): together
   they cover every template file that carries a version. The matrix lists each
   combination's flags and the overlays they apply; keep it in step when a stack
-  gains an option or an overlay.
+  gains an option or an overlay. A combination whose generated project needs a
+  newer Node than the default 22 says so with `node:` (react-native-firebase:
+  24, for Firebase 13's engines).
 - **Updates.** Renovate in lookup-only mode (`--platform=local`) on the
   generated project, after `uv lock` and `pnpm install --lockfile-only` in each
   of its Python and Node directories (`backend/`, `frontend/`, `e2e/`,
-  `fastmcp/`). Only
+  `fastmcp/`), and at the root when the project lives there: a
+  `pnpm-workspace.yaml` at the root (react-native-firebase). Only
   versions outside what the templates declare are reported: an update the
-  declared range already allows reaches every new project by itself.
-- **Vulnerabilities.** `dude security scan` — bandit, semgrep and trivy-fs on
-  the code, dependencies, Dockerfiles and Terraform, then trivy-image on each
+  declared range already allows reaches every new project by itself. On
+  react-native-firebase the Expo SDK pins most native packages (`expo`,
+  `react-native`, the `expo-*` modules): take those with an SDK bump and
+  `pnpm expo install --fix`, not one row at a time.
+- **Vulnerabilities.** `dude security scan` — semgrep and trivy-fs (and bandit
+  when the scaffold has a Python project) on the code, dependencies,
+  Dockerfiles and Terraform, then trivy-image on each
   production image: every `<service>/Dockerfile.prod`, built with `<service>/`
   as its context. A new stack joins with a matrix entry, provided it registers
   `dude security` and keeps that layout.

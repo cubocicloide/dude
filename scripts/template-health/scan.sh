@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Scaffolds one combination of a stack from this checkout and checks what it generates:
 #   1. `dude init` with the given flags, into a temporary directory;
-#   2. lockfiles (uv lock, pnpm install --lockfile-only in each project directory), so the
-#      checks see resolved versions;
+#   2. lockfiles (uv lock, pnpm install --lockfile-only in each project directory, the
+#      root included when it is a pnpm project), so the checks see resolved versions;
 #   3. Renovate, lookup only (--platform=local): the updates the templates should take;
 #   4. `dude security scan` on the code and dependencies, then on each production image.
 # Then collect.mjs writes <out-dir>/result.json, every item traced to its template file.
@@ -74,14 +74,20 @@ echo "[template-health] $stack ($label): dude init $flags"
   || { cat "$out/init.log" >&2; exit 1; }
 
 # Every top-level directory of the scaffold that is a Python or Node project
-# (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp). The root
-# package.json only pins dude itself.
+# (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp), and the root
+# when it is a pnpm project of its own: a pnpm-workspace.yaml next to its
+# package.json (react-native-firebase). On the other stacks the root package.json
+# only pins dude itself.
 echo "[template-health] lockfiles"
+python_projects=0
 for manifest in "$project"/*/pyproject.toml; do
   [ -f "$manifest" ] || continue
+  python_projects=$((python_projects + 1))
   (cd "$(dirname "$manifest")" && uv lock --quiet)
 done
-for manifest in "$project"/*/package.json; do
+node_manifests=("$project"/*/package.json)
+[ -f "$project/pnpm-workspace.yaml" ] && node_manifests+=("$project/package.json")
+for manifest in "${node_manifests[@]}"; do
   [ -f "$manifest" ] || continue
   (cd "$(dirname "$manifest")" && pnpm install --lockfile-only --silent)
 done
@@ -94,8 +100,12 @@ docker run --rm \
   -e RENOVATE_GITHUB_COM_TOKEN \
   "$renovate_image" renovate --platform=local > "$out/renovate.log"
 
-echo "[template-health] security scan: code and dependencies"
-scan code "${dude[@]}" security scan --only bandit,semgrep,trivy-fs
+# bandit reads Python: a stack whose scaffold has no Python project
+# (react-native-firebase) ships no bandit adapter, and would refuse the name.
+scanners=semgrep,trivy-fs
+[ "$python_projects" -eq 0 ] || scanners=bandit,$scanners
+echo "[template-health] security scan: code and dependencies ($scanners)"
+scan code "${dude[@]}" security scan --only "$scanners"
 
 # Each production image is <service>/Dockerfile.prod, built with <service>/ as its
 # context, as the stacks' `dude iac build` does.
