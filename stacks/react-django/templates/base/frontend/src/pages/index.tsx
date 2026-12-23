@@ -90,11 +90,8 @@ export default function HomePage() {
         <Col xs={24} md={8}>
           <Card title={<><CodeOutlined /> Quick links</>} style={{ height: '100%' }}>
             <Space wrap size="middle">
-              <Link href="/api/docs" target="_blank">
-                API docs (Swagger)
-              </Link>
-              <Link href="/api/redoc" target="_blank">
-                ReDoc
+              <Link href="/api/docs/" target="_blank">
+                API reference
               </Link>
               <Link href="http://localhost:8001" target="_blank">
                 Project docs (MkDocs)

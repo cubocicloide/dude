@@ -150,6 +150,14 @@ describe.each(VARIANTS)('scaffold variant: $name', (variant) => {
     expect(e2e.engines?.pnpm).toBe('>=10')
   })
 
+  // #297: the home page named Swagger and linked a ReDoc the backend does not serve.
+  it('links the home page to the API reference, through the /api proxy', () => {
+    const home = project.readFile('frontend/src/pages/index.tsx')
+    expect(home).toContain('<Link href="/api/docs" target="_blank">')
+    expect(home).toContain('API reference')
+    expect(home).not.toMatch(/swagger|redoc/i)
+  })
+
   it('passes `dude lint` on the fresh scaffold', () => {
     const result = project.run('lint')
     if (result.status !== 0) process.stdout.write(result.stdout + result.stderr + '\n')
