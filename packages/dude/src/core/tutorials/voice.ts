@@ -98,3 +98,40 @@ export async function speakLines(
   writeFileSync(manifestPath, `${JSON.stringify(durations, null, 2)}\n`)
   return out
 }
+
+/**
+ * Voice every tutorial with its own voice (`@voice:<id>`) or the project's.
+ * Returns, per voice id, the clips of the lines spoken in it — a line said in
+ * two voices is two clips.
+ */
+export async function speakTutorials(
+  tutorials: { lines: string[]; voice?: string }[],
+  voice: VoiceConfig & { apiKey: string },
+  cacheDir: string,
+  deps: SpeakDeps,
+): Promise<Map<string, Map<string, { file: string; ms: number }>>> {
+  const linesByVoice = new Map<string, string[]>()
+  for (const t of tutorials) {
+    const id = t.voice ?? voice.voiceId
+    linesByVoice.set(id, [...(linesByVoice.get(id) ?? []), ...t.lines])
+  }
+  const out = new Map<string, Map<string, { file: string; ms: number }>>()
+  for (const [voiceId, lines] of linesByVoice) {
+    out.set(voiceId, await speakLines(lines, { ...voice, voiceId }, cacheDir, deps))
+  }
+  return out
+}
+
+/**
+ * How long the recorder holds each line: its clip's length, the longest one
+ * when the line is said in more than one voice.
+ */
+export function holdDurations(
+  clipsByVoice: Map<string, Map<string, { ms: number }>>,
+): Record<string, number> {
+  const holds: Record<string, number> = {}
+  for (const clips of clipsByVoice.values()) {
+    for (const [text, { ms }] of clips) holds[text] = Math.max(holds[text] ?? 0, ms)
+  }
+  return holds
+}

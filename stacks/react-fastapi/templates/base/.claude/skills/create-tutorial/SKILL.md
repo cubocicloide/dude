@@ -92,6 +92,9 @@ When you can't confirm something in the code, leave it out of the narration.
 
 1. Create `e2e/features/<snake_case>.feature`, tagged `@tutorial`, using the `Background` step
    `Given the application is running`.
+   The scenario's name is the video's id (`Inviting a teammate` → `inviting-a-teammate.mp4`):
+   it must differ from every other `@tutorial` scenario's, or `dude tutorials` stops. Reuse an
+   existing name only to replace that tutorial, and then delete the old scenario.
 2. Create `e2e/steps/<snake_case>.steps.ts` for the real steps (rules E2E002/E2E003). Put
    interactions in a page object `e2e/pages/<Name>Page.ts` when there are more than a couple
    (E2E004/E2E005). Never hard-code URLs in step files; use `this.baseUrl` (E2E007).
@@ -131,6 +134,8 @@ dude tutorials "<Scenario name>"     # only this tutorial; --no-voice for captio
 - Needs `ffmpeg` on PATH. If it is missing, tell the user how to install it and stop.
 - Voice-over needs `ELEVENLABS_API_KEY` in `.env` (`ELEVENLABS_VOICE_ID` and
   `ELEVENLABS_MODEL` are optional). Without it, or with `--no-voice`, the video is caption-only.
+  A `@voice:<voice id>` tag on the scenario gives this tutorial a voice of its own; add it only
+  when the user asks for one.
   Clips are cached in `.dude/cache/tutorials/`, so re-runs only pay for lines that changed.
 - Watch `docs/docs/tutorials/<id>.mp4`. If a spotlight misses its element or a line is cut
   short, fix the selector or the wording and rebuild.

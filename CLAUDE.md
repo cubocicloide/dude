@@ -318,7 +318,7 @@ set (core + active stack + project-custom). Keep this table and the end-user doc
 
 | Command                 | Flags                  | Meaning |
 | ----------------------- | ---------------------- | ------- |
-| `dude tutorials [name]` | `--no-voice`           | Build narrated videos from the `@tutorial` e2e scenarios against the running app: ElevenLabs voice-over (`ELEVENLABS_API_KEY` from the environment or `.env`; clips cached in `.dude/cache/tutorials/`), recording with the project's recorder (`e2e/support/tutorial.ts`), ffmpeg mux → `docs/docs/tutorials/<id>.mp4` + `.vtt` and the docs page. Videos and page are gitignored: built per machine, never committed. `name` filters by scenario name; `--no-voice` makes caption-only videos. Needs `ffmpeg` on the host. |
+| `dude tutorials [name]` | `--no-voice`           | Build narrated videos from the `@tutorial` e2e scenarios against the running app: ElevenLabs voice-over (`ELEVENLABS_API_KEY` from the environment or `.env`; clips cached in `.dude/cache/tutorials/`), recording with the project's recorder (`e2e/support/tutorial.ts`), ffmpeg mux → `docs/docs/tutorials/<id>.mp4` + `.vtt` and the docs page. Videos and page are gitignored: built per machine, never committed. `name` filters by scenario name; `--no-voice` makes caption-only videos. Each tutorial speaks with the project's voice (`ELEVENLABS_VOICE_ID`) or its own `@voice:<id>` tag (scenario over feature); a video's id is the slug of its scenario name, and two scenarios with the same id stop the build before recording. Needs `ffmpeg` on the host. |
 
 > All three are shared commands: the implementation lives in the CLI
 > (`defineDocsCommand()`, `defineCheatsheetCommand()`, `defineTutorialsCommand()`) and each stack registers it.
