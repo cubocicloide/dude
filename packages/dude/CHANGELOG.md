@@ -1,5 +1,12 @@
 # @cubocicloide/dude
 
+## 0.21.0
+
+### Minor Changes
+
+- 6218008: The frappe stack is no longer maintained: `dude init` no longer offers it, and `--stack frappe` now fails as an unknown stack (#235). Projects already scaffolded with it keep working, since their stack is pinned in `package.json`; `--stack @cubocicloide/stack-frappe` still loads the last published version.
+- d9d4722: `dude tutorials`: a `@voice:<ElevenLabs voice id>` tag on a tutorial's scenario (or its feature) gives that tutorial its own voice; the others keep the project's `ELEVENLABS_VOICE_ID`. Two `@tutorial` scenarios whose names make the same video id — or a name with no letter or digit — now stop the command before it records, instead of one video silently replacing the other. The react-fastapi and react-django docs (`docs/docs/dude.md`) explain ids, voices and that the scaffolded tutorials belong to the project; the `create-tutorial` skill and `.env` mention the tag.
+
 ## 0.20.0
 
 ### Minor Changes

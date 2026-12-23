@@ -1,5 +1,40 @@
 # @cubocicloide/stack-tauri
 
+## 2.3.0
+
+### Minor Changes
+
+- e367e36: The frontend of a new tauri project starts on the current majors: Vite 8, `@vitejs/plugin-react` 6, ESLint 10 (`@eslint/js` 10), `eslint-plugin-react-hooks` 7, `eslint-plugin-react-refresh` 0.5, `globals` 17, Ant Design 6 and `@ant-design/icons` 6, TypeScript 6 and typescript-eslint 8.77. TypeScript is pinned to `~6.0.0`, not 7: typescript-eslint 8 declares `typescript >=4.8.4 <6.1.0`.
+
+  - `eslint.config.js` uses `defineConfig` from `eslint/config`; `tsconfig.json` drops `baseUrl`, deprecated in TypeScript 6.
+  - The pages use the Ant Design 6 props (`Space orientation`), so the browser console shows no deprecation warning; the `create-page` skill says so.
+  - The React Compiler rules of `react-hooks` 7 pass: `useTauriEvent` updates its handler ref in an effect rather than during render, and the Notes page (`--database sqlite`) sets state in promise callbacks rather than synchronously in its effect.
+  - `usePageTitle` falls back to the tab title outside Tauri, as it said it did: `getCurrentWindow()` throws there, which blanked the page under plain `vite dev`.
+  - `pnpm-workspace.yaml` no longer allows esbuild's build script: Vite 8 bundles with Rolldown and does not install esbuild.
+  - `dude doctor` checks Node `^20.19.0 || ^22.13.0 || >=24` instead of Node ≥ 20: where the ranges of Vite 8 and `@vitejs/plugin-react` 6 (`^20.19.0 || >=22.12.0`) and of ESLint 10 (`^20.19.0 || ^22.13.0 || >=24`) overlap.
+
+- 10deb3f: Generated projects get the `security` command group the other stacks have: `dude security scan`, `accept` and `verify`, built on react-native-firebase's module.
+
+  - semgrep over `src/` and `src-tauri/src/`, with the `p/security-audit`, `p/typescript`, `p/javascript`, `p/react` and `p/rust` rulesets.
+  - trivy-fs over the project: `pnpm-lock.yaml` with its devDependencies (`--include-dev-deps`), `src-tauri/Cargo.lock`, misconfigurations and secrets. It skips `dist`, `src-tauri/target` and `src-tauri/gen`, which are generated.
+  - Cargo writes `src-tauri/Cargo.lock` on the first build, so a fresh scaffold has none. The scan generates it with `cargo generate-lockfile`. When it cannot, trivy-fs counts as not run and the scan exits 2, rather than report no Rust dependencies and let `accept` prune their findings from the baseline.
+  - No bandit (no Python) and no trivy-image (no container image).
+
+  The template ships `security/baseline.json` and `security/.trivyignore.yaml`, the `security-fixer` agent (this stack's commands, layout and lint codes), and the `security-scan`, `verify-security-fixes` and `create-jira-issue` skills. `CLAUDE.md`, the READMEs and the "Working with dude" page describe the scan.
+
+### Patch Changes
+
+- 0abb005: A fresh scaffold installs with pnpm 12 and passes its own ESLint. pnpm 11+ no longer reads the `"pnpm"` field of `package.json`, so the build-script allowlist moves to a root `pnpm-workspace.yaml` (`allowBuilds`, esbuild for Vite 6); before this, `pnpm install` failed with `ERR_PNPM_IGNORED_BUILDS`. The example project check (`.dude/lint/checks/PRJ/001.ts`) names its unused argument `_root`, which the ESLint config now accepts through `argsIgnorePattern: '^_'`.
+- bc4ad07: The Rust side of a new tauri project declares what it needs, and `dude doctor` checks it.
+
+  - `src-tauri/Cargo.toml` declares `rust-version = "1.92"`, the oldest rustc that builds Tauri 2.13 and wry 0.58, and moves to edition 2024. With it comes resolver 3: when Cargo resolves (the first build, `cargo update`), it takes the newest release of each dependency that builds on `rust-version`, if there is one. A later Tauri release that needs a newer rustc then no longer breaks a fresh scaffold on the declared one.
+  - `dude doctor` compares `rustc --version` with that `rust-version` and fails the row below it, pointing at `rustup update`. It only checked that `rustc` existed.
+  - `--database sqlite` moves `rusqlite` from 0.32 to 0.44, with no change to the code that uses it.
+
+- Updated dependencies [6218008]
+- Updated dependencies [d9d4722]
+  - @cubocicloide/dude@0.21.0
+
 ## 2.2.8
 
 ### Patch Changes
