@@ -300,9 +300,9 @@ react-native-firebase from `master` and checks the result instead:
   `pnpm-workspace.yaml` at the root (react-native-firebase). Only
   versions outside what the templates declare are reported: an update the
   declared range already allows reaches every new project by itself. On
-  react-native-firebase the Expo SDK pins most native packages (`expo`,
-  `react-native`, the `expo-*` modules): take those with an SDK bump and
-  `pnpm expo install --fix`, not one row at a time.
+  react-native-firebase the Expo SDK (`expo`) fixes the versions of
+  `react-native`, `react` and the `expo-*` modules: take those with an SDK bump
+  and `pnpm expo install --fix`, not one row at a time.
 - **Vulnerabilities.** `dude security scan` — semgrep and trivy-fs (and bandit
   when the scaffold has a Python project) on the code, dependencies,
   Dockerfiles and Terraform, then trivy-image on each
