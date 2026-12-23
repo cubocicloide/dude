@@ -10,4 +10,4 @@ In an existing project:
 
 1. Install a JDK 25 or later (for example Temurin 25) and check it with `dude doctor`.
 2. Set `"firebase-tools": "^16.0.1"` in `package.json` and run `pnpm install`.
-3. In CI, give the job that runs the emulators Java 25 (`actions/setup-java` with `java-version: 25`).
+3. In CI, give Java 25 to the job that runs `dude doctor` or the emulators (`actions/setup-java` with `java-version: 25`).
