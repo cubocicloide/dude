@@ -74,7 +74,8 @@ echo "[template-health] $stack ($label): dude init $flags"
   || { cat "$out/init.log" >&2; exit 1; }
 
 # Every top-level directory of the scaffold that is a Python or Node project
-# (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp), and the root
+# (backend/, frontend/, e2e/ on the React stacks; fastmcp/ on fastmcp; airflow/ on
+# airflow, a requirements.txt of pinned packages with no lockfile), and the root
 # when it is a pnpm project of its own: a pnpm-workspace.yaml next to its
 # package.json (react-native-firebase). On the other stacks the root package.json
 # only pins dude itself.
@@ -84,6 +85,10 @@ for manifest in "$project"/*/pyproject.toml; do
   [ -f "$manifest" ] || continue
   python_projects=$((python_projects + 1))
   (cd "$(dirname "$manifest")" && uv lock --quiet)
+done
+for manifest in "$project"/*/requirements.txt; do
+  [ -f "$manifest" ] || continue
+  python_projects=$((python_projects + 1))
 done
 node_manifests=("$project"/*/package.json)
 [ -f "$project/pnpm-workspace.yaml" ] && node_manifests+=("$project/package.json")

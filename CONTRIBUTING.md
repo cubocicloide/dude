@@ -283,8 +283,8 @@ a published package, and flags `@types/node` majors that drift ahead of
 Dependabot cannot see the versions a stack's templates hand to new projects:
 they live in `.hbs` files (`package.json.hbs`, `pyproject.toml.hbs`,
 `main.tf.hbs`) that no update bot can parse. So every Monday
-`template-health.yml` scaffolds react-django, react-fastapi, fastmcp and
-react-native-firebase from `master` and checks the result instead:
+`template-health.yml` scaffolds react-django, react-fastapi, fastmcp,
+react-native-firebase and airflow from `master` and checks the result instead:
 
 - **Combinations.** One per stack and mutually exclusive choice, with every
   additive option on (database, storage, Celery, IaC, `--ci github`): together
@@ -297,14 +297,18 @@ react-native-firebase from `master` and checks the result instead:
   generated project, after `uv lock` and `pnpm install --lockfile-only` in each
   of its Python and Node directories (`backend/`, `frontend/`, `e2e/`,
   `fastmcp/`), and at the root when the project lives there: a
-  `pnpm-workspace.yaml` at the root (react-native-firebase). Only
+  `pnpm-workspace.yaml` at the root (react-native-firebase). airflow's
+  `airflow/requirements.txt` is already pinned and has no lockfile. Only
   versions outside what the templates declare are reported: an update the
   declared range already allows reaches every new project by itself. On
   react-native-firebase the Expo SDK (`expo`) fixes the versions of
   `react-native`, `react` and the `expo-*` modules: take those with an SDK bump
-  and `pnpm expo install --fix`, not one row at a time.
+  and `pnpm expo install --fix`, not one row at a time. On airflow,
+  `apache/airflow` shows up once per Dockerfile (`airflow/Dockerfile`,
+  `airflow/Dockerfile.prod`): move `AIRFLOW_VERSION` in both together.
 - **Vulnerabilities.** `dude security scan` — semgrep and trivy-fs (and bandit
-  when the scaffold has a Python project) on the code, dependencies,
+  when the scaffold has a Python project: a `pyproject.toml` or a
+  `requirements.txt`) on the code, dependencies,
   Dockerfiles and Terraform, then trivy-image on each
   production image: every `<service>/Dockerfile.prod`, built with `<service>/`
   as its context. A new stack joins with a matrix entry, provided it registers

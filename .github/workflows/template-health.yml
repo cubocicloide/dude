@@ -1,14 +1,15 @@
-# What `dude init` generates today for react-django, react-fastapi, fastmcp and
-# react-native-firebase, checked weekly.
+# What `dude init` generates today for react-django, react-fastapi, fastmcp,
+# react-native-firebase and airflow, checked weekly.
 #
 # Each matrix job scaffolds one combination with every additive option on, so the
 # few combinations cover every template file that carries a version; only the
 # mutually exclusive choices (react-django's tasks backend, react-fastapi's IaC
-# provider) need a job each. scripts/template-health/scan.sh then runs, on the
-# generated project:
+# provider, airflow's sign-on) need a job each. scripts/template-health/scan.sh
+# then runs, on the generated project:
 #   Renovate, lookup only   the updates the templates should take;
 #   dude security scan      semgrep and trivy-fs (and bandit, when the scaffold has
-#                           Python), then trivy-image on each production image.
+#                           Python: a pyproject.toml or a requirements.txt), then
+#                           trivy-image on each production image.
 # It finds the scaffold's Python and Node projects (the root too, when it is a
 # pnpm project) and its production images (<service>/Dockerfile.prod) by itself,
 # so a stack joins with a matrix entry.
@@ -85,6 +86,17 @@ jobs:
             overlays: base
             # The generated project's engines: Node 24.12+ (Firebase 13).
             node: 24
+          # The sign-on choice is exclusive, and each renders its own files
+          # (webserver_config.py, requirements.txt: authlib only with entra-id,
+          # docker-compose.yml). The IaC overlay rides on the entra-id job.
+          - stack: airflow
+            label: native
+            flags: --sso native
+            overlays: base
+          - stack: airflow
+            label: entra-id
+            flags: --sso entra-id --iac aws-ecs
+            overlays: base aws-ecs
     steps:
       - uses: actions/checkout@v7
 
