@@ -20,10 +20,14 @@ function row(label: string, ok: boolean, detail: string, required = true): Check
   return { label, ok, detail, required }
 }
 
-/** The Node range Vite 8 and @vitejs/plugin-react 6 declare: `^20.19.0 || >=22.12.0`. */
+/**
+ * The Node versions the frontend toolchain supports: Vite 8 and
+ * @vitejs/plugin-react 6 declare `^20.19.0 || >=22.12.0`, ESLint 10
+ * `^20.19.0 || ^22.13.0 || >=24`. This is where the two ranges overlap.
+ */
 export function isSupportedNode(version: string): boolean {
   const [major = 0, minor = 0] = version.split('.').map(Number)
-  return (major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22
+  return (major === 20 && minor >= 19) || (major === 22 && minor >= 13) || major >= 24
 }
 
 export const doctorCommand: StackCommandDef = {
@@ -34,7 +38,7 @@ export const doctorCommand: StackCommandDef = {
     // ── Node ──────────────────────────────────────────────────────────────────
     rows.push(
       row(
-        'Node.js ^20.19 or ≥ 22.12',
+        'Node.js ^20.19, ^22.13 or ≥ 24',
         isSupportedNode(process.versions.node),
         `v${process.versions.node}`,
       ),

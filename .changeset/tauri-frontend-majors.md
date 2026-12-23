@@ -9,4 +9,4 @@ The frontend of a new tauri project starts on the current majors: Vite 8, `@vite
 - The React Compiler rules of `react-hooks` 7 pass: `useTauriEvent` updates its handler ref in an effect rather than during render, and the Notes page (`--database sqlite`) sets state in promise callbacks rather than synchronously in its effect.
 - `usePageTitle` falls back to the tab title outside Tauri, as it said it did: `getCurrentWindow()` throws there, which blanked the page under plain `vite dev`.
 - `pnpm-workspace.yaml` no longer allows esbuild's build script: Vite 8 bundles with Rolldown and does not install esbuild.
-- `dude doctor` checks the Node range Vite 8 and `@vitejs/plugin-react` 6 declare, `^20.19.0 || >=22.12.0`, instead of Node ≥ 20.
+- `dude doctor` checks Node `^20.19.0 || ^22.13.0 || >=24` instead of Node ≥ 20: where the ranges of Vite 8 and `@vitejs/plugin-react` 6 (`^20.19.0 || >=22.12.0`) and of ESLint 10 (`^20.19.0 || ^22.13.0 || >=24`) overlap.
