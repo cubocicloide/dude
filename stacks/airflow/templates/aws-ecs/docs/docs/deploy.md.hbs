@@ -20,7 +20,10 @@ graph LR
   `airflow/Dockerfile.prod` (requirements + dags + plugins +
   webserver_config), pushes it to the shared ECR repo and rolls every task
   definition to the new tag. A deploy is atomic and reproducible; there is no
-  live DAG mount in AWS.
+  live DAG mount in AWS. The tag is the git short SHA (with `-dirty-<hash>`
+  when there are uncommitted changes), and the repository is immutable: each
+  tag is pushed once, and a second push of the same tag stops (`ship` stops
+  before its build) and says what to do. `iac/README.md` has the details.
 - **Hybrid executors: fast by default, dedicated containers on demand.**
   `AIRFLOW__CORE__EXECUTOR` lists two executors; the first is the default:
     - **LocalExecutor** — ordinary tasks run in-process inside the scheduler
