@@ -19,4 +19,20 @@
 #         Pinned by the constraints file of the image's Airflow version; no fixed
 #         version that Airflow supports yet. Remove with the next Airflow bump.
 
-vulnerabilities: []
+vulnerabilities:
+  # trivy-image. Only this version, so a setuptools the project installs is still
+  # checked.
+  - id: CVE-2025-47273
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: >
+      The official Airflow image's pip vendors pkg_resources from setuptools
+      70.3.0 (pip/_vendor/vendor.txt), and only that module. The advisory is
+      in setuptools' PackageIndex, which pip does not vendor; the image's own
+      setuptools is newer. Remove when pip vendors a fixed setuptools.
+  - id: CVE-2026-59890
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: >
+      Same vendored copy as above. The advisory is in setuptools' sdist file
+      list (MANIFEST.in), which pip does not vendor either.
