@@ -1,5 +1,55 @@
 # @cubocicloide/stack-fastmcp
 
+## 2.3.0
+
+### Minor Changes
+
+- 04594fc: Scaffolded servers move to FastMCP 4 (#243):
+
+  - `pyproject.toml` requires `fastmcp>=4.2,<5` (was `>=3.4,<4`). The scaffold uses none of the APIs FastMCP 4 removed, and its tests pass unchanged.
+  - The `create_note` example reports its status with `ctx.report_progress` instead of `ctx.info`: MCP log messages are deprecated as of protocol 2026-07-28 (SEP-2577), and FastMCP 4 warns on every call. A new test checks that the client receives the progress message. The MCP009 and MCP015 rules and the `create-tool` and `create-feature` skills now say the same, and no longer mention sampling, which FastMCP 4 removed.
+  - MCP008 also forbids `httpx2`, the HTTP client FastMCP 4 brings in, in component modules.
+  - MCP013's prose says what FastMCP 4 does with a duplicate name: the feature mounted first wins, and the server only logs a warning.
+
+  Existing projects keep their pin: `dude upgrade` does not rewrite files. To move one, change the `fastmcp` requirement in `fastmcp/pyproject.toml`, run `uv lock --upgrade-package fastmcp`, and follow FastMCP's upgrade guide (https://gofastmcp.com/docs/getting-started/upgrading/from-fastmcp-3).
+
+- 29d68a2: `dude init --ci github|gitlab|bitbucket` for fastmcp projects (#248), as on react-django and react-fastapi:
+
+  - A pull-request pipeline with two jobs: `dude lint`, and ruff (check and format), mypy and pytest in `fastmcp/`.
+  - Dependency updates. GitHub gets `.github/dependabot.yml`: uv, Docker base images, docker-compose services, GitHub Actions and, with `--iac aws-ecs`, the IaC runner and the Terraform providers. GitLab and Bitbucket get `renovate.json` and a scheduled Renovate job. Minor and patch updates come grouped, each major alone, at most five open; the dude pins are left to `dude upgrade`.
+  - A scheduled `dude security scan` (weekly on GitHub, a pipeline schedule on GitLab and Bitbucket) through the new `security/scan-all.sh`. The script scans the code and the dependencies, then, with `--iac aws-ecs`, the production image built from `fastmcp/Dockerfile.prod`. Reports are kept as artifacts.
+  - `docs/docs/ci.md`, in the docs nav: each provider's one-time setup and what to do when the scan fails. The README and the postInit message point to it.
+
+  `security/scan-all.sh` ships in every project. The security adapters accept `DUDE_SECURITY_CACHE_DIR` (the scanners' caches in a directory, not Docker volumes) and a `TRIVY_TARGET_IMAGE` ending in `.tar` (a `docker save` archive, read with no Docker socket), for runners that restrict Docker such as Bitbucket Pipelines. A scan with `--only` now resolves only the baseline entries of the scanners that ran: before, `dude security accept --only …` pruned the entries of the others.
+
+  trivy-fs no longer descends into `node_modules`. There it found the dude stack's own templates (Dockerfiles, Terraform) and reported their misconfigurations as the project's, so any scan after `pnpm install` failed. Nothing else is lost: `node_modules` holds only the dude toolchain, dev dependencies that trivy does not report on.
+
+- 631d794: `dude security scan` runs trivy 0.77.0 instead of 0.52.2 (#250). 0.52.2 read no `uv.lock`, so trivy-fs never reported a vulnerable Python dependency: on a scaffold, 0.77.0 reads the lockfile and its packages, and a CVE in a pinned package is reported like any other.
+
+  trivy 0.77.0 names misconfigurations differently: `AVD-AWS-0053` is now `AWS-0053`, `DS002` is `DS-0002`. The scaffolded `security/.trivyignore.yaml` and the comments that cite a rule use the new IDs. trivy still matches the old ones, so an existing project's ignore file keeps working. Its `security/baseline.json` does not: a misconfiguration accepted under an old ID comes back as new, and the old entry as resolved. After upgrading the stack, run `dude security scan`, check that the new findings are the accepted ones, and run `dude security accept`.
+
+  The first scan downloads the vulnerability database again.
+
+### Patch Changes
+
+- 46d7424: Newer and leaner images in scaffolded projects (#240):
+
+  - The production image (`--iac aws-ecs`) is built in two stages: uv builds the virtualenv on `ghcr.io/astral-sh/uv:python3.15-alpine`, and the image that ships runs on `python:3.15-alpine` with Alpine's packages upgraded, without uv or pip. The Debian-based image carried HIGH vulnerabilities with no fix, plus fixable ones in the base image's Python and in the uv binary.
+  - The development image moves to `python:3.15-slim`, and the MCP Inspector service to `node:26-alpine`. `requires-python` stays `>=3.13`.
+
+- 2523caf: Fix or accept, with the reason, the CRITICAL and HIGH configuration findings of a scaffold with `--iac aws-ecs` (#242):
+
+  - `dude security scan` reads `security/.trivyignore.yaml`, now shipped in the template, for findings that are correct by design. trivy-fs also skips `.terraform` and excludes downloaded Terraform modules, as on the React stacks.
+  - The load balancer drops invalid header fields, and its egress stays inside the VPC.
+  - The ECR repository is immutable. `dude iac push` and `ship` now tag uncommitted work `<sha>-dirty-<hash>`, so each working-tree state gets its own tag. Pushing a tag that already exists stops before the build and says what to do (commit, `dude iac ship` under another tag, or deploy the tag already pushed). Projects scaffolded earlier keep their mutable repository, because `dude upgrade` does not rewrite files, and push to it as before.
+  - Accepted, each with its reason in the ignore file: the public load balancer (its statement warns that the scaffolded server has no authentication and that `allowed_cidrs` must be restricted, or auth added, before real use), plain HTTP until a domain is set, the tasks' egress to the internet and their public subnets, S3-managed encryption of the state bucket, and root in the development image and the IaC runner.
+
+- 14c0154: The `--iac aws-ecs` overlay moves to the Terraform AWS provider 6 (`~> 6.0`, in the stack and its bootstrap), and the IaC runner image installs Terraform 1.17.3 (was 1.10.5) (#241). None of the arguments that provider 6 removed or changed appear in the configuration.
+- 60fd9e7: `dude up --build` now starts the services in the background, like `dude up` and as its description always said (`docker compose up --build -d`). Before, it stayed attached to every container's logs, and Ctrl-C stopped the stack. Follow the logs with `dude logs`, as the command's description now says.
+- Updated dependencies [6218008]
+- Updated dependencies [d9d4722]
+  - @cubocicloide/dude@0.21.0
+
 ## 2.2.10
 
 ### Patch Changes

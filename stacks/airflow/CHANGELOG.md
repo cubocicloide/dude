@@ -1,5 +1,51 @@
 # @cubocicloide/stack-airflow
 
+## 2.3.0
+
+### Minor Changes
+
+- d26db66: Generated projects get a `dude security` command group, as react-django, react-fastapi, fastmcp and react-native-firebase have: `dude security scan`, `accept` and `verify`, with a baseline in `security/baseline.json` and an ignore file for findings accepted by design in `security/.trivyignore.yaml` (#272).
+
+  The scan runs four scanners in Docker:
+
+  - **bandit** and **semgrep** (`p/security-audit`, `p/python` and `p/dockerfile`) over the DAGs and plugins, `airflow/dags/` and `airflow/plugins/`;
+  - **trivy-fs** over the project: the pins in `airflow/requirements.txt`, the Dockerfiles, the Terraform under `iac/` when the project has it, and secrets. It skips `airflow/logs/`, which the running stack writes;
+  - **trivy-image** over the image `dude up --build` builds (`<project>-airflow-apiserver:latest`), which differs from the production image only in the code it copies in. Set `TRIVY_TARGET_IMAGE` to scan another image, such as the production one `dude iac build` builds.
+
+  Most image findings come from the official `apache/airflow` image: the fix is usually a newer `AIRFLOW_VERSION` in both Dockerfiles. Reports land in `private/sast-reports/<run>/` (`summary.md`, `findings.json`). The exit codes are those of the other stacks: 0, 1 on a new finding at or above `--fail-on` (HIGH by default), 2 when a scanner left no report.
+
+  The agent surface that comes with a security command group ships too: the `security-fixer` agent and the `security-scan`, `verify-security-fixes` and `create-jira-issue` skills. CLAUDE.md, the README and the "Working with dude" docs page describe the scan.
+
+  In an existing project, upgrade the stack (`dude upgrade --stack`, then `pnpm install`), then copy `security/` and the four `.claude/` files above from a fresh scaffold. Run `dude up --build` so the image exists, then `dude security scan`; triage what it reports, and record what you accept with `dude security accept`.
+
+### Patch Changes
+
+- 9a0a1b8: airflow: generated projects build on Apache Airflow 3.4.1 (was 3.1.0, with 3 CRITICAL advisories) in both the dev and the production image. `requirements.txt` pins `authlib` 1.9.11 with `--sso entra-id` (was 1.3.2, 2 CRITICAL advisories), the version the 3.4.1 constraints file pins, and `pytest` 9.2.0 (#269). The DAG integrity suite's `conftest.py` imports `DagBag` from `airflow.dag_processing.dagbag` and no longer passes `include_examples`, which Airflow 3.4 removed. The Dockerfile comment points to the constraints file for Python 3.13, the default of the 3.4.1 image.
+- e09fc89: Fix or accept, with the reason, the CRITICAL and HIGH configuration findings of a scaffold with `--iac aws-ecs` (#281), as fastmcp did:
+
+  - The load balancer drops invalid header fields, and its egress stays inside the VPC. The database's security group has no egress rule: it never opens a connection.
+  - The ECR repository is immutable. `dude iac push` and `ship` now tag uncommitted work `<sha>-dirty-<hash>`, so each working-tree state gets its own tag. Pushing a tag that already exists stops before the build and says what to do: commit, `dude iac ship` under another tag, or deploy the tag already pushed. Projects scaffolded earlier keep their mutable repository, because `dude upgrade` does not rewrite files, and push to it as before.
+  - Accepted, each with its reason in `security/.trivyignore.yaml` (now a template, with these entries only with `--iac aws-ecs`): the public load balancer (its statement warns that `allowed_cidrs` defaults to anywhere), plain HTTP until a domain is set, the tasks' egress to the internet and their public subnets, S3-managed encryption of the state and task-logs buckets, and root in the IaC runner.
+
+  DS-0002 on the two Airflow Dockerfiles was already resolved by #282.
+
+- c86bf65: Generated projects ship fewer known vulnerabilities in their Airflow image (#280):
+
+  - Both Dockerfiles (`airflow/Dockerfile`, and `airflow/Dockerfile.prod` with `--iac aws-ecs`) run `apt-get upgrade` as root, then switch back to the official image's `airflow` user. The image gets the Debian package fixes released after upstream built it: on `apache/airflow:3.4.1` this clears every OS vulnerability that has a fixed version (`linux-libc-dev`, `login.defs`, `passwd`, `sudo` among the HIGH ones).
+  - `authlib` 1.10.0 for the Entra ID sign-on, newer than the 3.4.1 constraints file's 1.9.11 and within what flask-appbuilder accepts.
+  - `security/.trivyignore.yaml` accepts two setuptools advisories for version 70.3.0 only: that is the copy pip vendors, which holds only `pkg_resources`, not the code the advisories are about.
+
+  Still reported, waiting for upstream: the Java libraries bundled in `ray`'s `ray_dist.jar` (the latest `ray` still ships them), and the `rsa` crate compiled into the image's `uv` binary (uv has not moved to the fixed 0.10 yet).
+
+  In an existing project, add the `apt-get upgrade` step and `USER airflow` to both Dockerfiles, bump `authlib` in `airflow/requirements.txt` if the project uses Entra ID, copy the two setuptools entries into `security/.trivyignore.yaml`, then `dude up --build`.
+
+- 3aefe69: airflow: PostgreSQL 18 for the metadata database (#270), the newest major Airflow 3.4 supports (14 to 18). The local `postgres` service in `docker-compose.yml` runs `postgres:18-alpine` (was 16) and mounts its volume at `/var/lib/postgresql`: from PostgreSQL 18 the image keeps its data in `/var/lib/postgresql/<major>/docker`, and it refuses to start when a volume is mounted at the old `/var/lib/postgresql/data`. A project that moves its own compose file to a new major also needs `pg_upgrade` or a dump and restore. `--iac aws-ecs` creates RDS on PostgreSQL 18 (was 16).
+- e61cd37: airflow: the `--iac aws-ecs` overlay moves to the Terraform AWS provider 6 (`~> 6.0`, in the stack and its bootstrap), and the IaC runner image installs Terraform 1.17.3 (was 1.10.5) (#271), as in the other stacks. None of the arguments that provider 6 removed or changed appear in the configuration.
+- 60fd9e7: `dude up --build` now starts the services in the background, like `dude up` and as its description always said (`docker compose up --build -d`). Before, it stayed attached to every container's logs, and Ctrl-C stopped the stack. Follow the logs with `dude logs`, as the command's description now says.
+- Updated dependencies [6218008]
+- Updated dependencies [d9d4722]
+  - @cubocicloide/dude@0.21.0
+
 ## 2.2.9
 
 ### Patch Changes

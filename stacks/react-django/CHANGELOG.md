@@ -1,5 +1,94 @@
 # @cubocicloide/stack-react-django
 
+## 3.8.0
+
+### Minor Changes
+
+- b5e22f4: `--ci github|gitlab|bitbucket` adds the scheduled checks next to the pull-request pipeline (#206): dependency updates (Dependabot on GitHub; Renovate on GitLab and Bitbucket, as a scheduled job) and a scheduled `dude security scan` on the code, the dependencies and the production images, its reports kept as artifacts. `docs/docs/ci.md`, a new page of the docs site, describes each provider's one-time setup: the token and its permissions, the schedules, how to run them by hand.
+
+  The scan runs `security/scan-all.sh`, now in every project: one scan on the code and the dependencies, then one per image a `<service>/Dockerfile.prod` builds. `dude security scan` adapts to restricted CI runners: `DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory instead of Docker volumes, and `TRIVY_TARGET_IMAGE` accepts a `docker save` archive (a path ending in `.tar`), read without mounting the Docker socket.
+
+  `dude security scan --only`, `accept --only` and `verify --only` no longer count the baseline entries of the scanners left out as resolved: `accept --only` used to prune them.
+
+- 31f8d04: Fix or accept, with the reason, the CRITICAL and HIGH configuration findings of the scaffold (#215):
+
+  - `dude security scan` reads `security/.trivyignore.yaml`, skips `.terraform/` and excludes downloaded Terraform modules, as on react-fastapi. The scaffold ships the file, with a statement for each finding accepted by design: the development images and the IaC runner running as root; with `--iac aws-ecs`, the public load balancer, plain HTTP until a domain is set, tasks in public subnets reaching AWS without a NAT gateway, and S3-managed rather than KMS keys.
+  - `--iac aws-ecs`: RDS storage is encrypted; the media bucket has explicit server-side encryption; the load balancer drops invalid header fields; its egress stays inside the VPC, and the database and Redis security groups have none.
+  - The frontend production image runs `nginxinc/nginx-unprivileged` on port 8080 instead of nginx as root on port 80; the ECS task, target group and security group follow.
+  - The ECR repositories are created with immutable tags. `dude iac push` and `ship` tag uncommitted work `-dirty-<hash>` (a digest of the changes) instead of `-dirty`, so each state gets its own tag, and stop with advice when the tag is already in an immutable repository. Repositories from an earlier bootstrap stay mutable and keep accepting overwrites.
+
+- b26e0ca: Frontend toolchain and UI library on the current majors in scaffolded projects (#217): Vite 8, `@vitejs/plugin-react` 6, ESLint 10, `eslint-plugin-react-hooks` 7, `eslint-plugin-react-refresh` 0.5, `globals` 17, Ant Design 6 and `@ant-design/icons` 6, TypeScript 6 and typescript-eslint 8.76. TypeScript stays on 6 because typescript-eslint does not support 7 yet.
+
+  - The pages use the Ant Design 6 props: `Space` takes `orientation` and `Alert` takes `title`, so the browser console shows no deprecation warnings. The `create-page` skill says so too.
+  - `eslint.config.js` uses ESLint's `defineConfig` (typescript-eslint's `config()` is deprecated) and turns off the fast-refresh rule in `$hooks/`, as it already did in `utils/`.
+  - `react-hooks` 7 brings the React Compiler rules (`set-state-in-effect`, `refs`, `purity`, …) into the recommended set; the scaffolded code passes them.
+  - `tsconfig.json` drops `baseUrl`, which TypeScript 6 deprecates: the `@/*` path alias works without it.
+
+- 631d794: `dude security scan` runs trivy 0.77.0 instead of 0.52.2 (#250). 0.52.2 read no `uv.lock`, so trivy-fs never reported a vulnerable Python dependency: on a scaffold, 0.77.0 reads the lockfile and its packages, and a CVE in a pinned package is reported like any other.
+
+  trivy 0.77.0 names misconfigurations differently: `AVD-AWS-0053` is now `AWS-0053`, `DS002` is `DS-0002`. The scaffolded `security/.trivyignore.yaml` and the comments that cite a rule use the new IDs. trivy still matches the old ones, so an existing project's ignore file keeps working. Its `security/baseline.json` does not: a misconfiguration accepted under an old ID comes back as new, and the old entry as resolved. After upgrading the stack, run `dude security scan`, check that the new findings are the accepted ones, and run `dude security accept`.
+
+  The first scan downloads the vulnerability database again.
+
+### Patch Changes
+
+- 37210f6: The home page's Quick links now have one "API reference" link, opened through the dev server's `/api` proxy, in place of "API docs (Swagger)" and "ReDoc". The backend serves neither Swagger UI nor ReDoc any more: `/api/docs` is the Scalar reference, and `/api/redoc` was a 404.
+- 08273a2: `--iac aws-ecs` now implies `--database postgres`. The infrastructure always runs PostgreSQL on RDS, but a project scaffolded without `--database postgres` shipped no PostgreSQL driver, so its backend failed at start in ECS. `dude init` now enables PostgreSQL with `--iac aws-ecs`, says so, and records it in `dude.json`: local development runs the same database as production. The deploy docs explain the relation.
+- 0c63af9: The backend production image (`--iac aws-ecs`) is built in two stages and runs on `python:3.14-alpine` (#214): uv builds the virtualenv and collects the static assets in the first stage, and the image that ships holds only Python, the virtualenv, the code and the static assets — no uv, no pip. It drops the HIGH vulnerabilities Debian has not fixed in `python:3.14-slim`, and the one in the `uv` binary. It also fixes three faults of the previous image:
+
+  - the Django admin answered 500: `collectstatic` ran with the local settings, so the manifest the production static storage needs was never written;
+  - `/api/docs/` answered 500: `templates/` (the API reference page) was not copied into the image;
+  - Celery beat could not start: it writes its schedule file to `/app`, which the unprivileged user could not write.
+
+- cc85d8e: Newer base images in scaffolded projects (#208):
+
+  - Frontend production image on `nginx:1.31-alpine` (was 1.27, whose Alpine packages carried known CRITICAL and HIGH vulnerabilities in OpenSSL, curl, musl and others).
+  - Node 26 (the current LTS) in the frontend Dockerfiles and in the pull-request pipelines `--ci` generates; Python 3.14 in the backend Dockerfiles and pipelines (`requires-python` stays `>=3.13`); Flower 2.2.
+  - The pipelines install pnpm 10 with `npm install -g pnpm@10`: Node 25 and later ship without corepack.
+
+- 6e5bd44: E2E toolchain on the current majors in scaffolded projects (#216): Cucumber 13, ESLint 10, TypeScript 6, `@types/node` 26 and typescript-eslint 8.76. TypeScript stays on 6 because typescript-eslint does not support 7 yet.
+
+  - `e2e/tsconfig.json` lists `"types": ["node"]`: TypeScript 6 no longer loads every `@types` package on its own.
+  - The "application is not reachable" error keeps the original error as its `cause` (ESLint 10's `preserve-caught-error`).
+  - The e2e sources are formatted as their own Prettier config asks, so `pnpm format:check` passes in a fresh project.
+  - The vulnerable transitive packages the old toolchain pulled in (`glob`, `uuid`, older `minimatch`) are gone or on fixed versions.
+
+- 54b0372: The scaffolded `e2e/` gets a `pnpm-workspace.yaml` that overrides semver 7.8.5 with 7.8.6 (#252). `@cucumber/cucumber` pins semver to exactly 7.8.5, which has CVE-2026-137201. The override replaces that one version only, so it stops applying once cucumber moves on. pnpm 9 ignores the file, so `e2e/package.json` now requires pnpm 10 or later (`engines.pnpm`), the version the `--ci` pipelines install: a lockfile written by pnpm 9 would lack the override, and CI's frozen install would reject it.
+
+  `frontend/package.json` loses its `pnpm.onlyBuiltDependencies: ["esbuild"]`. pnpm 11 and later no longer read the `pnpm` field and warned about it on every install, and the frontend no longer depends on esbuild since Vite 8.
+
+  In an existing project, copy `e2e/pnpm-workspace.yaml` from a new scaffold, add `"engines": { "pnpm": ">=10" }` to `e2e/package.json`, and run `pnpm install` in `e2e/`.
+
+- 2523caf: When `dude iac push` or `ship` stops on a tag already in the immutable repository, it now suggests `dude iac ship --tag <tag>.1` to build, push and deploy under another tag. The previous suggestion, `dude iac push --tag <tag>.1`, failed: no image had been built under that tag.
+- beaccf5: The frontend production image (`--iac aws-ecs`) runs `apk upgrade` on top of `nginx:1.31-alpine`, so it ships the Alpine package fixes released after upstream last rebuilt the image (busybox, zlib), as react-fastapi's does.
+- aeafd18: PostgreSQL 19 and Redis 8 in scaffolded projects (#218): `docker-compose.yml` and the pull-request pipelines of the three `--ci` providers.
+
+  - The `postgres` service in `docker-compose.yml` mounts its volume at `/var/lib/postgresql`: from PostgreSQL 18 the image keeps its data in `/var/lib/postgresql/<major>/docker`, and it refuses to start when a volume is mounted at the old `/var/lib/postgresql/data`. A project that moves its own compose file to a new major also needs `pg_upgrade` or a dump and restore.
+  - `--iac aws-ecs` creates RDS on PostgreSQL 18 (was 16), the newest RDS offers; PostgreSQL 19 is still in the RDS preview environment. ElastiCache stays on Redis 7.1, the last Redis OSS version it offers.
+
+- 62011c0: Python 3.15 in scaffolded projects (#233): the backend Dockerfiles (development and production) and the pull-request pipelines `--ci` generates now use Python 3.15, and the README says so. The GitLab and Bitbucket pipelines move to the `ghcr.io/astral-sh/uv:python3.15-trixie-slim` image, since uv publishes no bookworm image for 3.15. `requires-python` stays `>=3.13`.
+- cfbc4bc: `--iac aws-ecs` on the AWS provider 6 (#219): `~> 6.0` in the environment configuration and in `bootstrap/`. The configuration needed no change for it. The IaC runner image installs Terraform 1.17.3 (was 1.10.5).
+- 50f3479: `--ci github|gitlab|bitbucket` adds an opt-in job that builds the tutorial videos as an artifact. It starts the app with Docker Compose, installs Chromium for Playwright and `ffmpeg`, runs `dude tutorials` and keeps the `.mp4` and `.vtt` files. It is off by default:
+
+  - **GitHub:** `.github/workflows/tutorials.yml`, run by hand only (`workflow_dispatch`).
+  - **GitLab:** a `tutorials` job, run only by a pipeline with `SCHEDULED_JOB=tutorials`, on a Docker-in-Docker service.
+  - **Bitbucket:** a `custom: tutorials` pipeline, a 2x step with a 6 GB Docker service.
+
+  An `ELEVENLABS_API_KEY` secret or variable adds the voice-over; without it the videos are caption-only. Since `.env` is not committed, the project's voice (`ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`) is set as a CI variable too; the GitHub workflow passes it from repository variables. Voice clips are cached between runs. `docs/docs/ci.md` documents each provider's setup.
+
+- 7070b08: Generated projects ship two more tutorials next to the _Project tour_. Each one runs in `dude test --e2e` and builds with `dude tutorials`.
+
+  - _Users, end to end_ follows the Users page down to the database: the page and its typed client, the backend view or router behind it, the detail page and both endpoints in the API reference. It creates its demo user (`ada@example.com`) in the backend container, so it needs the stack started with `dude up`. On react-fastapi it ships with `--database postgres`, which brings the Users page.
+  - _Adding a feature_ walks the endpoint → typed client → page → e2e scenario → tutorial workflow, with the skill and the `dude` command for each step.
+
+  The steps opening a menu entry, the API reference and the home page now live in `e2e/steps/common.steps.ts`, where every feature can use them.
+
+- d9d4722: `dude tutorials`: a `@voice:<ElevenLabs voice id>` tag on a tutorial's scenario (or its feature) gives that tutorial its own voice; the others keep the project's `ELEVENLABS_VOICE_ID`. Two `@tutorial` scenarios whose names make the same video id — or a name with no letter or digit — now stop the command before it records, instead of one video silently replacing the other. The react-fastapi and react-django docs (`docs/docs/dude.md`) explain ids, voices and that the scaffolded tutorials belong to the project; the `create-tutorial` skill and `.env` mention the tag.
+- 60fd9e7: `dude up --build` now starts the services in the background, like `dude up` and as its description always said (`docker compose up --build -d`). Before, it stayed attached to every container's logs, and Ctrl-C stopped the stack. Follow the logs with `dude logs`, as the command's description now says.
+- Updated dependencies [6218008]
+- Updated dependencies [d9d4722]
+  - @cubocicloide/dude@0.21.0
+
 ## 3.7.0
 
 ### Minor Changes
