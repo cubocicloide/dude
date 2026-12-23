@@ -164,6 +164,45 @@ test('airflow: a requirements.txt finding traces to its template, with no lockfi
   assert.equal(templateFor(vuln.file, ['base', 'aws-ecs'], exists), 'base/airflow/requirements.txt.hbs')
 })
 
+test('tauri: a Cargo.lock finding traces to src-tauri/Cargo.toml and its template', () => {
+  // tauri's Rust crate lives in src-tauri/; scan.sh generates its Cargo.lock.
+  const [vuln] = parseFindings({
+    findings: [
+      {
+        tool: 'trivy-fs',
+        rule_id: 'CVE-6',
+        severity: 'HIGH',
+        title: 'CVE-6 in rustls',
+        file: 'src-tauri/Cargo.lock',
+        extra: { package: 'rustls', installed_version: '0.23.4', fixed_version: '0.23.5' },
+      },
+    ],
+  })
+  assert.equal(vuln.kind, 'vulnerability')
+  assert.equal(vuln.file, 'src-tauri/Cargo.toml')
+  const exists = (p) => p === 'base/src-tauri/Cargo.toml.hbs'
+  assert.equal(templateFor(vuln.file, ['base', 'sqlite'], exists), 'base/src-tauri/Cargo.toml.hbs')
+})
+
+test('tauri: a crate update from the cargo manager traces to the Cargo.toml template', () => {
+  const updates = parseRenovateLog(
+    log({
+      cargo: [
+        {
+          packageFile: 'src-tauri/Cargo.toml',
+          deps: [{ depName: 'rusqlite', currentValue: '0.44', updates: [{ updateType: 'minor', newValue: '0.45' }] }],
+        },
+      ],
+    }),
+  )
+  assert.deepEqual(
+    updates.map((u) => [u.manager, u.file, u.dep, u.proposed]),
+    [['cargo', 'src-tauri/Cargo.toml', 'rusqlite', '0.45']],
+  )
+  const exists = (p) => p === 'base/src-tauri/Cargo.toml.hbs'
+  assert.equal(templateFor(updates[0].file, ['base', 'sqlite'], exists), 'base/src-tauri/Cargo.toml.hbs')
+})
+
 test('airflow: an AIRFLOW_VERSION bump is one row per Dockerfile, each traced to its overlay', () => {
   // Both Dockerfiles declare `ARG AIRFLOW_VERSION=…` and `FROM apache/airflow:${AIRFLOW_VERSION}`:
   // Renovate's dockerfile manager proposes the image update in each file.
