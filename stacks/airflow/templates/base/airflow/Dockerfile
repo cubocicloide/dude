@@ -5,8 +5,8 @@
 # Bump the Airflow version HERE (and run `dude up --build`); keep
 # requirements.txt pins compatible — for apache-airflow-providers-* packages
 # prefer the versions from the matching constraints file:
-#   https://raw.githubusercontent.com/apache/airflow/constraints-<AIRFLOW_VERSION>/constraints-3.12.txt
-ARG AIRFLOW_VERSION=3.1.0
+#   https://raw.githubusercontent.com/apache/airflow/constraints-<AIRFLOW_VERSION>/constraints-3.13.txt
+ARG AIRFLOW_VERSION=3.4.1
 FROM apache/airflow:${AIRFLOW_VERSION}
 
 # Project packages — pinned in requirements.txt (lint rule AF009).

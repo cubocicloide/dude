@@ -30,6 +30,7 @@ for extra in (str(DAGS_DIR), str(PLUGINS_DIR)):
 
 @pytest.fixture(scope="session")
 def dagbag():
-    from airflow.models.dagbag import DagBag
+    from airflow.dag_processing.dagbag import DagBag
 
-    return DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
+    # Parses dag_folder only: since Airflow 3.3 the examples are bundles of their own.
+    return DagBag(dag_folder=str(DAGS_DIR))
