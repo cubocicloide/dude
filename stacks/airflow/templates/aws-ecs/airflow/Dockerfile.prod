@@ -1,7 +1,7 @@
 # Production image — same base as the dev image, but DAGs, plugins and the
 # sign-on config are BAKED IN: a deploy is an immutable image roll, there is
 # no live mount in AWS. Built by `dude iac build` / `ship` with this file.
-ARG AIRFLOW_VERSION=3.1.0
+ARG AIRFLOW_VERSION=3.4.1
 FROM apache/airflow:${AIRFLOW_VERSION}
 
 # Project packages — pinned in requirements.txt (lint rule AF009).

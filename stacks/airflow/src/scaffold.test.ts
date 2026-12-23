@@ -66,6 +66,13 @@ const VARIANTS: Variant[] = [
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_DB' },
       { file: '.env.example', marker: 'AIRFLOW_ADMIN_USERNAME' },
       { file: 'docker-compose.yml', marker: '_AIRFLOW_WWW_USER_CREATE' },
+      { file: 'airflow/Dockerfile', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
+      { file: 'airflow/requirements.txt', marker: 'pytest==9.' },
+      // Airflow 3.4's DagBag: new module, no include_examples argument.
+      {
+        file: 'airflow/tests/conftest.py',
+        marker: 'from airflow.dag_processing.dagbag import DagBag',
+      },
     ],
     lacks: [
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_OAUTH' },
@@ -82,7 +89,8 @@ const VARIANTS: Variant[] = [
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_OAUTH' },
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_ROLES_MAPPING' },
       { file: '.env.example', marker: 'AZURE_TENANT_ID' },
-      { file: 'airflow/requirements.txt', marker: 'authlib' },
+      // The version the Airflow 3.4.1 constraints file pins.
+      { file: 'airflow/requirements.txt', marker: 'authlib==1.9.11' },
       { file: 'docker-compose.yml', marker: 'AZURE_CLIENT_ID' },
     ],
     lacks: [
@@ -97,6 +105,8 @@ const VARIANTS: Variant[] = [
     absent: [],
     contains: [
       { file: 'iac/terraform/ecs.tf', marker: 'AwsEcsExecutor' },
+      // Same Airflow as the dev image.
+      { file: 'airflow/Dockerfile.prod', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
       { file: 'iac/terraform/ecs.tf', marker: 'AZURE_TENANT_ID' },
       {
         file: 'iac/terraform/environments/dev/terraform.tfvars',
