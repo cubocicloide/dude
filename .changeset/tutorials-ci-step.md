@@ -9,4 +9,4 @@
 - **GitLab:** a `tutorials` job, run only by a pipeline with `SCHEDULED_JOB=tutorials`, on a Docker-in-Docker service.
 - **Bitbucket:** a `custom: tutorials` pipeline, a 2x step with a 6 GB Docker service.
 
-An `ELEVENLABS_API_KEY` secret or variable adds the voice-over; without it the videos are caption-only. Voice clips are cached between runs. `docs/docs/ci.md` documents each provider's setup.
+An `ELEVENLABS_API_KEY` secret or variable adds the voice-over; without it the videos are caption-only. Since `.env` is not committed, the project's voice (`ELEVENLABS_VOICE_ID`, `ELEVENLABS_MODEL`) is set as a CI variable too; the GitHub workflow passes it from repository variables. Voice clips are cached between runs. `docs/docs/ci.md` documents each provider's setup.

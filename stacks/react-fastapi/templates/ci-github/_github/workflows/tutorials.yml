@@ -5,7 +5,9 @@
 # `dude tutorials`, and keeps the videos and their captions as the run's `tutorials`
 # artifact for 30 days. With the ELEVENLABS_API_KEY repository secret the videos get a
 # voice-over (voice clips are cached between runs, so a run pays only for the lines
-# that changed); without it they are caption-only. docs/docs/ci.md says more.
+# that changed); without it they are caption-only. The project's voice comes from the
+# ELEVENLABS_VOICE_ID and ELEVENLABS_MODEL repository variables, since .env is not
+# committed; unset, ElevenLabs' default voice. docs/docs/ci.md says more.
 #
 # To reproduce locally: dude up, then dude tutorials.
 
@@ -55,11 +57,13 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .dude/cache/tutorials
-          key: tutorials-voice-${{ hashFiles('e2e/features/**/*.feature') }}
+          key: tutorials-voice-${{ vars.ELEVENLABS_VOICE_ID }}-${{ hashFiles('e2e/features/**/*.feature') }}
           restore-keys: tutorials-voice-
       - run: pnpm dude tutorials
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ vars.ELEVENLABS_VOICE_ID }}
+          ELEVENLABS_MODEL: ${{ vars.ELEVENLABS_MODEL }}
       - if: failure()
         run: docker compose logs
       - uses: actions/upload-artifact@v7

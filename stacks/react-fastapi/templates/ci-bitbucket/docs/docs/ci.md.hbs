@@ -105,7 +105,10 @@ minutes of a 1x step). The videos and their captions are the step's artifacts
 1. For a voice-over, add a secured repository variable `ELEVENLABS_API_KEY`
    (*Repository settings → Pipelines → Repository variables*). Without it the videos
    are caption-only. Voice clips are cached, so a run pays only for the lines that
-   changed (Pipelines saves caches only after a successful run).
+   changed (Pipelines saves caches only after a successful run). `.env` is not
+   committed: if it sets the project's voice, add `ELEVENLABS_VOICE_ID` (and
+   `ELEVENLABS_MODEL`) as repository variables too, or CI speaks with ElevenLabs'
+   default voice. `@voice:` tags work as they do locally.
 2. To run it: *Pipelines → Run pipeline*, the default branch, `custom: tutorials`.
 3. A tutorial that fails `dude test --e2e` fails the pipeline too: fix the scenario
    locally first (`dude up`, then `dude tutorials`).

@@ -112,6 +112,8 @@ function tutorials(provider: Provider, project: Project, doc: any): void {
     expect(upload.with.path).toContain('docs/docs/tutorials/*.mp4')
     const run = steps.find((s: any) => s.run === 'pnpm dude tutorials')
     expect(run.env.ELEVENLABS_API_KEY).toBe('${{ secrets.ELEVENLABS_API_KEY }}')
+    // .env is not committed: the project's voice comes from repository variables.
+    expect(run.env.ELEVENLABS_VOICE_ID).toBe('${{ vars.ELEVENLABS_VOICE_ID }}')
   } else if (provider === 'gitlab') {
     const job = doc.tutorials
     text = JSON.stringify(job)
