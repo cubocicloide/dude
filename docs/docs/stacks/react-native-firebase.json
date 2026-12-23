@@ -8,7 +8,7 @@
     "Expo SDK 57",
     "React Native 0.86",
     "Expo Router",
-    "Firebase 12"
+    "Firebase 13"
   ],
   "useCases": [
     "A universal Android, iOS and web product built from one React Native codebase",

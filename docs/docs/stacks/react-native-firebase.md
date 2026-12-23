@@ -7,7 +7,7 @@
 
 A universal React Native app (Expo) for Android, iOS and web with Firebase Auth and Firestore — Firebase JS SDK, Expo Go friendly.
 
-**Built with:** `Expo SDK 57` · `React Native 0.86` · `Expo Router` · `Firebase 12`
+**Built with:** `Expo SDK 57` · `React Native 0.86` · `Expo Router` · `Firebase 13`
 
 ---
 

@@ -36,11 +36,14 @@ describe('react-native-firebase scaffold', () => {
 
     const pkg = JSON.parse(project.readFile('package.json')) as {
       dependencies: Record<string, string>
+      devDependencies: Record<string, string>
       engines: { node: string }
     }
     expect(pkg.dependencies.expo).toMatch(/^~57\./)
     expect(pkg.dependencies['react-native']).toMatch(/^0\.86\./)
-    expect(pkg.dependencies.firebase).toMatch(/^\^12\./)
+    expect(pkg.dependencies.firebase).toMatch(/^\^13\./)
+    // Version 6 declares `firebase ^13` as its peer: the two move together.
+    expect(pkg.devDependencies['@firebase/rules-unit-testing']).toMatch(/^\^6\./)
     expect(pkg.engines.node).toBe('>=22.13')
     expect('pnpm' in pkg).toBe(false)
     expect(project.readFile('pnpm-workspace.yaml')).toContain('allowBuilds:')

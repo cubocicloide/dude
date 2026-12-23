@@ -43,7 +43,7 @@ export default defineStack({
       'An Expo Go-friendly app with Firebase email/password authentication and Firestore',
       'A mobile team that wants local Firebase emulators and EAS build profiles from day one',
     ],
-    technologies: ['Expo SDK 57', 'React Native 0.86', 'Expo Router', 'Firebase 12'],
+    technologies: ['Expo SDK 57', 'React Native 0.86', 'Expo Router', 'Firebase 13'],
     pages: [
       { file: 'index.md', title: 'Home' },
       { file: 'architecture.md', title: 'Architecture' },

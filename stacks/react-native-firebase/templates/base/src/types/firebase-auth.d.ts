@@ -1,11 +1,10 @@
-import type { Persistence } from 'firebase/auth'
+import type { Persistence, ReactNativeAsyncStorage } from 'firebase/auth'
 
-interface ReactNativeStorage {
-  getItem(key: string): Promise<string | null>
-  removeItem(key: string): Promise<void>
-  setItem(key: string, value: string): Promise<void>
-}
-
+// getReactNativePersistence() exists only in the React Native build of
+// firebase/auth, and Metro picks that build at runtime. TypeScript does not: the
+// SDK's package exports list `types` before the `react-native` condition, so the
+// type checker reads the public types, which leave this function out (still so
+// in Firebase 13). Remove this file once `tsc` passes without it.
 declare module 'firebase/auth' {
-  export function getReactNativePersistence(storage: ReactNativeStorage): Persistence
+  export function getReactNativePersistence(storage: ReactNativeAsyncStorage): Persistence
 }
