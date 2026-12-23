@@ -30,6 +30,7 @@ dude dev      # run the desktop app with hot-reload
 | `dude format`        | prettier (frontend) + cargo fmt (backend).                       |
 | `dude review`        | lint + ESLint + tsc + cargo fmt --check + cargo clippy.          |
 | `dude test`          | cargo test (unit tests live next to each command module).        |
+| `dude security scan` | Scan the code and both dependency trees (semgrep + trivy, Docker).|
 | `dude docs`          | Serve the project docs (MkDocs) at http://localhost:8001.        |
 | `dude icon`          | Regenerate the app icon set from `app-icon.png`.                 |
 | `dude help`          | Live catalog of every available command.                         |

@@ -65,6 +65,23 @@ describe.each([
     expect(project.readFile('eslint.config.js')).toContain("argsIgnorePattern: '^_'")
   })
 
+  it('ships the security baseline, trivy ignore file and the security agent surface', () => {
+    for (const file of [
+      'security/baseline.json',
+      'security/.trivyignore.yaml',
+      '.claude/agents/security-fixer.md',
+      '.claude/skills/security-scan/SKILL.md',
+      '.claude/skills/verify-security-fixes/SKILL.md',
+      '.claude/skills/create-jira-issue/SKILL.md',
+    ]) {
+      expect(project.exists(file), `expected ${file}`).toBe(true)
+    }
+    const baseline = JSON.parse(project.readFile('security/baseline.json')) as {
+      entries: Record<string, unknown>
+    }
+    expect(baseline.entries).toEqual({})
+  })
+
   it('passes structural lint before dependencies are installed', () => {
     const result = project.run('lint')
     expect(result.status, result.stdout + result.stderr).toBe(0)
