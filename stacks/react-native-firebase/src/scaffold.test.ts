@@ -41,6 +41,9 @@ describe('react-native-firebase scaffold', () => {
     }
     expect(pkg.dependencies.expo).toMatch(/^~58\./)
     expect(pkg.dependencies['react-native']).toMatch(/^0\.88\./)
+    // Pinned so pnpm does not install a newer one as a peer of react-native-worklets:
+    // it must move with react-native.
+    expect(pkg.devDependencies['@react-native/metro-config']).toBe(pkg.dependencies['react-native'])
     expect(pkg.dependencies.firebase).toMatch(/^\^13\./)
     // Version 6 declares `firebase ^13` as its peer: the two move together.
     expect(pkg.devDependencies['@firebase/rules-unit-testing']).toMatch(/^\^6\./)
