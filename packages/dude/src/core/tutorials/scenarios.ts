@@ -11,11 +11,18 @@
  * tell the recorder how long to hold each one. This is a line-oriented reader
  * for exactly that, not a Gherkin parser: tags, `Feature:`, `Background:`,
  * `Scenario:` (and `Scenario Outline:` / `Example:`) and narration steps.
+ *
+ * A `@voice:<ElevenLabs voice id>` tag on the scenario (or on its feature) gives
+ * that tutorial its own voice; without one it speaks with the project's
+ * (`ELEVENLABS_VOICE_ID`). A scenario's tag wins over its feature's.
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'pathe'
+import { slug } from './media.js'
 
 export const TUTORIAL_TAG = '@tutorial'
+/** `@voice:<id>` — the tutorial's own voice. */
+export const VOICE_TAG = '@voice:'
 
 export interface TutorialScenario {
   /** The scenario's name — also the video's title. */
@@ -24,6 +31,14 @@ export interface TutorialScenario {
   file: string
   /** Narration lines in order, unescaped exactly as Cucumber passes them to the step. */
   lines: string[]
+  /** Its own voice id, from a `@voice:<id>` tag; absent → the project's voice. */
+  voice?: string
+}
+
+/** The last `@voice:<id>` among the tags, so a scenario's wins over its feature's. */
+function voiceOf(tags: string[]): string | undefined {
+  const tag = tags.filter((t) => t.startsWith(VOICE_TAG) && t.length > VOICE_TAG.length).pop()
+  return tag?.slice(VOICE_TAG.length)
 }
 
 /** `says "…"` with Cucumber's `{string}` escaping (`\"` inside the quotes). */
@@ -42,7 +57,8 @@ export function parseTutorialFeature(source: string, file: string): TutorialScen
 
   const close = () => {
     if (current?.tagged) {
-      scenarios.push({ name: current.name, file, lines: [...background, ...current.lines] })
+      const { name, voice, lines } = current
+      scenarios.push({ name, file, lines: [...background, ...lines], ...(voice ? { voice } : {}) })
     }
     current = null
   }
@@ -69,7 +85,13 @@ export function parseTutorialFeature(source: string, file: string): TutorialScen
         background = []
       } else if (kind !== 'Rule') {
         const tags = [...featureTags, ...pendingTags]
-        current = { name: title!.trim(), file, lines: [], tagged: tags.includes(TUTORIAL_TAG) }
+        current = {
+          name: title!.trim(),
+          file,
+          lines: [],
+          voice: voiceOf(tags),
+          tagged: tags.includes(TUTORIAL_TAG),
+        }
       }
       pendingTags = []
       continue
@@ -98,6 +120,23 @@ export function findTutorialScenarios(featuresDir: string): TutorialScenario[] {
   return files.flatMap((f) =>
     parseTutorialFeature(readFileSync(path.join(featuresDir, f), 'utf8'), f),
   )
+}
+
+/**
+ * What stops two tutorials from being built: a video's id is the slug of its
+ * scenario's name, so two names with the same slug would write the same files
+ * and one video would silently replace the other. A name with no letter or
+ * digit has no id at all. Returns one message per problem; none → buildable.
+ */
+export function tutorialIdProblems(all: TutorialScenario[]): string[] {
+  const byId = new Map<string, TutorialScenario[]>()
+  for (const s of all) byId.set(slug(s.name), [...(byId.get(slug(s.name)) ?? []), s])
+  const where = (s: TutorialScenario) => `"${s.name}" (${s.file})`
+  return [...byId].flatMap(([id, same]) => {
+    if (!id) return same.map((s) => `${where(s)} has no letter or digit to make a video id from.`)
+    if (same.length > 1) return [`${same.map(where).join(', ')} would all build ${id}.mp4: rename all but one.`]
+    return []
+  })
 }
 
 /** Scenarios whose name contains `filter` (case-insensitive); all when no filter. */

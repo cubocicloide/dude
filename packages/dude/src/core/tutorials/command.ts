@@ -18,7 +18,8 @@
  *   TUTORIAL_DURATIONS=<file>  JSON { line text → ms to hold } (voice clip lengths)
  *   TUTORIAL_TIMELINE_DIR=<d>  where the recorder writes one Timeline JSON per scenario
  *
- * Steps: voice the lines (ElevenLabs, cached) → record the scenarios against the
+ * Steps: voice the lines (ElevenLabs, cached; each tutorial in its `@voice:<id>`
+ * or the project's voice) → record the scenarios against the
  * running app → mux each video with its clips (ffmpeg) → captions + docs page.
  */
 import { spawnSync } from 'node:child_process'
@@ -30,6 +31,7 @@ import {
   exactNamePattern,
   findTutorialScenarios,
   selectScenarios,
+  tutorialIdProblems,
 } from './scenarios.js'
 import {
   TUTORIALS_DOCS_DIR,
@@ -40,7 +42,7 @@ import {
   writeTutorialsPage,
   type Timeline,
 } from './media.js'
-import { VOICE_CACHE_DIR, readVoiceConfig, speakLines } from './voice.js'
+import { VOICE_CACHE_DIR, holdDurations, readVoiceConfig, speakTutorials } from './voice.js'
 
 export interface TutorialsCommandOptions {
   /** Command description shown by `dude help`. */
@@ -116,6 +118,8 @@ export function defineTutorialsCommand(options: TutorialsCommandOptions = {}): S
       if (!scenarios.length) {
         fail(`No tutorial matches "${filter}". Available: ${all.map((s) => s.name).join(', ')}.`)
       }
+      const idProblems = tutorialIdProblems(all)
+      if (idProblems.length) fail(idProblems.join('\n     '))
 
       for (const tool of ['ffmpeg', 'ffprobe']) {
         if (!hasTool(tool)) {
@@ -126,7 +130,7 @@ export function defineTutorialsCommand(options: TutorialsCommandOptions = {}): S
       // 1. Voice — only the lines of the tutorials being built.
       const voice = readVoiceConfig(projectRoot)
       const noVoice = Boolean(args['no-voice'])
-      let clips = new Map<string, { file: string; ms: number }>()
+      let clipsByVoice = new Map<string, Map<string, { file: string; ms: number }>>()
       if (noVoice || !voice.apiKey) {
         process.stdout.write(
           noVoice
@@ -135,8 +139,8 @@ export function defineTutorialsCommand(options: TutorialsCommandOptions = {}): S
         )
       } else {
         try {
-          clips = await speakLines(
-            scenarios.flatMap((s) => s.lines),
+          clipsByVoice = await speakTutorials(
+            scenarios,
             { ...voice, apiKey: voice.apiKey },
             path.join(projectRoot, VOICE_CACHE_DIR),
             { fetch, probeMs, log: (l) => process.stdout.write(`${l}\n`) },
@@ -152,7 +156,7 @@ export function defineTutorialsCommand(options: TutorialsCommandOptions = {}): S
       const holdsFile = path.join(reportsDir, 'tutorial-durations.json')
       rmSync(timelineDir, { recursive: true, force: true })
       mkdirSync(reportsDir, { recursive: true })
-      writeFileSync(holdsFile, JSON.stringify(Object.fromEntries([...clips].map(([t, c]) => [t, c.ms]))))
+      writeFileSync(holdsFile, JSON.stringify(holdDurations(clipsByVoice)))
 
       if (!existsSync(path.join(e2eDir, 'node_modules'))) {
         process.stdout.write('e2e/node_modules not found — installing the e2e dependencies…\n')
@@ -185,6 +189,8 @@ export function defineTutorialsCommand(options: TutorialsCommandOptions = {}): S
         const video = path.join(reportsDir, 'videos', t.video)
         if (!existsSync(video)) fail(`Recorded video not found: e2e/reports/videos/${t.video}`)
         const id = slug(t.name)
+        const tutorialVoice = scenarios.find((s) => s.name === t.name)?.voice ?? voice.voiceId
+        const clips = clipsByVoice.get(tutorialVoice) ?? new Map<string, { file: string; ms: number }>()
         const voiced = t.narration.flatMap((l) => {
           const clip = clips.get(l.text)
           return clip ? [{ file: clip.file, at: l.at }] : []

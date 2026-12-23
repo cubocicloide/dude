@@ -7,6 +7,7 @@ import {
   findTutorialScenarios,
   parseTutorialFeature,
   selectScenarios,
+  tutorialIdProblems,
 } from './scenarios.js'
 import {
   TUTORIALS_DOCS_DIR,
@@ -17,7 +18,7 @@ import {
   toVtt,
   writeTutorialsPage,
 } from './media.js'
-import { clipId, readVoiceConfig, speakLines } from './voice.js'
+import { clipId, holdDurations, readVoiceConfig, speakLines, speakTutorials } from './voice.js'
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'dude-tutorials-'))
 
@@ -59,6 +60,24 @@ describe('parseTutorialFeature', () => {
     expect(s).toEqual([{ name: 'Tagged', file: 'mixed.feature', lines: ['A tutorial.'] }])
   })
 
+  it('reads a @voice:<id> tag, the scenario\'s winning over its feature\'s', () => {
+    const src = `@tutorial @voice:feature-voice
+Feature: Voices
+  Scenario: Inherited
+    * the narrator says "From the feature."
+  @voice:own-voice
+  Scenario: Own
+    * the narrator says "Its own."
+`
+    const s = parseTutorialFeature(src, 'voices.feature')
+    expect(s.map((x) => [x.name, x.voice])).toEqual([
+      ['Inherited', 'feature-voice'],
+      ['Own', 'own-voice'],
+    ])
+    expect(parseTutorialFeature(TOUR, 'tour.feature')[0]).not.toHaveProperty('voice')
+    expect(parseTutorialFeature('@tutorial @voice:\nFeature: X\n  Scenario: Y\n', 'x.feature')[0]).not.toHaveProperty('voice')
+  })
+
   it('ignores features without the tag', () => {
     expect(parseTutorialFeature('Feature: X\n  Scenario: Y\n    * the narrator says "Z"\n', 'x.feature')).toEqual([])
   })
@@ -83,6 +102,24 @@ describe('scenario selection', () => {
   it('builds an exact, escaped cucumber --name pattern', () => {
     expect(exactNamePattern('Sign in (admin)?')).toBe('^Sign in \\(admin\\)\\?$')
     expect(new RegExp(exactNamePattern('a.b')).test('axb')).toBe(false)
+  })
+})
+
+describe('tutorialIdProblems', () => {
+  const t = (name: string, file = 'a.feature') => ({ name, file, lines: [] })
+
+  it('accepts distinct ids', () => {
+    expect(tutorialIdProblems([t('Project tour'), t('Adding a page')])).toEqual([])
+  })
+
+  it('reports names that would build the same video, wherever they are', () => {
+    expect(tutorialIdProblems([t('Project tour'), t('Project  Tour!', 'b.feature'), t('Other')])).toEqual([
+      '"Project tour" (a.feature), "Project  Tour!" (b.feature) would all build project-tour.mp4: rename all but one.',
+    ])
+  })
+
+  it('reports a name with no letter or digit', () => {
+    expect(tutorialIdProblems([t('???')])).toEqual(['"???" (a.feature) has no letter or digit to make a video id from.'])
   })
 })
 
@@ -178,5 +215,37 @@ describe('voice', () => {
     await expect(
       speakLines(['Three.'], voice, cache, { ...deps, fetch: fetchErr as unknown as typeof fetch }),
     ).rejects.toThrow(/^ElevenLabs 401: quota exceeded$/)
+  })
+
+  it('voices each tutorial in its own voice or the project\'s, and holds a line for its longest clip', async () => {
+    const cache = join(tmp(), 'cache')
+    const voice = { apiKey: 'k', voiceId: 'project', model: 'm' }
+    const fetchOk = vi.fn(async () => new Response(new Uint8Array([1]), { status: 200 }))
+    const lengths: Record<string, number> = {}
+    let n = 0
+    const deps = {
+      fetch: fetchOk as unknown as typeof fetch,
+      probeMs: (file: string) => (lengths[file] ??= 1000 + ++n),
+      log: () => {},
+    }
+
+    const byVoice = await speakTutorials(
+      [{ lines: ['Hello.', 'Bye.'] }, { lines: ['Hello.'], voice: 'other' }],
+      voice,
+      cache,
+      deps,
+    )
+    expect([...byVoice.keys()]).toEqual(['project', 'other'])
+    expect(fetchOk).toHaveBeenCalledTimes(3)
+    const urls = fetchOk.mock.calls.map((c) => String((c as unknown as [string])[0]))
+    expect(urls.filter((u) => u.includes('/text-to-speech/other?'))).toHaveLength(1)
+    const projectHello = byVoice.get('project')!.get('Hello.')!
+    const otherHello = byVoice.get('other')!.get('Hello.')!
+    expect(projectHello.file).not.toBe(otherHello.file)
+
+    expect(holdDurations(byVoice)).toEqual({
+      'Hello.': Math.max(projectHello.ms, otherHello.ms),
+      'Bye.': byVoice.get('project')!.get('Bye.')!.ms,
+    })
   })
 })

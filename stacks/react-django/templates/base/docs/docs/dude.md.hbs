@@ -205,6 +205,40 @@ git add backend/apps/users/migrations/
 | `dude test --e2e --report` | E2e with HTML + JSON output to `e2e/reports/` |
 | `dude tutorials [name]` | Record the `@tutorial` scenarios as narrated videos (see [Tutorials](tutorials/index.md)); `--no-voice` for captions only |
 
+### Tutorials
+
+A tutorial is an e2e scenario in `e2e/features/` tagged `@tutorial`, with narration steps
+between its real steps (`* the narrator says "…"`, `* the narrator points at "<selector>" and
+says "…"`). `dude test --e2e` runs it as a plain test; `dude tutorials` records it against the
+running app (`dude up`) into `docs/docs/tutorials/<id>.mp4` with `.vtt` captions. It needs
+`ffmpeg` on the host. To write one, ask your coding agent for the `create-tutorial` skill.
+
+- **They are yours.** `dude init` copied the stack's tutorials (the *Project tour*) into
+  `e2e/features/`: edit, replace or delete them like any other file. `dude upgrade` does not
+  touch them.
+- **Ids.** A video's id is its scenario's name in lower case, with every run of other characters
+  turned into `-`: `Scenario: Project tour` builds `project-tour.mp4`. To replace a tutorial,
+  give the new scenario the same name and delete the old one: two scenarios with the same id
+  stop `dude tutorials` before it records anything.
+- **Voice.** The voice-over needs `ELEVENLABS_API_KEY` in the environment or `.env`; without it,
+  or with `--no-voice`, the videos are caption-only. Every tutorial speaks with the project's
+  voice, `ELEVENLABS_VOICE_ID` (and `ELEVENLABS_MODEL`), unless a `@voice:<voice id>` tag on its
+  scenario or its feature gives it its own; the scenario's tag wins over the feature's:
+
+```gherkin
+@tutorial
+Feature: Inviting a teammate
+
+  @voice:your-voice-id
+  Scenario: Inviting a teammate
+```
+
+- **Cost.** Each line is voiced once per voice and model, and cached in `.dude/cache/tutorials/`:
+  a rebuild only pays for the lines that changed, and a new voice for one tutorial only re-voices
+  that tutorial's lines.
+
+ElevenLabs is the only voice provider for now.
+
 ---
 
 ## Security scanning
