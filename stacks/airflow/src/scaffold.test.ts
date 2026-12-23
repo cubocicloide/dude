@@ -111,6 +111,10 @@ const VARIANTS: Variant[] = [
       // Same Airflow as the dev image.
       { file: 'airflow/Dockerfile.prod', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
       { file: 'iac/terraform/variables.tf', marker: 'default     = "18"' },
+      // The same AWS provider and Terraform as the other stacks' IaC.
+      { file: 'iac/terraform/versions.tf', marker: 'version = "~> 6.0"' },
+      { file: 'iac/terraform/bootstrap/main.tf', marker: 'version = "~> 6.0"' },
+      { file: 'iac/runner/Dockerfile', marker: 'ARG TF_VERSION=1.17.3' },
       { file: 'iac/terraform/ecs.tf', marker: 'AZURE_TENANT_ID' },
       {
         file: 'iac/terraform/environments/dev/terraform.tfvars',
