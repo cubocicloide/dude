@@ -57,8 +57,18 @@ describe('react-native-firebase scaffold', () => {
     expect(pkg.devDependencies['@firebase/rules-unit-testing']).toMatch(/^\^6\./)
     // Firebase 13 (>=24.12.0) and React Native 0.88 (^22.13 || ^24.3 || >=26) together.
     expect(pkg.engines.node).toBe('^24.12.0 || >=26.0.0')
+    // eslint-config-expo 58 pulls eslint-plugin-react 7.37, which calls
+    // context.getFilename(), gone in ESLint 10: lint crashes on 10.
+    expect(pkg.devDependencies.eslint).toMatch(/^\^9\./)
+    // typescript-eslint 8 (through eslint-config-expo) declares typescript <6.1.
+    expect(pkg.devDependencies.typescript).toMatch(/^~6\.0\./)
     expect('pnpm' in pkg).toBe(false)
-    expect(project.readFile('pnpm-workspace.yaml')).toContain('allowBuilds:')
+    const workspace = project.readFile('pnpm-workspace.yaml')
+    expect(workspace).toContain('allowBuilds:')
+    expect(workspace).not.toContain('esbuild')
+    // The two HIGH advisories in build and test tooling (plist, parse5).
+    expect(workspace).toContain("'simple-plist>plist': ^5.0.1")
+    expect(workspace).toContain("'parse5@7': ^8.1.1")
   })
 
   it('passes structural lint before dependencies are installed', () => {
