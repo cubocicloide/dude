@@ -9,13 +9,14 @@
  */
 import type { RawDiagnostic } from '@cubocicloide/dude'
 
-export default function check(root: string): RawDiagnostic[] {
+export default function check(_root: string): RawDiagnostic[] {
   const diagnostics: RawDiagnostic[] = []
 
-  // Emit a diagnostic for each violation you find under `root`, e.g.:
+  // Emit a diagnostic for each violation you find under the project root
+  // (rename `_root` to `root` once you read it), e.g.:
   //
   // diagnostics.push({
-  //   file: 'backend/app/main.py', // path relative to the project root
+  //   file: 'src/App.tsx',         // path relative to the project root
   //   line: 1,
   //   col: 1,
   //   severity: 'error',           // 'error' fails `dude lint`; 'warning' doesn't
