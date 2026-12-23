@@ -47,9 +47,10 @@ dude review
 
 ## Security
 
-`dude security scan` runs semgrep on `app/` and `src/` and trivy on
-`pnpm-lock.yaml` (devDependencies included), the Firebase config and secrets, in
-Docker. Reports land in `private/sast-reports/latest/`; triaged findings go into
+`dude security scan` runs semgrep on `app/` and `src/`, and trivy on
+`pnpm-lock.yaml` (devDependencies included) and on the whole tree for secrets, in
+Docker. It does not check `firestore.rules`: the emulator tests do. Reports
+land in `private/sast-reports/latest/`; triaged findings go into
 `security/baseline.json` with `dude security accept`, and findings accepted by
 design into `security/.trivyignore.yaml`, each with its reason. The
 `security-scan` and `verify-security-fixes` skills and the `security-fixer`
