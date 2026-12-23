@@ -17,7 +17,11 @@ export default function useTauriEvent<T>(
   handler: (payload: T) => void
 ): void {
   const handlerRef = useRef(handler)
-  handlerRef.current = handler
+  // Kept current after each render: writing a ref during render is what the
+  // react-hooks `refs` rule forbids. Declared first, so it runs first.
+  useEffect(() => {
+    handlerRef.current = handler
+  })
 
   useEffect(() => {
     let unlisten: (() => void) | undefined

@@ -81,7 +81,7 @@ export default function HomePage() {
   }
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
       {/* Hero */}
       <Card>
         <Space align="start" size="large">
@@ -170,7 +170,7 @@ export default function HomePage() {
 
       {/* Commands reference */}
       <Card title="dude CLI reference">
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={4} style={{ width: '100%' }}>
           {COMMANDS.map(({ cmd, desc }) => (
             <Row key={cmd} gutter={8} align="middle" wrap>
               <Col xs={24} md={8}>

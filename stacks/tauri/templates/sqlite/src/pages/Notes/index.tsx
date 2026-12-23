@@ -31,20 +31,27 @@ export default function NotesPage() {
   const [notes, setNotes] = useState<Note[]>([])
   const [loading, setLoading] = useState(true)
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      setNotes(await listNotes())
-    } catch (e) {
-      message.error(String(e))
-    } finally {
-      setLoading(false)
-    }
-  }, [message])
+  // State is set in the promise callbacks, never synchronously in the effect
+  // below (react-hooks `set-state-in-effect`); `loading` starts true.
+  const loadNotes = useCallback(
+    () =>
+      listNotes()
+        .then(setNotes)
+        .catch((e: unknown) => {
+          message.error(String(e))
+        })
+        .finally(() => setLoading(false)),
+    [message]
+  )
 
   useEffect(() => {
-    void refresh()
-  }, [refresh])
+    void loadNotes()
+  }, [loadNotes])
+
+  const refresh = async () => {
+    setLoading(true)
+    await loadNotes()
+  }
 
   const onCreate = async (values: NoteFormValues) => {
     try {
@@ -91,7 +98,7 @@ export default function NotesPage() {
   ]
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
       <Card title="New note">
         <Paragraph type="secondary">
           Notes persist in SQLite via{' '}

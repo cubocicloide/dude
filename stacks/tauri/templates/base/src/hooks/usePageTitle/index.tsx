@@ -16,13 +16,15 @@ import { APP_TITLE } from '@/utils/constants'
  */
 export default function usePageTitle(pageTitle: string): void {
   useEffect(() => {
-    const setTitle = (title: string) =>
-      getCurrentWindow()
-        .setTitle(title)
-        .catch(() => {
-          // Running outside Tauri (plain `vite dev`) — fall back to the tab title.
-          document.title = title
-        })
+    const setTitle = async (title: string) => {
+      try {
+        // getCurrentWindow() itself throws outside Tauri, before any promise.
+        await getCurrentWindow().setTitle(title)
+      } catch {
+        // Running outside Tauri (plain `vite dev`) — fall back to the tab title.
+        document.title = title
+      }
+    }
 
     void setTitle(pageTitle ? `${pageTitle} — ${APP_TITLE}` : APP_TITLE)
     return () => {

@@ -20,7 +20,29 @@ describe.each([
     expect('pnpm' in pkg).toBe(false)
     const workspace = project.readFile('pnpm-workspace.yaml')
     expect(workspace).toContain("- '.'")
-    expect(workspace).toMatch(/allowBuilds:\n(?:\s+#.*\n)*\s+esbuild: true/)
+    // Vite 8 bundles with Rolldown: no dependency has a build script to allow.
+    expect(workspace).not.toMatch(/^allowBuilds:/m)
+  })
+
+  it('pins the frontend toolchain and Ant Design on the current majors', () => {
+    const pkg = JSON.parse(project.readFile('package.json')) as {
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+    }
+    expect(pkg.dependencies.antd).toMatch(/^\^6\./)
+    expect(pkg.dependencies['@ant-design/icons']).toMatch(/^\^6\./)
+    expect(pkg.devDependencies.vite).toMatch(/^\^8\./)
+    expect(pkg.devDependencies['@vitejs/plugin-react']).toMatch(/^\^6\./)
+    expect(pkg.devDependencies.eslint).toMatch(/^\^10\./)
+    expect(pkg.devDependencies['@eslint/js']).toMatch(/^\^10\./)
+    expect(pkg.devDependencies['eslint-plugin-react-hooks']).toMatch(/^\^7\./)
+    expect(pkg.devDependencies['eslint-plugin-react-refresh']).toMatch(/^\^0\.5\./)
+    expect(pkg.devDependencies.globals).toMatch(/^\^17\./)
+    // typescript-eslint 8 declares typescript >=4.8.4 <6.1.0: stay on 6.0.
+    expect(pkg.devDependencies.typescript).toMatch(/^~6\.0\./)
+    expect(pkg.devDependencies['typescript-eslint']).toMatch(/^\^8\.77\./)
+    // TypeScript 6 deprecates baseUrl; `paths` resolve from the tsconfig.
+    expect(project.readFile('tsconfig.json')).not.toContain('baseUrl')
   })
 
   it('lets the example project check pass ESLint', () => {
