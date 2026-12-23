@@ -229,9 +229,9 @@ running app (`dude up`) into `docs/docs/tutorials/<id>.mp4` with `.vtt` captions
   `e2e/features/`: edit, replace or delete them like any other file. `dude upgrade` does not
   touch them.
 - **Ids.** A video's id is its scenario's name in lower case, with every run of other characters
-  turned into `-`: `Scenario: Project tour` builds `project-tour.mp4`. A new scenario with the
-  same name replaces the old video, so delete the old scenario or rename one of them: two
-  scenarios with the same id stop `dude tutorials` before it records anything.
+  turned into `-`: `Scenario: Project tour` builds `project-tour.mp4`. To replace a tutorial,
+  give the new scenario the same name and delete the old one: two scenarios with the same id
+  stop `dude tutorials` before it records anything.
 - **Voice.** The voice-over needs `ELEVENLABS_API_KEY` in the environment or `.env`; without it,
   or with `--no-voice`, the videos are caption-only. Every tutorial speaks with the project's
   voice, `ELEVENLABS_VOICE_ID` (and `ELEVENLABS_MODEL`), unless a `@voice:<voice id>` tag on its
