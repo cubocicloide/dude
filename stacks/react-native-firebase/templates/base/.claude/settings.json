@@ -3,6 +3,7 @@
     "allow": [
       "Bash(git *)",
       "Bash(dude *)",
+      "Bash(docker *)",
       "Bash(node *)",
       "Bash(pnpm *)",
       "Bash(npx *)",

@@ -30,6 +30,14 @@ describe('react-native-firebase scaffold', () => {
       'pnpm-workspace.yaml',
       'assets/icon.png',
       'assets/splash.png',
+      // `dude security`: the baseline, trivy's ignore file and the agent surface
+      // that ships with a security command group.
+      'security/baseline.json',
+      'security/.trivyignore.yaml',
+      '.claude/agents/security-fixer.md',
+      '.claude/skills/security-scan/SKILL.md',
+      '.claude/skills/verify-security-fixes/SKILL.md',
+      '.claude/skills/create-jira-issue/SKILL.md',
     ]) {
       expect(project.exists(file), `expected ${file}`).toBe(true)
     }

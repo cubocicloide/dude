@@ -1,6 +1,6 @@
 # @cubocicloide/stack-react-native-firebase
 
-React Native (Expo SDK 57) + Firebase stack plugin for the [dude](../../README.md) CLI.
+React Native (Expo SDK 58) + Firebase stack plugin for the [dude](../../README.md) CLI.
 
 Firebase is used through the **Firebase JS SDK** (`firebase`), which runs in
 Expo Go and on the web. Despite the stack's name, it does not use the native
@@ -8,7 +8,8 @@ Expo Go and on the web. Despite the stack's name, it does not use the native
 
 It scaffolds a universal Android, iOS, and web application with Expo Router,
 email/password Firebase Authentication, per-user Firestore notes, local Auth and
-Firestore emulators, EAS build profiles, tests, docs, and structural lint rules.
+Firestore emulators, EAS build profiles, tests, docs, structural lint rules, and a
+security scan (`dude security scan`: semgrep and trivy, in Docker).
 
 ```bash
 dude init my-app --stack react-native-firebase
