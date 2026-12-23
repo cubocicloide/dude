@@ -68,8 +68,10 @@ Security finding categories and how to handle each:
   depends on, take the version from the constraints file of the image's Airflow
   version (the link is in the `airflow/Dockerfile` header), then `dude up --build`
 - A CVE in the image's OS packages (`trivy-image`, a Debian package) with a fixed
-  version: the Dockerfiles run `apt-get upgrade`, so rebuilding the image picks it
-  up (`dude up --build`). Rescan before changing anything
+  version: the Dockerfiles run `apt-get upgrade`, but Docker caches that step, so
+  only a rebuild without the cache picks the fix up
+  (`docker compose build --no-cache`, then `dude up`). Rescan before changing
+  anything
 - A CVE in a Python or other package the official image ships is fixed by moving
   `AIRFLOW_VERSION` in `airflow/Dockerfile` (and in `airflow/Dockerfile.prod`, when
   the project has one), not in this repository's code. Check the Airflow release

@@ -84,10 +84,14 @@ Results are written to `private/sast-reports/latest/` (`summary.md`,
 trivy-image needs that image: run `dude up --build` first, or leave it out with
 `--only bandit,semgrep,trivy-fs`. `TRIVY_TARGET_IMAGE` names another image, the
 production one{{#if withIac}} `dude iac build` builds{{/if}} for one. The Dockerfiles run
-`apt-get upgrade`, so rebuilding the image picks up Debian package fixes; any other
-vulnerability in the official image is fixed by moving `AIRFLOW_VERSION` in the
-Dockerfiles. New findings fail the scan; once triaged, `dude security accept`
-records them in `security/baseline.json`. A finding accepted by design goes into
+`apt-get upgrade`, a step Docker caches: Debian package fixes released since the
+last build arrive with a rebuild without the cache
+(`docker compose build --no-cache`).{{#if withIac}} `dude iac build` uses the same
+cache: the production image is up to date when built where the cache is empty,
+such as a CI runner.{{/if}} Any other vulnerability in the official image is fixed
+by moving `AIRFLOW_VERSION` in the Dockerfiles. New findings fail the scan; once
+triaged, `dude security accept` records them in `security/baseline.json`. A
+finding accepted by design goes into
 `security/.trivyignore.yaml`, with the reason next to it.
 `DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory rather than
 in Docker volumes.
