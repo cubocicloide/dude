@@ -8,6 +8,7 @@ import {
   platformArg,
   requireEcsTarget,
   resolveTag,
+  tagAlreadyPushed,
   tagArg,
 } from '../../lib/images.js'
 import { envArg, hasIac, requireEnv, requireIac, resolveProfile } from '../../lib/terraform.js'
@@ -26,9 +27,13 @@ export const iacShipCommand: StackCommandDef = {
     const platform = String(args.platform ?? 'linux/amd64')
     const project = projectName(projectRoot)
 
+    // Before the build: an amd64 image emulated on an arm64 laptop takes
+    // minutes, and an already-published tag can never be pushed over.
+    if (tagAlreadyPushed(projectRoot, profile, tag, target, env)) process.exit(1)
+
     let code = doBuild(projectRoot, profile, tag, target, platform)
     if (code !== 0) process.exit(code)
-    code = doPush(projectRoot, profile, tag, target)
+    code = doPush(projectRoot, profile, tag, target, env)
     if (code !== 0) process.exit(code)
     code = doDeploy(projectRoot, profile, env, tag, target)
     if (code === 0) {

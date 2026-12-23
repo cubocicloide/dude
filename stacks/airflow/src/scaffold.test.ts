@@ -92,6 +92,8 @@ const VARIANTS: Variant[] = [
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_OAUTH' },
       { file: '.env.example', marker: 'AZURE_TENANT_ID' },
       { file: 'airflow/requirements.txt', marker: 'authlib' },
+      // Accepted IaC findings only where there is IaC.
+      { file: 'security/.trivyignore.yaml', marker: 'misconfigurations:' },
     ],
   },
   {
@@ -134,10 +136,17 @@ const VARIANTS: Variant[] = [
         marker: 'AZURE_CLIENT_SECRET',
       },
       { file: 'docs/mkdocs.yml', marker: 'deploy.md' },
+      // Configuration findings fixed rather than accepted (#281).
+      { file: 'iac/terraform/bootstrap/main.tf', marker: 'image_tag_mutability = "IMMUTABLE"' },
+      { file: 'iac/terraform/main.tf', marker: 'drop_invalid_header_fields = true' },
+      { file: 'iac/terraform/main.tf', marker: 'cidr_blocks = [aws_vpc.this.cidr_block]' },
+      { file: 'security/.trivyignore.yaml', marker: 'id: AWS-0053' },
     ],
     lacks: [
       // Entra deployments never bake a bootstrap admin into the migrate task.
       { file: 'iac/terraform/ecs.tf', marker: 'AIRFLOW_ADMIN_PASSWORD' },
+      // The database opens no connection: no egress rule at all.
+      { file: 'iac/terraform/rds.tf', marker: 'egress {' },
     ],
   },
   {
