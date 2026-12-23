@@ -75,6 +75,9 @@ const VARIANTS: Variant[] = [
       { file: '.env.example', marker: 'AIRFLOW_ADMIN_USERNAME' },
       { file: 'docker-compose.yml', marker: '_AIRFLOW_WWW_USER_CREATE' },
       { file: 'airflow/Dockerfile', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
+      // OS fixes newer than the official image, then back to its own user.
+      { file: 'airflow/Dockerfile', marker: 'apt-get upgrade -y' },
+      { file: 'airflow/Dockerfile', marker: 'USER airflow\n' },
       // PostgreSQL 18+ keeps its data under /var/lib/postgresql/<major>/docker.
       { file: 'docker-compose.yml', marker: 'image: postgres:18-alpine' },
       { file: 'docker-compose.yml', marker: 'postgres-db:/var/lib/postgresql\n' },
@@ -100,8 +103,8 @@ const VARIANTS: Variant[] = [
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_OAUTH' },
       { file: 'airflow/config/webserver_config.py', marker: 'AUTH_ROLES_MAPPING' },
       { file: '.env.example', marker: 'AZURE_TENANT_ID' },
-      // The version the Airflow 3.4.1 constraints file pins.
-      { file: 'airflow/requirements.txt', marker: 'authlib==1.9.11' },
+      // Newer than the Airflow 3.4.1 constraints file's 1.9.11.
+      { file: 'airflow/requirements.txt', marker: 'authlib==1.10.0' },
       { file: 'docker-compose.yml', marker: 'AZURE_CLIENT_ID' },
     ],
     lacks: [
@@ -118,6 +121,8 @@ const VARIANTS: Variant[] = [
       { file: 'iac/terraform/ecs.tf', marker: 'AwsEcsExecutor' },
       // Same Airflow as the dev image.
       { file: 'airflow/Dockerfile.prod', marker: 'ARG AIRFLOW_VERSION=3.4.1' },
+      { file: 'airflow/Dockerfile.prod', marker: 'apt-get upgrade -y' },
+      { file: 'airflow/Dockerfile.prod', marker: 'USER airflow\n' },
       { file: 'iac/terraform/variables.tf', marker: 'default     = "18"' },
       // The same AWS provider and Terraform as the other stacks' IaC.
       { file: 'iac/terraform/versions.tf', marker: 'version = "~> 6.0"' },

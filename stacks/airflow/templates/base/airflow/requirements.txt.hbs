@@ -13,6 +13,7 @@
 pytest==9.2.0
 {{#if withEntraId}}
 
-# OAuth client library for the Entra ID sign-on (FAB AUTH_OAUTH).
-authlib==1.9.11
+# OAuth client library for the Entra ID sign-on (FAB AUTH_OAUTH). Newer than the
+# constraints file's pin, within what flask-appbuilder accepts (Authlib < 2).
+authlib==1.10.0
 {{/if}}

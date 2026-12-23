@@ -67,11 +67,15 @@ Security finding categories and how to handle each:
   (`==`, AF009). For `apache-airflow-providers-*` and the packages Airflow itself
   depends on, take the version from the constraints file of the image's Airflow
   version (the link is in the `airflow/Dockerfile` header), then `dude up --build`
-- A CVE in a package the official image ships, or in its OS (`trivy-image`), is
-  fixed by moving `AIRFLOW_VERSION` in `airflow/Dockerfile` (and in
-  `airflow/Dockerfile.prod`, when the project has one), not in this repository's
-  code. Check the Airflow release notes and the new constraints file before moving
-  it
+- A CVE in the image's OS packages (`trivy-image`, a Debian package) with a fixed
+  version: the Dockerfiles run `apt-get upgrade`, but Docker caches that step, so
+  only a rebuild without the cache picks the fix up
+  (`docker compose build --no-cache`, then `dude up`). Rescan before changing
+  anything
+- A CVE in a Python or other package the official image ships is fixed by moving
+  `AIRFLOW_VERSION` in `airflow/Dockerfile` (and in `airflow/Dockerfile.prod`, when
+  the project has one), not in this repository's code. Check the Airflow release
+  notes and the new constraints file before moving it
 - If no fixed version exists, document it in the Jira issue and accept the
   finding into the baseline instead of fixing it — do not guess at a safe version
 
