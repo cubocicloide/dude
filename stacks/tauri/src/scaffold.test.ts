@@ -4,7 +4,7 @@ import { Project } from '@cubocicloide/dude/testing'
 describe.each([
   { name: 'default', flags: ['--yes'] },
   { name: 'sqlite', flags: ['--yes', '--database', 'sqlite'] },
-])('tauri scaffold ($name)', ({ flags }) => {
+])('tauri scaffold ($name)', ({ name, flags }) => {
   let project: Project
 
   beforeAll(() => {
@@ -43,6 +43,19 @@ describe.each([
     expect(pkg.devDependencies['typescript-eslint']).toMatch(/^\^8\.77\./)
     // TypeScript 6 deprecates baseUrl; `paths` resolve from the tsconfig.
     expect(project.readFile('tsconfig.json')).not.toContain('baseUrl')
+  })
+
+  it('declares the Rust edition and minimum rustc that dude doctor checks', () => {
+    const cargo = project.readFile('src-tauri/Cargo.toml')
+    // Edition 2024 resolves dependencies against rust-version (resolver 3).
+    expect(cargo).toContain('edition = "2024"')
+    // Tauri 2.13 and wry 0.58 need rustc 1.92.
+    expect(cargo).toMatch(/^rust-version = "1\.92"$/m)
+    if (name === 'sqlite') {
+      expect(cargo).toContain('rusqlite = { version = "0.44", features = ["bundled"] }')
+    } else {
+      expect(cargo).not.toContain('rusqlite')
+    }
   })
 
   it('lets the example project check pass ESLint', () => {
