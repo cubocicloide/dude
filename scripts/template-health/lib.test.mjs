@@ -126,6 +126,25 @@ test('templateFor takes the last applied overlay that holds the file', () => {
   assert.equal(templateFor('backend/uv.lock', overlays, exists), null)
 })
 
+test('a root project: its lockfile traces to the root package.json and its template', () => {
+  // react-native-firebase generates one pnpm project at the root of the scaffold.
+  const [vuln] = parseFindings({
+    findings: [
+      {
+        tool: 'trivy-fs',
+        rule_id: 'CVE-4',
+        severity: 'HIGH',
+        title: 'CVE-4 in plist',
+        file: 'pnpm-lock.yaml',
+        extra: { package: 'plist', installed_version: '3.1.0', fixed_version: '3.1.1' },
+      },
+    ],
+  })
+  assert.equal(vuln.file, 'package.json')
+  const exists = (p) => p === 'base/package.json.hbs'
+  assert.equal(templateFor(vuln.file, ['base'], exists), 'base/package.json.hbs')
+})
+
 const result = (label, extra = {}) => ({
   stack: 'react-x',
   label,
