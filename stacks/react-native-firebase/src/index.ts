@@ -19,6 +19,11 @@ import {
   testCommand,
 } from './commands/index.js'
 import { lintCommand } from './commands/lint/index.js'
+import {
+  securityAcceptCommand,
+  securityScanCommand,
+  securityVerifyCommand,
+} from './commands/security/index.js'
 
 export default defineStack({
   name: 'react-native-firebase',
@@ -108,6 +113,11 @@ export default defineStack({
     firebase: {
       emulators: firebaseEmulatorsCommand,
       deploy: firebaseDeployCommand,
+    },
+    security: {
+      scan: securityScanCommand,
+      accept: securityAcceptCommand,
+      verify: securityVerifyCommand,
     },
   },
 })

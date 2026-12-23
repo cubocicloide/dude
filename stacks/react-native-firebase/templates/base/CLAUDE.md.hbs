@@ -45,6 +45,17 @@ dude test
 dude review
 ```
 
-This stack intentionally has no security command group or native Firebase SDK.
+## Security
+
+`dude security scan` runs semgrep on `app/` and `src/`, and trivy on
+`pnpm-lock.yaml` (devDependencies included) and on the whole tree for secrets, in
+Docker. It does not check `firestore.rules`: the emulator tests do. Reports
+land in `private/sast-reports/latest/`; triaged findings go into
+`security/baseline.json` with `dude security accept`, and findings accepted by
+design into `security/.trivyignore.yaml`, each with its reason. The
+`security-scan` and `verify-security-fixes` skills and the `security-fixer`
+agent drive the loop.
+
+This stack intentionally has no native Firebase SDK.
 Analytics, Crashlytics, Messaging, Functions, Storage, App Check, EAS Update,
 and store submission are not part of this starter.
