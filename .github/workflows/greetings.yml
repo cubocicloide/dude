@@ -30,6 +30,9 @@ jobs:
       - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
+          # Never posted (this workflow only runs on issues), but v3.1.0 reads it
+          # as required on every event and fails without it. Must not be empty.
+          pr_message: Thanks for your first pull request!
           issue_message: >
             👋 Thanks for opening your first issue on **dude**! A couple of
             pointers so we can help quickly:
