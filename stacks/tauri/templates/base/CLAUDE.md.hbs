@@ -37,7 +37,11 @@ rule exists and how to fix it properly — do not work around a diagnostic.
 
 | Layer     | Tech                                                              |
 | --------- | ----------------------------------------------------------------- |
+{{#if withMobile}}
 | Targets   | Desktop (macOS/Windows/Linux) + Mobile (iOS/Android), one codebase|
+{{else}}
+| Targets   | Desktop (macOS/Windows/Linux)                                     |
+{{/if}}
 | Frontend  | React 19 + Vite + TypeScript (strict) + Ant Design (antd 6)       |
 | Backend   | Rust — Tauri 2 (commands, managed state, events, plugins)         |
 | IPC       | Typed wrappers in `src/ipc/` ↔ `#[tauri::command]` modules        |
@@ -90,7 +94,7 @@ Run `dude help` for the live catalog (it includes `.dude/commands/` too).
 | ------- | ------- |
 | `dude dev` | Run the app in development mode (Vite + Rust hot-reload). |
 | `dude build` | Build distributable installers (`--debug`, `--bundles <list>`, `--target <triple>`). |
-| `dude doctor` | Verify Node, Rust and platform prerequisites (desktop + mobile). |
+| `dude doctor` | Verify Node, Rust and platform prerequisites{{#if withMobile}} (desktop + mobile){{/if}}. |
 | `dude icon` | Regenerate `src-tauri/icons/` from `app-icon.png` (`--source <png>`). |
 
 > Installers from `dude build` are **ad-hoc signed** by default: they run on
@@ -98,6 +102,7 @@ Run `dude help` for the live catalog (it includes `.dude/commands/` too).
 > (Windows) elsewhere. To distribute, configure Developer ID signing +
 > notarization — see `docs/docs/distribute.md`.
 
+{{#if withMobile}}
 ### Mobile app (same codebase — see docs/docs/mobile.md)
 
 | Command | Meaning |
@@ -109,6 +114,13 @@ Run `dude help` for the live catalog (it includes `.dude/commands/` too).
 | `dude ios dev` | Run on simulator/device (`--open` for Xcode, `--host` for physical devices). |
 | `dude ios build` | Build the IPA (`--debug`, `--export-method <m>`). |
 
+{{else}}
+### Adding mobile
+
+This project is desktop only. `dude android init` or `dude ios init` (macOS) adds a
+platform: the native project, the `release-mobile` skill and `docs/docs/mobile.md`.
+
+{{/if}}
 ### Code quality
 
 | Command | Meaning |
@@ -217,14 +229,23 @@ section. Change a line where this project differs.
 ## What Claude should NOT do
 
 - Do not edit `dude.json` (use `dude upgrade`).
+{{#if withMobile}}
 - Do not edit `src-tauri/target/`, `src-tauri/gen/schemas/`, `dist/`
   (generated). `src-tauri/gen/android` and `src-tauri/gen/apple` are the
   exception: they are scaffolded once by `dude android|ios init`, committed,
   and edited deliberately for native customisation (manifests, signing).
+{{else}}
+- Do not edit `src-tauri/target/`, `src-tauri/gen/schemas/`, `dist/` (generated).
+{{/if}}
 - Do not weaken `tauri.conf.json` security (CSP) or widen capabilities beyond
   what a feature strictly needs.
 - Do not remove the `mobile_entry_point` attribute from `lib.rs` or change
+{{#if withMobile}}
   `[lib] crate-type` in `Cargo.toml` — mobile builds depend on both (BE012).
+{{else}}
+  `[lib] crate-type` in `Cargo.toml` — they cost nothing on desktop and let a
+  platform be added later (BE012).
+{{/if}}
 - Do not commit anything under `private/`.
 
 ## Key files at a glance

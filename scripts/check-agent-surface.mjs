@@ -214,13 +214,17 @@ for (const id of loadRegistry()) {
   else sameEverywhere(id, 'the "Issues and pull requests" section', section[1].trim())
 
   // ── 2. Skills may only name commands that exist ───────────────────────────
-  const surfaceFiles = [
-    ...walkFiles(path.join(base, '.claude', 'skills')),
-    ...walkFiles(path.join(base, '.claude', 'agents')),
-  ].filter((f) => f.endsWith('.md'))
+  // In the overlays too: tauri's mobile one ships a skill.
+  const templates = path.dirname(base)
+  const surfaceFiles = readdirSync(templates)
+    .flatMap((overlay) => [
+      ...walkFiles(path.join(templates, overlay, '.claude', 'skills')),
+      ...walkFiles(path.join(templates, overlay, '.claude', 'agents')),
+    ])
+    .filter((f) => f.endsWith('.md'))
 
   for (const file of surfaceFiles) {
-    const rel = path.relative(base, file)
+    const rel = path.relative(templates, file)
     const seen = new Set()
     for (const { cmd, sub } of referencedCommands(readFileSync(file, 'utf8'))) {
       const known = core.has(cmd) || flat.has(cmd) || groups.has(cmd)

@@ -7,8 +7,7 @@
 #   pnpm tauri build --debug --no-bundle  the whole app, without installers
 #
 # Commit pnpm-lock.yaml and src-tauri/Cargo.lock: with them CI installs exactly what you
-# tested. Installers, and the mobile apps, need their own runners and signing keys
-# (docs/docs/distribute.md, docs/docs/mobile.md).
+# tested. Installers need their own runners and signing keys (docs/docs/distribute.md).
 #
 # Two custom pipelines too, run by a schedule (Repository settings → Pipelines →
 # Schedules) or by hand (Pipelines → Run pipeline); docs/docs/ci.md says how to set

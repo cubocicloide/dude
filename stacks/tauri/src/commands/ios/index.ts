@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { capture, isAvailable, runTauri } from '../_exec.js'
-import { IOS_TARGETS, ensureRustTargets } from '../_mobile.js'
+import { IOS_TARGETS, addMobileFiles, ensureRustTargets, isDesktopOnly } from '../_mobile.js'
 
 const onMac = () => process.platform === 'darwin'
 
@@ -31,7 +31,8 @@ export const iosInitCommand: StackCommandDef = {
   description:
     'One-time iOS setup: install the Rust targets and generate the native project (src-tauri/gen/apple).',
   available: onMac,
-  async run({ projectRoot }) {
+  async run({ projectRoot, stackRoot }) {
+    const desktopOnly = isDesktopOnly(projectRoot)
     guardDarwin()
     preflight()
     if (!ensureRustTargets(IOS_TARGETS, projectRoot)) {
@@ -40,6 +41,7 @@ export const iosInitCommand: StackCommandDef = {
     }
 
     if (!runTauri(projectRoot, ['ios', 'init'])) process.exit(1)
+    if (desktopOnly) addMobileFiles(projectRoot, stackRoot)
 
     // The generated project ships Tauri's default icons — overwrite them with
     // this app's icon set (tauri icon writes mobile icons into gen/).
@@ -56,7 +58,7 @@ export const iosInitCommand: StackCommandDef = {
 
 export const iosDevCommand: StackCommandDef = {
   description: 'Run the app on an iOS simulator or device (tauri ios dev, hot-reload).',
-  available: onMac,
+  available: (projectRoot) => onMac() && !isDesktopOnly(projectRoot),
   args: {
     open: {
       type: 'boolean',
@@ -81,7 +83,7 @@ export const iosDevCommand: StackCommandDef = {
 
 export const iosBuildCommand: StackCommandDef = {
   description: 'Build the iOS app archive/IPA (tauri ios build).',
-  available: onMac,
+  available: (projectRoot) => onMac() && !isDesktopOnly(projectRoot),
   args: {
     debug: {
       type: 'boolean',

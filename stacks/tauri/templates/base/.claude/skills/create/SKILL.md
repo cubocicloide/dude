@@ -55,13 +55,13 @@ improvising:
 | The user wants | Skill |
 | -------------- | ----- |
 | To add a Tauri plugin (`fs`, `dialog`, `store`, `shell`, `notification`, …), or is hitting a *"not allowed"* permission error at runtime | `/add-plugin` — Cargo crate + `.plugin(…)` in `lib.rs` + JS package + the exact capability permission (BE010) |
-| To ship to Android or iOS, or to set the project up for mobile the first time | `/release-mobile` — `dude doctor` preflight, `dude android\|ios init`, versioning, signing, `dude android\|ios build` |
+| To ship to Android or iOS, or to set the project up for mobile the first time | `/release-mobile` — `dude doctor` preflight, `dude android\|ios init`, versioning, signing, `dude android\|ios build`. Not there in a desktop-only project: `dude android init` or `dude ios init` adds it |
 
 ## Notes
 
 - This router never writes files itself — it only routes.
 - Every worker skill is also invocable directly (`/create-command`,
-  `/create-page`, `/add-plugin`, `/release-mobile`) when you already know which
+  `/create-page`, `/add-plugin`, and `/release-mobile` if there) when you already know which
   one you need.
 - Whichever path is taken, the change is done only when
   `dude lint && dude test && dude review` are green. Use

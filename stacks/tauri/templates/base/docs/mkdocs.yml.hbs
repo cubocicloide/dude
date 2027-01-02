@@ -16,7 +16,9 @@ plugins:
 nav:
   - Home: index.md
   - Architecture: architecture.md
+{{#if withMobile}}
   - Mobile (iOS/Android): mobile.md
+{{/if}}
   - Distributing: distribute.md
 {{#if withCi}}
   - CI: ci.md

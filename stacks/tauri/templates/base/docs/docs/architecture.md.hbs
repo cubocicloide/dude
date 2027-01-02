@@ -70,6 +70,7 @@ Command modules keep query logic in plain functions over `&Connection`, so the
 unit tests run the real schema against an in-memory database.
 
 {{/if}}
+{{#if withMobile}}
 ## One codebase, five platforms
 
 Everything above is platform-agnostic: `main.rs` is a thin desktop shim
@@ -79,6 +80,16 @@ commands/state/events serve macOS, Windows, Linux, iOS and Android. The native
 mobile projects live under `src-tauri/gen/` after `dude android|ios init` —
 see [Mobile](mobile.md).
 
+{{else}}
+## One codebase, three platforms
+
+Everything above is platform-agnostic: `main.rs` is a thin desktop shim
+(BE002) and the identical commands/state/events serve macOS, Windows and Linux.
+
+To add Android or iOS, run `dude android init` or `dude ios init`: `run()` in
+`lib.rs` already carries the entry point they need (BE012), so no code changes.
+
+{{/if}}
 ## Security: capabilities & CSP
 
 `src-tauri/capabilities/default.json` grants the main window exactly the

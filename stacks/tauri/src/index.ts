@@ -17,6 +17,7 @@ import { doctorCommand } from './commands/doctor/index.js'
 import { formatCommand } from './commands/format/index.js'
 import { iconCommand } from './commands/icon/index.js'
 import { iosBuildCommand, iosDevCommand, iosInitCommand } from './commands/ios/index.js'
+import { MOBILE_OVERLAY } from './commands/_mobile.js'
 import { lintCommand } from './commands/lint/index.js'
 import { reviewCommand } from './commands/review/index.js'
 import {
@@ -33,6 +34,15 @@ const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
   github: { overlay: 'ci-github', file: '.github/workflows/pull-request.yml' },
   gitlab: { overlay: 'ci-gitlab', file: '.gitlab-ci.yml' },
   bitbucket: { overlay: 'ci-bitbucket', file: 'bitbucket-pipelines.yml' },
+}
+
+/** Whether `--mobile` asks for the Android and iOS side: the skill, the docs, the tables. */
+function mobileChoice(answer: unknown): boolean {
+  const name = String(answer ?? 'yes')
+  if (name !== 'yes' && name !== 'no') {
+    throw new Error(`Unknown value "${name}" for --mobile: choose yes or no.`)
+  }
+  return name === 'yes'
 }
 
 function ciProvider(answer: unknown): { overlay: string; file: string } | null {
@@ -68,6 +78,13 @@ export default defineStack({
       default: 'none',
     },
     {
+      name: 'mobile',
+      type: 'select',
+      prompt: 'Android and iOS too? (either can be added later)',
+      choices: ['yes', 'no'],
+      default: 'yes',
+    },
+    {
       name: 'ci',
       type: 'select',
       prompt: 'CI/CD pull-request pipeline (lint, tests, build)',
@@ -78,7 +95,7 @@ export default defineStack({
 
   docs: {
     tagline:
-      'A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/Android targets.',
+      'A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with optional iOS/Android targets.',
     useCases: [
       'A cross-platform desktop app (macOS/Windows/Linux) with a native feel and small binaries',
       'The same codebase extended to iOS and Android',
@@ -89,7 +106,7 @@ export default defineStack({
     pages: [
       { file: 'index.md', title: 'Home' },
       { file: 'architecture.md', title: 'Architecture' },
-      { file: 'mobile.md', title: 'Mobile (iOS/Android)' },
+      { file: 'mobile.md', title: 'Mobile (iOS/Android)', when: 'withMobile' },
       { file: 'distribute.md', title: 'Distributing' },
       { file: 'ci.md', title: 'CI', when: 'withCi' },
       { file: 'dude.md', title: 'Working with dude' },
@@ -103,6 +120,7 @@ export default defineStack({
     const { answers, dest, stackRoot, dudeVersion, stackVersion } = ctx
 
     const withSqlite = answers.database === 'sqlite'
+    const withMobile = mobileChoice(answers.mobile)
     const ci = ciProvider(answers.ci)
 
     // Bundle identifier segments must be alphanumeric on every platform we
@@ -114,6 +132,7 @@ export default defineStack({
     const data: Record<string, unknown> = {
       ...answers,
       withSqlite,
+      withMobile,
       withCi: ci !== null,
       ciFile: ci?.file ?? '',
       bundleIdentifier,
@@ -124,11 +143,16 @@ export default defineStack({
     const templates = path.join(stackRoot, 'templates')
 
     // Base overlay — always applied. Conditional bits inside base `.hbs`
-    // files are guarded with {{#if withSqlite}}.
+    // files are guarded with {{#if withSqlite}} and {{#if withMobile}}.
     await renderTemplateTree({ src: path.join(templates, 'base'), dest, data })
     // SQLite overlay — adds the notes domain (Rust commands + ipc + page).
     if (withSqlite) {
       await renderTemplateTree({ src: path.join(templates, 'sqlite'), dest, data })
+    }
+    // Mobile overlay — the release skill and the docs page. `dude android|ios init`
+    // copies the same files into a project scaffolded without it.
+    if (withMobile) {
+      await renderTemplateTree({ src: path.join(templates, MOBILE_OVERLAY), dest, data })
     }
     // CI overlay — a pull-request pipeline for the chosen host, running the local
     // verify loop: dude review, the tests, a build of the app; the dependency

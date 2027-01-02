@@ -2,14 +2,20 @@ import { existsSync } from 'node:fs'
 import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { runTauri } from '../_exec.js'
-import { ANDROID_TARGETS, androidSdkRoot, ensureRustTargets } from '../_mobile.js'
+import {
+  ANDROID_TARGETS,
+  addMobileFiles,
+  androidSdkRoot,
+  ensureRustTargets,
+  isDesktopOnly,
+} from '../_mobile.js'
 
 function preflight(): void {
   if (androidSdkRoot() == null) {
     process.stderr.write(
       'warning: ANDROID_HOME (or ANDROID_SDK_ROOT) is not set — install Android Studio\n' +
         'and the SDK/NDK first: https://tauri.app/start/prerequisites/#android\n' +
-        'Run `dude doctor` to see what is missing.\n\n',
+        'Run `dude doctor --mobile` to see what is missing.\n\n',
     )
   }
 }
@@ -17,7 +23,8 @@ function preflight(): void {
 export const androidInitCommand: StackCommandDef = {
   description:
     'One-time Android setup: install the Rust targets and generate the native project (src-tauri/gen/android).',
-  async run({ projectRoot }) {
+  async run({ projectRoot, stackRoot }) {
+    const desktopOnly = isDesktopOnly(projectRoot)
     preflight()
     if (!ensureRustTargets(ANDROID_TARGETS, projectRoot)) {
       process.stderr.write('error: could not install the Android Rust targets (is rustup on PATH?).\n')
@@ -25,6 +32,7 @@ export const androidInitCommand: StackCommandDef = {
     }
 
     if (!runTauri(projectRoot, ['android', 'init'])) process.exit(1)
+    if (desktopOnly) addMobileFiles(projectRoot, stackRoot)
 
     // The generated project ships Tauri's default icons — overwrite them with
     // this app's icon set (tauri icon writes mobile icons into gen/).
@@ -53,6 +61,7 @@ export const androidDevCommand: StackCommandDef = {
       default: false,
     },
   },
+  available: (projectRoot) => !isDesktopOnly(projectRoot),
   async run({ projectRoot, args }) {
     preflight()
     const tauriArgs = ['android', 'dev']
@@ -86,6 +95,7 @@ export const androidBuildCommand: StackCommandDef = {
       required: false,
     },
   },
+  available: (projectRoot) => !isDesktopOnly(projectRoot),
   async run({ projectRoot, args }) {
     preflight()
     const tauriArgs = ['android', 'build']

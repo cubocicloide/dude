@@ -6,3 +6,27 @@ export const DEFAULT_LOCALE = 'en-US'
 
 /** Default page size for paginated tables and lists. */
 export const DEFAULT_PAGE_SIZE = 20
+
+interface Command {
+  cmd: string
+  desc: string
+}
+
+/** The commands the Home page lists. */
+export const DUDE_COMMANDS: Command[] = [
+  { cmd: 'dude dev', desc: 'Run the desktop app with hot-reload' },
+  { cmd: 'dude build', desc: 'Build the distributable installers' },
+{{#if withMobile}}
+  { cmd: 'dude android dev', desc: 'Run on Android (init once, then dev)' },
+  { cmd: 'dude ios dev', desc: 'Run on iOS (macOS only; init once, then dev)' },
+{{/if}}
+  {
+    cmd: 'dude lint',
+    desc: 'Structural checks — React (FE) + Rust/Tauri (BE)',
+  },
+  { cmd: 'dude format', desc: 'prettier (frontend) + cargo fmt (backend)' },
+  { cmd: 'dude review', desc: 'lint + ESLint + tsc + clippy in one pass' },
+  { cmd: 'dude test', desc: 'cargo test — unit tests next to each command' },
+  { cmd: 'dude docs', desc: 'Serve the project docs at http://localhost:8001' },
+  { cmd: 'dude help', desc: 'Live catalog of every available command' },
+]
