@@ -54,7 +54,7 @@ jobs:
 
       # The workflows `dude init --ci github` scaffolds (pull request, scheduled
       # security scan, on the react stacks the tutorial videos) must pass actionlint: on the react stacks with and without
-      # service containers, on fastmcp with and without IaC. The GitLab and
+      # service containers, on fastmcp with and without IaC, on tauri. The GitLab and
       # Bitbucket pipelines have no offline linter: ci.test.ts checks their shape.
       - name: Lint the generated GitHub workflows
         run: |
@@ -71,6 +71,7 @@ jobs:
           done
           lint fastmcp "$RUNNER_TEMP/ci-fastmcp-base" ""
           lint fastmcp "$RUNNER_TEMP/ci-fastmcp-iac" "--iac aws-ecs"
+          lint tauri "$RUNNER_TEMP/ci-tauri" ""
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7

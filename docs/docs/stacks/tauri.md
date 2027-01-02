@@ -25,6 +25,7 @@ answer it non-interactively. Flag names ignore case and dashes, so
 | -------- | ---- | ------- |
 | Project name | `--project-name <value>` | `my-app` |
 | Local database | `--database <none\|sqlite>` | `none` |
+| CI/CD pull-request pipeline (lint, tests, build) | `--ci <none\|github\|gitlab\|bitbucket>` | `none` |
 
 ## What it is for
 
@@ -55,6 +56,7 @@ Every scaffolded project gets its own documentation site, served with
 | `architecture.md` | Architecture | always |
 | `mobile.md` | Mobile (iOS/Android) | always |
 | `distribute.md` | Distributing | always |
+| `ci.md` | CI | when `withCi` |
 | `dude.md` | Working with dude | always |
 | `api.md` | Command reference | always |
 | `cheatsheet.md` | Cheatsheet | always |

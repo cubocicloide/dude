@@ -104,4 +104,4 @@ rather than report no Rust dependencies. New findings fail the scan; once
 triaged, `dude security accept` records them in `security/baseline.json`. A
 finding accepted by design goes into `security/.trivyignore.yaml`, with the
 reason next to it. `DUDE_SECURITY_CACHE_DIR` keeps trivy's cache in a directory
-rather than in a Docker volume.
+rather than in a Docker volume.{{#if withCi}} The CI runs the scan on a schedule: see [CI](ci.md).{{/if}}
