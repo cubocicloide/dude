@@ -39,7 +39,7 @@ A universal React Native app (Expo) for Android, iOS and web with Firebase Auth 
 
 ### [`tauri`](tauri.md)
 
-A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/Android targets.
+A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with optional iOS/Android targets.
 
 ---
 

@@ -1,7 +1,8 @@
-import { existsSync } from 'node:fs'
+import { existsSync, rmSync } from 'node:fs'
 import path from 'pathe'
 import type { StackCommandDef } from '@cubocicloide/dude'
 import { runTauri } from '../_exec.js'
+import { isDesktopOnly } from '../_mobile.js'
 
 export const iconCommand: StackCommandDef = {
   description: 'Regenerate the full app icon set (icns, ico, pngs) from a single source image.',
@@ -25,8 +26,17 @@ export const iconCommand: StackCommandDef = {
       process.exit(1)
     }
 
+    // `tauri icon` always writes the Android and iOS icons too. A desktop-only
+    // project has no use for them (`dude android|ios init` makes them again).
+    const unwanted = isDesktopOnly(projectRoot)
+      ? ['android', 'ios']
+          .map((name) => path.join(projectRoot, 'src-tauri', 'icons', name))
+          .filter((dir) => !existsSync(dir))
+      : []
+
     const ok = runTauri(projectRoot, ['icon', sourcePath])
     if (!ok) process.exit(1)
+    for (const dir of unwanted) rmSync(dir, { recursive: true, force: true })
     process.stdout.write('\nIcon set regenerated under src-tauri/icons/.\n')
   },
 }

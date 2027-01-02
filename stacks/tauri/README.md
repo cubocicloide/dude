@@ -18,7 +18,9 @@ mobile (iOS, Android) from the same codebase:
   setting them up.
 - **Mobile** — `dude android|ios init` generates the native projects
   (installing the Rust targets), then `dude android|ios dev/build` runs and
-  packages the app for the stores.
+  packages the app for the stores. `dude init --mobile no` leaves the mobile
+  docs, skill and tables out of a desktop-only project; the two `init` commands
+  still add a platform later, with those files.
 
 Commands: `dude dev`, `dude build`, `dude android init|dev|build`,
 `dude ios init|dev|build`, `dude doctor`, `dude icon`, `dude lint`,

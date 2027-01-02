@@ -11,9 +11,9 @@
 The merge-request job needs nothing beyond pushing the file; its header lists what
 it runs, to reproduce a failure locally. Commit `pnpm-lock.yaml` and
 `src-tauri/Cargo.lock` (Cargo writes it on the first build), so that it installs
-exactly what you tested. It runs on Linux, and makes no installer: those, and the
-mobile apps, need their own runners and signing keys ([Distributing](distribute.md),
-[Mobile](mobile.md)). The two scheduled jobs need the steps below, once. Either also
+exactly what you tested. It runs on Linux, and makes no installer: those{{#if withMobile}}, and the
+mobile apps,{{/if}} need their own runners and signing keys ([Distributing](distribute.md){{#if withMobile}},
+[Mobile](mobile.md){{/if}}). The two scheduled jobs need the steps below, once. Either also
 runs by hand: *Build → Pipelines → New pipeline*, on the default branch, with the
 variable `SCHEDULED_JOB` set to the job's name.
 

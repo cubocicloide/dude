@@ -101,12 +101,12 @@ jobs:
             label: entra-id
             flags: --sso entra-id --iac aws-ecs
             overlays: base aws-ecs
-          # One project at the root and a Rust crate in src-tauri/; both options are
-          # additive (the sqlite and the CI overlays add to base).
+          # One project at the root and a Rust crate in src-tauri/; its options are
+          # additive (the sqlite, mobile and CI overlays add to base).
           - stack: tauri
             label: sqlite
-            flags: --database sqlite --ci github
-            overlays: base sqlite ci-github
+            flags: --database sqlite --mobile yes --ci github
+            overlays: base sqlite mobile ci-github
     steps:
       - uses: actions/checkout@v7
 

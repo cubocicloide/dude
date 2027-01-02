@@ -56,7 +56,7 @@ Ask only for what the user hasn't already given:
 
 ```bash
 cd "$PROJECT_ROOT"
-dude doctor
+dude doctor --mobile
 ```
 
 Read the rows marked **(mobile)** — they are advisory for desktop work but

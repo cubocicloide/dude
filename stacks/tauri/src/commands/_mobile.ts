@@ -1,3 +1,5 @@
+import { cpSync, existsSync, readFileSync } from 'node:fs'
+import path from 'pathe'
 import { capture, exec } from './_exec.js'
 
 /** Rust targets required by `tauri android dev/build`. */
@@ -33,4 +35,39 @@ export function ensureRustTargets(targets: string[], cwd: string): boolean {
 
   process.stdout.write(`Installing Rust targets: ${missing.join(', ')}…\n`)
   return exec('rustup', ['target', 'add', ...missing], cwd)
+}
+
+/** The overlay with what a project that targets mobile has: the release skill, the docs page. */
+export const MOBILE_OVERLAY = 'mobile'
+
+/**
+ * Whether the project was scaffolded with `--mobile no` and no platform was added
+ * since. A project older than the option has no answer: it has the mobile files.
+ */
+export function isDesktopOnly(projectRoot: string): boolean {
+  for (const native of ['android', 'apple']) {
+    if (existsSync(path.join(projectRoot, 'src-tauri', 'gen', native))) return false
+  }
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(projectRoot, 'dude.json'), 'utf8')) as {
+      answers?: { mobile?: unknown }
+    }
+    return manifest.answers?.mobile === 'no'
+  } catch {
+    return false
+  }
+}
+
+/** Copy the mobile overlay into a desktop-only project that now has a platform. */
+export function addMobileFiles(projectRoot: string, stackRoot: string): void {
+  // force: false — a file the project already has is never replaced.
+  cpSync(path.join(stackRoot, 'templates', MOBILE_OVERLAY), projectRoot, {
+    recursive: true,
+    force: false,
+  })
+  process.stdout.write(
+    '\nAdded .claude/skills/release-mobile/ and docs/docs/mobile.md. By hand:\n' +
+      '  - the page in the nav of docs/mkdocs.yml: `- Mobile (iOS/Android): mobile.md`\n' +
+      '  - CLAUDE.md, where it says that the project is desktop only\n',
+  )
 }

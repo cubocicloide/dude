@@ -5,7 +5,7 @@
 
 # `tauri`
 
-A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/Android targets.
+A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with optional iOS/Android targets.
 
 **Built with:** `Tauri 2` · `React 19` · `Ant Design` · `Rust`
 
@@ -25,6 +25,7 @@ answer it non-interactively. Flag names ignore case and dashes, so
 | -------- | ---- | ------- |
 | Project name | `--project-name <value>` | `my-app` |
 | Local database | `--database <none\|sqlite>` | `none` |
+| Android and iOS too? (either can be added later) | `--mobile <yes\|no>` | `yes` |
 | CI/CD pull-request pipeline (lint, tests, build) | `--ci <none\|github\|gitlab\|bitbucket>` | `none` |
 
 ## What it is for
@@ -54,7 +55,7 @@ Every scaffolded project gets its own documentation site, served with
 | ---- | ----- | -------- |
 | `index.md` | Home | always |
 | `architecture.md` | Architecture | always |
-| `mobile.md` | Mobile (iOS/Android) | always |
+| `mobile.md` | Mobile (iOS/Android) | when `withMobile` |
 | `distribute.md` | Distributing | always |
 | `ci.md` | CI | when `withCi` |
 | `dude.md` | Working with dude | always |

@@ -19,29 +19,9 @@ import {
   COUNTER_CHANGED_EVENT,
 } from '@/ipc'
 import { usePageTitle, useTauriEvent } from '@/hooks'
+import { DUDE_COMMANDS } from '@/utils/constants'
 
 const { Title, Paragraph, Text, Link } = Typography
-
-interface Command {
-  cmd: string
-  desc: string
-}
-
-const COMMANDS: Command[] = [
-  { cmd: 'dude dev', desc: 'Run the desktop app with hot-reload' },
-  { cmd: 'dude build', desc: 'Build the distributable installers' },
-  { cmd: 'dude android dev', desc: 'Run on Android (init once, then dev)' },
-  { cmd: 'dude ios dev', desc: 'Run on iOS (macOS only; init once, then dev)' },
-  {
-    cmd: 'dude lint',
-    desc: 'Structural checks — React (FE) + Rust/Tauri (BE)',
-  },
-  { cmd: 'dude format', desc: 'prettier (frontend) + cargo fmt (backend)' },
-  { cmd: 'dude review', desc: 'lint + ESLint + tsc + clippy in one pass' },
-  { cmd: 'dude test', desc: 'cargo test — unit tests next to each command' },
-  { cmd: 'dude docs', desc: 'Serve the project docs at http://localhost:8001' },
-  { cmd: 'dude help', desc: 'Live catalog of every available command' },
-]
 
 export default function HomePage() {
   usePageTitle('Home')
@@ -171,7 +151,7 @@ export default function HomePage() {
       {/* Commands reference */}
       <Card title="dude CLI reference">
         <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-          {COMMANDS.map(({ cmd, desc }) => (
+          {DUDE_COMMANDS.map(({ cmd, desc }) => (
             <Row key={cmd} gutter={8} align="middle" wrap>
               <Col xs={24} md={8}>
                 <Text code style={{ whiteSpace: 'nowrap' }}>

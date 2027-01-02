@@ -14,8 +14,8 @@ The pull-request pipeline needs Pipelines enabled (*Repository settings → Pipe
 It compiles Tauri, so its step is a `2x` one, which counts twice the build minutes.
 Commit `pnpm-lock.yaml` and `src-tauri/Cargo.lock` (Cargo writes it on the first
 build), so that it installs exactly what you tested. It runs on Linux, and makes no
-installer: those, and the mobile apps, need their own runners and signing keys
-([Distributing](distribute.md), [Mobile](mobile.md)). The two custom pipelines need
+installer: those{{#if withMobile}}, and the mobile apps,{{/if}} need their own runners and signing keys
+([Distributing](distribute.md){{#if withMobile}}, [Mobile](mobile.md){{/if}}). The two custom pipelines need
 the steps below, once. Either also runs by hand: *Pipelines → Run pipeline*, the
 default branch, then the pipeline.
 

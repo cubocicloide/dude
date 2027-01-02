@@ -49,8 +49,9 @@ Ask only for what the user hasn't already given:
    to grant, and it is almost never the plugin's whole `:default` set.
 3. **Which targets** — desktop only, or mobile too? Plugin platform support
    differs (`global-shortcut` and `updater`, for example, are desktop-only).
-   Check the plugin's platform table before wiring it; this project targets
-   desktop **and** iOS/Android (see `docs/docs/mobile.md`).
+   Check the plugin's platform table before wiring it. The project targets
+   iOS/Android too if it has `docs/docs/mobile.md` or a native project in
+   `src-tauri/gen/`.
 
 ---
 

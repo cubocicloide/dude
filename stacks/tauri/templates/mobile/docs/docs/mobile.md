@@ -7,7 +7,7 @@ changes are needed to go mobile.
 
 ## Prerequisites
 
-Run `dude doctor` — the "(mobile)" rows tell you what is missing.
+Run `dude doctor --mobile` — the "(mobile)" rows tell you what is missing.
 
 - **Android** (any OS): Android Studio with SDK + NDK, `ANDROID_HOME` and
   `NDK_HOME` exported, a Java runtime. See the

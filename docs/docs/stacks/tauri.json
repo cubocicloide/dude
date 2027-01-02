@@ -3,7 +3,7 @@
   "id": "tauri",
   "package": "@cubocicloide/stack-tauri",
   "description": "A Tauri 2 desktop app — React + Ant Design frontend, Rust backend.",
-  "tagline": "A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with iOS/Android targets.",
+  "tagline": "A Tauri 2 desktop app — React + Ant Design frontend, Rust backend, with optional iOS/Android targets.",
   "technologies": [
     "Tauri 2",
     "React 19",
@@ -39,6 +39,18 @@
         "choices": [
           "none",
           "sqlite"
+        ],
+        "hidden": false
+      },
+      {
+        "name": "mobile",
+        "flag": "--mobile",
+        "type": "select",
+        "prompt": "Android and iOS too? (either can be added later)",
+        "default": "yes",
+        "choices": [
+          "yes",
+          "no"
         ],
         "hidden": false
       },
@@ -84,7 +96,8 @@
     },
     {
       "file": "mobile.md",
-      "title": "Mobile (iOS/Android)"
+      "title": "Mobile (iOS/Android)",
+      "when": "withMobile"
     },
     {
       "file": "distribute.md",

@@ -7,6 +7,7 @@ import {
   IOS_TARGETS,
   androidSdkRoot,
   installedRustTargets,
+  isDesktopOnly,
 } from '../_mobile.js'
 
 interface CheckRow {
@@ -51,7 +52,16 @@ export function isRustcAtLeast(rustcVersion: string, minimum: string): boolean {
 
 export const doctorCommand: StackCommandDef = {
   description: 'Verify the desktop toolchain: Node, Rust, Tauri CLI and platform prerequisites.',
-  async run({ projectRoot }) {
+  args: {
+    mobile: {
+      type: 'boolean',
+      description:
+        'Check what Android and iOS need too. Done anyway unless the project is desktop only.',
+      default: false,
+    },
+  },
+  async run({ projectRoot, args }) {
+    const mobile = Boolean(args.mobile) || !isDesktopOnly(projectRoot)
     const rows: CheckRow[] = []
 
     // ── Node ──────────────────────────────────────────────────────────────────
@@ -143,72 +153,74 @@ export const doctorCommand: StackCommandDef = {
     )
 
     // ── Mobile prerequisites (optional — only for `dude android|ios *`) ──────
-    const rustTargets = installedRustTargets()
+    if (mobile) {
+      const rustTargets = installedRustTargets()
 
-    const sdk = androidSdkRoot()
-    rows.push(
-      row(
-        'Android SDK (mobile)',
-        sdk != null,
-        sdk ?? 'ANDROID_HOME not set — see https://tauri.app/start/prerequisites/#android',
-        false,
-      ),
-    )
-    rows.push(
-      row(
-        'Android NDK (mobile)',
-        process.env.NDK_HOME != null,
-        process.env.NDK_HOME ?? 'NDK_HOME not set — install the NDK via Android Studio',
-        false,
-      ),
-    )
-    rows.push(
-      row(
-        'Java runtime (mobile)',
-        isAvailable('java'),
-        capture('java', ['--version'])?.split('\n')[0] ?? 'not found — ships with Android Studio',
-        false,
-      ),
-    )
-    rows.push(
-      row(
-        'Rust Android targets (mobile)',
-        ANDROID_TARGETS.every((t) => rustTargets.includes(t)),
-        ANDROID_TARGETS.every((t) => rustTargets.includes(t))
-          ? 'installed'
-          : 'missing — `dude android init` installs them',
-        false,
-      ),
-    )
-
-    if (process.platform === 'darwin') {
-      const xcodebuild = capture('xcodebuild', ['-version'])
+      const sdk = androidSdkRoot()
       rows.push(
         row(
-          'Xcode (mobile iOS)',
-          xcodebuild != null,
-          xcodebuild?.split('\n')[0] ?? 'full Xcode required (CLT alone is not enough)',
+          'Android SDK (mobile)',
+          sdk != null,
+          sdk ?? 'ANDROID_HOME not set — see https://tauri.app/start/prerequisites/#android',
           false,
         ),
       )
       rows.push(
         row(
-          'CocoaPods (mobile iOS)',
-          isAvailable('pod'),
-          isAvailable('pod') ? 'found' : 'missing — `brew install cocoapods`',
+          'Android NDK (mobile)',
+          process.env.NDK_HOME != null,
+          process.env.NDK_HOME ?? 'NDK_HOME not set — install the NDK via Android Studio',
           false,
         ),
       )
       rows.push(
         row(
-          'Rust iOS targets (mobile)',
-          IOS_TARGETS.every((t) => rustTargets.includes(t)),
-          IOS_TARGETS.every((t) => rustTargets.includes(t))
+          'Java runtime (mobile)',
+          isAvailable('java'),
+          capture('java', ['--version'])?.split('\n')[0] ?? 'not found — ships with Android Studio',
+          false,
+        ),
+      )
+      rows.push(
+        row(
+          'Rust Android targets (mobile)',
+          ANDROID_TARGETS.every((t) => rustTargets.includes(t)),
+          ANDROID_TARGETS.every((t) => rustTargets.includes(t))
             ? 'installed'
-            : 'missing — `dude ios init` installs them',
+            : 'missing — `dude android init` installs them',
           false,
         ),
       )
+
+      if (process.platform === 'darwin') {
+        const xcodebuild = capture('xcodebuild', ['-version'])
+        rows.push(
+          row(
+            'Xcode (mobile iOS)',
+            xcodebuild != null,
+            xcodebuild?.split('\n')[0] ?? 'full Xcode required (CLT alone is not enough)',
+            false,
+          ),
+        )
+        rows.push(
+          row(
+            'CocoaPods (mobile iOS)',
+            isAvailable('pod'),
+            isAvailable('pod') ? 'found' : 'missing — `brew install cocoapods`',
+            false,
+          ),
+        )
+        rows.push(
+          row(
+            'Rust iOS targets (mobile)',
+            IOS_TARGETS.every((t) => rustTargets.includes(t)),
+            IOS_TARGETS.every((t) => rustTargets.includes(t))
+              ? 'installed'
+              : 'missing — `dude ios init` installs them',
+            false,
+          ),
+        )
+      }
     }
 
     // ── Print report ──────────────────────────────────────────────────────────

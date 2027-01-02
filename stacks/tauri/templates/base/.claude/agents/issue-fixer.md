@@ -86,14 +86,14 @@ git commit -m "<type>(<scope>): <description>"
 
 Commit message format (Conventional Commits):
 - Type: `fix`, `feat`, `chore`, `refactor`, `ci`, `docs`, `test`
-- Scope: area of the codebase (e.g. `tauri`, `ui`, `ipc`, `commands`, `mobile`)
+- Scope: area of the codebase (e.g. `tauri`, `ui`, `ipc`, `commands`)
 - Description: lowercase, no trailing period, max 72 chars total
 - Do not add a `Co-Authored-By` trailer
 
 ### Step 5 — Run checks
 
 Run in order. Stop at the first failure. This stack has no Docker Compose
-environment to bring up first — it builds a desktop/mobile binary, so the checks
+environment to bring up first — it builds a native binary, so the checks
 run directly against the working tree.
 
 **Step 5a — Structural lint:**

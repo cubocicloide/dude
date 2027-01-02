@@ -1,8 +1,8 @@
 # {{projectName}}
 
 A cross-platform app built with [Tauri 2](https://tauri.app) — React +
-Ant Design frontend, Rust backend — targeting desktop (macOS, Windows, Linux)
-and mobile (iOS, Android) from the same codebase. Scaffolded with
+Ant Design frontend, Rust backend — targeting desktop (macOS, Windows, Linux){{#if withMobile}}
+and mobile (iOS, Android) from the same codebase{{/if}}. Scaffolded with
 [dude](https://github.com/cubocicloide/dude) (`tauri` stack).
 
 ## Quick start
@@ -20,12 +20,14 @@ dude dev      # run the desktop app with hot-reload
 | -------------------- | ---------------------------------------------------------------- |
 | `dude dev`           | Run the desktop app in development mode (Vite + Rust hot-reload).|
 | `dude build`         | Build the distributable installers (`src-tauri/target/…`).† |
+{{#if withMobile}}
 | `dude android init`  | One-time Android setup (Rust targets + native project).          |
 | `dude android dev`   | Run on an Android emulator/device (`--host` for real devices).   |
 | `dude android build` | Build the APK/AAB.                                               |
 | `dude ios init`      | One-time iOS setup (macOS only).                                 |
 | `dude ios dev`       | Run on an iOS simulator/device.                                  |
 | `dude ios build`     | Build the IPA.                                                   |
+{{/if}}
 | `dude lint`          | Structural checks — FE (React) + BE (Rust/Tauri) conventions.    |
 | `dude format`        | prettier (frontend) + cargo fmt (backend).                       |
 | `dude review`        | lint + ESLint + tsc + cargo fmt --check + cargo clippy.          |
