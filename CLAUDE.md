@@ -134,8 +134,8 @@ Celery is enabled, drop it in `templates/celery/`; for IaC-only files, use
 `templates/aws-eks/` (or guard a base `.hbs` file with `{{#if withIac}}`).
 On react-fastapi, react-django, fastmcp and tauri, `--ci github|gitlab|bitbucket` applies one
 `ci-<provider>` overlay last: the pull-request pipeline, the dependency update
-config (Dependabot on GitHub, Renovate on GitLab and Bitbucket), a scheduled
-`dude security scan` (`security/scan-all.sh`, shipped by `base`; on tauri, which has no
+config (Dependabot on GitHub, Renovate on GitLab and Bitbucket),
+`dude security scan` on pull requests and on a schedule (`security/scan-all.sh`, shipped by `base`; on tauri, which has no
 production image, the command itself), on the React
 stacks an opt-in job that builds the tutorial videos (`dude tutorials`) as an
 artifact, and the `docs/docs/ci.md` page with each provider's one-time setup. `ci.test.ts` covers

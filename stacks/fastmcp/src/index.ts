@@ -121,9 +121,9 @@ export default defineStack({
       await renderTemplateTree({ src: path.join(templates, 'aws-ecs'), dest, data })
     }
 
-    // CI overlay — a pull-request pipeline for the chosen host, running the
-    // local verify loop: dude lint, ruff, mypy and pytest; the dependency update
-    // config; a scheduled `dude security scan`; the CI docs page.
+    // CI overlay — a pull-request pipeline for the chosen host, running the local
+    // verify loop: dude lint, ruff, mypy and pytest; the dependency update config;
+    // `dude security scan`, on pull requests and scheduled; the CI docs page.
     if (ci) {
       await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
@@ -164,7 +164,7 @@ export default defineStack({
         ctx.logger.info(`  Pull-request checks: ${ci.file} runs dude lint, ruff, mypy`)
         ctx.logger.info('  and pytest. Pin the dependencies (cd fastmcp && uv lock) and commit')
         ctx.logger.info('  uv.lock and pnpm-lock.yaml, so CI installs what you tested.')
-        ctx.logger.info('  Scheduled checks: dependency updates and a security scan, set up once')
+        ctx.logger.info('  Dependency updates and a security scan come with it, set up once')
         ctx.logger.info('  per docs/docs/ci.md (tokens, schedules, how to run them by hand).')
       }
     },

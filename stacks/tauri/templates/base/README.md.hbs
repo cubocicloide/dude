@@ -47,9 +47,10 @@ tests, and a build of the app. Its header says how to reproduce a failure locall
 
 Commit `pnpm-lock.yaml` and `src-tauri/Cargo.lock`, so CI installs what you tested.
 
-Two scheduled checks come with it: dependency updates, and `dude security scan` on
-the code and the dependencies. Each needs a one-time setup, described in
-`docs/docs/ci.md` — the **CI** page of the docs site.
+Dependency updates and a security scan come with it: `dude security scan` on the code
+and the dependencies, on every pull request and on a schedule.
+`docs/docs/ci.md` (the **CI** page of the docs site) says what needs a one-time setup:
+a token, a schedule.
 
 {{/if}}
 ## Where things live

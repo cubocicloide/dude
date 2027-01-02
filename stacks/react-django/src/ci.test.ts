@@ -58,7 +58,7 @@ function triggersOnPullRequestsOnly(provider: Provider, doc: any): void {
     expect(doc.workflow.rules[0]).toEqual(mergeRequest[0])
     expect(doc['.merge-request'].rules).toEqual(mergeRequest)
     for (const job of ['lint', 'backend']) expect(doc[job].extends).toBe('.merge-request')
-    for (const job of ['renovate', 'security-scan', 'tutorials']) {
+    for (const job of ['renovate', 'tutorials']) {
       expect(doc[job].rules).toEqual([{ if: `$SCHEDULED_JOB == "${job}"` }])
     }
   }
@@ -67,13 +67,23 @@ function triggersOnPullRequestsOnly(provider: Provider, doc: any): void {
   }
 }
 
-/** What the scheduled security scan runs, and how it keeps its reports. */
-function securityScan(provider: Provider, project: Project, doc: any): void {
+/** What the security scan runs, on pull requests and scheduled, and how it reports. */
+function securityScan(provider: Provider, project: Project, doc: any, withIac: boolean): void {
   if (provider === 'github') {
     const workflow = parse(project.readFile('.github/workflows/security.yml'))
-    expect(Object.keys(workflow.on).sort()).toEqual(['schedule', 'workflow_dispatch'])
+    expect(Object.keys(workflow.on).sort()).toEqual([
+      'pull_request',
+      'schedule',
+      'workflow_dispatch',
+    ])
     const steps = workflow.jobs.scan.steps
-    expect(steps.map((s: any) => s.run)).toContain('sh security/scan-all.sh')
+    const scan = steps.find((s: any) => s.run === 'sh security/scan-all.sh')
+    // The images are built, and scanned, on the schedule only.
+    expect(scan.env?.SCAN_IMAGES_AS).toBe(
+      withIac ? "${{ github.event_name == 'pull_request' && 'none' || '' }}" : undefined,
+    )
+    const summary = steps.find((s: any) => String(s.run).includes('GITHUB_STEP_SUMMARY'))
+    expect(summary.if).toBe('always()')
     const upload = steps.find((s: any) => String(s.uses).startsWith('actions/upload-artifact'))
     expect(upload.if).toBe('always()')
     // The root-owned caches and reports go to the runner user, before anything reads them.
@@ -86,13 +96,25 @@ function securityScan(provider: Provider, project: Project, doc: any): void {
     const job = doc['security-scan']
     expect(job.services).toEqual(['docker:29-dind'])
     expect(job.script).toEqual(['sh security/scan-all.sh'])
+    expect(job.rules).toEqual([
+      {
+        if: '$CI_PIPELINE_SOURCE == "merge_request_event"',
+        ...(withIac ? { variables: { SCAN_IMAGES_AS: 'none' } } : {}),
+      },
+      { if: '$SCHEDULED_JOB == "security-scan"' },
+    ])
+    expect(job.artifacts.expose_as).toBe('Security reports')
     expect(job.artifacts.when).toBe('always')
     expect(doc.renovate.script).toEqual(['renovate'])
   }
   if (provider === 'bitbucket') {
     const step = doc.pipelines.custom['security-scan'][0].step
     expect(step.services).toEqual(['docker'])
-    expect(step.script).toContain('export SCAN_IMAGES_AS=archive')
+    // The same step, on pull requests and scheduled: without the images on the first.
+    expect(doc.pipelines['pull-requests']['**'][0].parallel.at(-1).step).toEqual(step)
+    expect(step.script).toContain(
+      'if [ -n "${BITBUCKET_PR_ID:-}" ]; then export SCAN_IMAGES_AS=none; else export SCAN_IMAGES_AS=archive; fi',
+    )
     expect(step.script).toContain('sh security/scan-all.sh')
     expect(step.artifacts).toEqual(['private/sast-reports/**'])
     expect(doc.pipelines.custom.renovate[0].step.script).toContain('renovate')
@@ -244,13 +266,14 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
     })
 
     it('runs the lint and the backend jobs', () => {
-      expect(jobNames(provider, doc)).toHaveLength(2)
+      // On Bitbucket the scan is a step of the same pipeline.
+      expect(jobNames(provider, doc)).toHaveLength(provider === 'bitbucket' ? 3 : 2)
       expect(text).toContain('pnpm dude review')
       for (const marker of backendMarkers(withServices)) expect(text).toContain(marker)
     })
 
-    it('schedules the security scan, and keeps its reports', () => {
-      securityScan(provider, project, doc)
+    it('scans on pull requests and on a schedule, and keeps the reports', () => {
+      securityScan(provider, project, doc, withIac)
     })
 
     it('builds the tutorial videos only on demand, and keeps them', () => {

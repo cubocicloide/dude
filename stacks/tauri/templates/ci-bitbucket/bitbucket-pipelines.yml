@@ -14,7 +14,8 @@
 # Schedules) or by hand (Pipelines → Run pipeline); docs/docs/ci.md says how to set
 # them up and which credentials Renovate needs.
 #   renovate       dependency update pull requests (renovate.json)
-#   security-scan  `dude security scan` on the code and the dependencies
+#   security-scan  `dude security scan` on the code and the dependencies; on every pull
+#                  request too
 
 definitions:
   caches:
@@ -27,31 +28,54 @@ definitions:
     docker:
       memory: 2048
 
+  steps:
+    # `dude security scan` on the code and the dependencies. Pipelines lets a container
+    # mount only paths inside the clone: the caches stay in private/.
+    - step: &security-scan
+        name: Security scan
+        image: node:26-bookworm
+        services:
+          - docker
+        caches:
+          - pnpm-store
+          - security
+        script:
+          - export DUDE_SECURITY_CACHE_DIR=private/security-cache
+          # From npm, since Node 25+ ships without corepack.
+          - npm install -g pnpm@12
+          - pnpm config set store-dir ~/.pnpm-store
+          - pnpm install
+          - pnpm dude security scan
+        artifacts:
+          - private/sast-reports/**
+
 pipelines:
   pull-requests:
     '**':
-      - step:
-          name: Review, tests and build
-          image: node:26-bookworm
-          # Twice the memory and the CPUs: the step compiles Tauri for clippy, the tests and the app.
-          size: 2x
-          caches:
-            - pnpm-store
-            - cargo-registry
-          script:
-            # Tauri's system libraries.
-            - apt-get update
-            - apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev
-            - curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt
-            - . "$HOME/.cargo/env"
-            # From npm, since Node 25+ ships without corepack.
-            - npm install -g pnpm@12
-            - pnpm config set store-dir ~/.pnpm-store
-            - pnpm install
-            - pnpm dude review
-            - pnpm dude test
-            - pnpm run --if-present test
-            - pnpm tauri build --debug --no-bundle
+      - parallel:
+          - step:
+              name: Review, tests and build
+              image: node:26-bookworm
+              # Twice the memory and the CPUs: the step compiles Tauri for clippy, the tests and the app.
+              size: 2x
+              caches:
+                - pnpm-store
+                - cargo-registry
+              script:
+                # Tauri's system libraries.
+                - apt-get update
+                - apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev
+                - curl --proto '=https' -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt
+                - . "$HOME/.cargo/env"
+                # From npm, since Node 25+ ships without corepack.
+                - npm install -g pnpm@12
+                - pnpm config set store-dir ~/.pnpm-store
+                - pnpm install
+                - pnpm dude review
+                - pnpm dude test
+                - pnpm run --if-present test
+                - pnpm tauri build --debug --no-bundle
+          - step: *security-scan
 
   custom:
     # Dependency update pull requests. Needs RENOVATE_USERNAME (the Atlassian account
@@ -66,23 +90,5 @@ pipelines:
             - export RENOVATE_REPOSITORIES="$BITBUCKET_REPO_FULL_NAME"
             - renovate
 
-    # `dude security scan` on the code and the dependencies. Pipelines lets a container
-    # mount only paths inside the clone: the caches stay in private/.
     security-scan:
-      - step:
-          name: Security scan
-          image: node:26-bookworm
-          services:
-            - docker
-          caches:
-            - pnpm-store
-            - security
-          script:
-            - export DUDE_SECURITY_CACHE_DIR=private/security-cache
-            # From npm, since Node 25+ ships without corepack.
-            - npm install -g pnpm@12
-            - pnpm config set store-dir ~/.pnpm-store
-            - pnpm install
-            - pnpm dude security scan
-          artifacts:
-            - private/sast-reports/**
+      - step: *security-scan

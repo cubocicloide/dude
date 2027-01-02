@@ -21,10 +21,11 @@
 #   renovate       dependency update merge requests (renovate.json)
 {{#if withIac}}
 #   security-scan  `dude security scan` on the code, the dependencies and the
-#                  production images (security/scan-all.sh)
+#                  production images (security/scan-all.sh); on every merge request
+#                  too, without the images
 {{else}}
 #   security-scan  `dude security scan` on the code and the dependencies
-#                  (security/scan-all.sh)
+#                  (security/scan-all.sh); on every merge request too
 {{/if}}
 #   tutorials      `dude tutorials`: the tutorial videos, as job artifacts
 
@@ -137,6 +138,12 @@ security-scan:
   services:
     - docker:29-dind
   rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+{{#if withIac}}
+      # An image takes minutes to build: merge requests leave them to the schedule.
+      variables:
+        SCAN_IMAGES_AS: none
+{{/if}}
     - if: $SCHEDULED_JOB == "security-scan"
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
@@ -155,6 +162,8 @@ security-scan:
     - sh security/scan-all.sh
   artifacts:
     when: always
+    # A link in the merge request. What the scan found is at the end of the job's log.
+    expose_as: Security reports
     expire_in: 30 days
     paths:
       - private/sast-reports/

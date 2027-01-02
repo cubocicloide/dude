@@ -1,6 +1,6 @@
 #!/bin/sh
 # The code, the dependencies and the production image, one `dude security scan`
-# each. The scheduled security-scan job of the CI (`dude init --ci`) runs it; run it
+# each. The security scan of the CI (`dude init --ci`) runs it; run it
 # locally the same way, from the project root, with the dependencies installed:
 #
 #   sh security/scan-all.sh
@@ -18,6 +18,7 @@
 #   SCAN_IMAGES_AS=archive   hand each image to trivy as a `docker save` archive under
 #                           private/ rather than through the Docker socket, which
 #                           Bitbucket Pipelines does not let a container mount
+#   SCAN_IMAGES_AS=none     leave the images out: what the CI does on a pull request
 set -u
 
 status=0
@@ -40,6 +41,7 @@ pnpm dude security scan --only bandit,semgrep,trivy-fs || record $?
 for service in fastmcp; do
   dockerfile="$service/Dockerfile.prod"
   [ -f "$dockerfile" ] || continue
+  [ "${SCAN_IMAGES_AS:-}" = none ] && continue
   image="$project-$service:security-scan"
   echo "[scan-all] $dockerfile"
   # --pull: the newest base image, as a fresh CI runner gets, not a stale local copy.

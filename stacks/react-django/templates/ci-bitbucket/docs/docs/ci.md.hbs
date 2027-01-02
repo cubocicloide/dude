@@ -7,7 +7,7 @@
 |----------|--------------|------|
 | `pull-requests` | `dude review`, the backend checks and the tests | every pull request |
 | `custom: renovate` | dependency update pull requests | a schedule you create |
-| `custom: security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | a schedule you create |
+| `pull-requests`, `custom: security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production images{{/if}} | every pull request, and a schedule you create |
 | `custom: tutorials` | the tutorial videos (`dude tutorials`), as step artifacts | only when you run it |
 
 The pull-request pipeline needs Pipelines enabled (*Repository settings →
@@ -50,7 +50,7 @@ which keeps `package.json` and `dude.json` in step.
 The Mend Renovate app for Bitbucket does the same without the pipeline and its
 build minutes; with it, delete the `renovate` pipeline and keep `renovate.json`.
 
-## Scheduled security scan
+## Security scan
 
 The `security-scan` pipeline runs `security/scan-all.sh`: `dude security scan` on
 the code and the dependencies (bandit, semgrep, trivy-fs){{#if withIac}}, then on each
@@ -60,6 +60,12 @@ paths inside the clone, and no Docker socket: the scanners' caches stay in
 `private/security-cache`, and each image reaches trivy as a `docker save` archive
 (`SCAN_IMAGES_AS=archive`). The reports are the step's artifacts (*Artifacts*
 tab, kept 14 days).
+
+It also runs on every pull request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each step shows what it found at the end of its log.
+{{#if withIac}}
+The production images are left to the schedule: building them takes minutes.
+{{/if}}
 
 **Setup**
 
@@ -84,7 +90,11 @@ tab, kept 14 days).
   belong here: the baseline records where a finding was seen, and an image need
   not carry the same name on your machine and in CI.
 
-To reproduce the scheduled scan locally, with Docker running and the dependencies
+A pull request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every pull request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running and the dependencies
 installed (`pnpm install`):
 
 ```bash

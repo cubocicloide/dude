@@ -7,7 +7,7 @@
 |----------|--------------|------|
 | `pull-requests` | `dude review`, the tests and a build of the app | every pull request |
 | `custom: renovate` | dependency update pull requests | a schedule you create |
-| `custom: security-scan` | `dude security scan` on the code and the dependencies | a schedule you create |
+| `pull-requests`, `custom: security-scan` | `dude security scan` on the code and the dependencies | every pull request, and a schedule you create |
 
 The pull-request pipeline needs Pipelines enabled (*Repository settings → Pipelines
 → Settings*); the file's header lists what it runs, to reproduce a failure locally.
@@ -53,12 +53,15 @@ which keeps `package.json` and `dude.json` in step.
 The Mend Renovate app for Bitbucket does the same without the pipeline and its
 build minutes; with it, delete the `renovate` pipeline and keep `renovate.json`.
 
-## Scheduled security scan
+## Security scan
 
 The `security-scan` pipeline runs `dude security scan` on the code and the
 dependencies (semgrep, trivy-fs). Pipelines lets a container mount only paths inside
 the clone: the scanners' caches stay in `private/security-cache`. The reports are the
 step's artifacts (*Artifacts* tab, kept 14 days).
+
+It also runs on every pull request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each step shows what it found at the end of its log.
 
 **Setup**
 
@@ -81,7 +84,11 @@ step's artifacts (*Artifacts* tab, kept 14 days).
 - **accept a finding that is correct by design**: add it to
   `security/.trivyignore.yaml`, with a `statement:` saying why.
 
-To reproduce the scheduled scan locally, with Docker running:
+A pull request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every pull request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running:
 
 ```bash
 dude security scan

@@ -50,23 +50,25 @@ function commands(provider: Provider, project: Project, doc: any): { checks: str
   if (provider === 'github') {
     expect(Object.keys(doc.on)).toEqual(['pull_request'])
     const scan = parse(project.readFile('.github/workflows/security.yml'))
-    expect(Object.keys(scan.on).sort()).toEqual(['schedule', 'workflow_dispatch'])
+    expect(Object.keys(scan.on).sort()).toEqual(['pull_request', 'schedule', 'workflow_dispatch'])
     return { checks: doc.jobs.checks.steps.map((s: any) => s.run).filter(Boolean), scan }
   }
   if (provider === 'gitlab') {
     const mergeRequest = [{ if: '$CI_PIPELINE_SOURCE == "merge_request_event"' }]
     expect(doc['.merge-request'].rules).toEqual(mergeRequest)
     expect(doc.checks.extends).toBe('.merge-request')
-    for (const job of ['renovate', 'security-scan']) {
-      expect(doc[job].rules).toEqual([{ if: `$SCHEDULED_JOB == "${job}"` }])
-    }
+    expect(doc.renovate.rules).toEqual([{ if: '$SCHEDULED_JOB == "renovate"' }])
+    expect(doc['security-scan'].rules).toEqual([
+      ...mergeRequest,
+      { if: '$SCHEDULED_JOB == "security-scan"' },
+    ])
     return { checks: doc.checks.script, scan: doc['security-scan'] }
   }
   expect(Object.keys(doc.pipelines).sort()).toEqual(['custom', 'pull-requests'])
-  return {
-    checks: doc.pipelines['pull-requests']['**'][0].step.script,
-    scan: doc.pipelines.custom['security-scan'][0].step,
-  }
+  const [checks, scan] = doc.pipelines['pull-requests']['**'][0].parallel
+  // The same step, on pull requests and scheduled.
+  expect(scan.step).toEqual(doc.pipelines.custom['security-scan'][0].step)
+  return { checks: checks.step.script, scan: scan.step }
 }
 
 describe('ci: none (the default)', () => {
@@ -153,7 +155,7 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
     expect(text).toMatch(/rustup.*--component clippy,rustfmt/)
   })
 
-  it('schedules the security scan, and keeps its reports', () => {
+  it('scans on pull requests and on a schedule, and keeps the reports', () => {
     const { scan } = commands(provider, project, doc)
     if (provider === 'github') {
       const steps = scan.jobs.scan.steps
@@ -165,6 +167,9 @@ describe.each(PROVIDERS)('ci: %s', (provider) => {
       expect(at((s) => s.run === SCAN)).toBeLessThan(chown)
       expect(chown).toBeLessThan(upload)
       expect([steps[chown].if, steps[upload].if]).toEqual(['always()', 'always()'])
+      const summary = at((s) => String(s.run).includes('GITHUB_STEP_SUMMARY'))
+      expect(summary).toBeGreaterThan(chown)
+      expect(steps[summary].if).toBe('always()')
       expect(steps[upload].with.path).toBe('private/sast-reports/')
     } else {
       expect(scan.script).toContain(SCAN)

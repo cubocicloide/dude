@@ -6,7 +6,7 @@
 |-----|--------------|------|
 | `lint`, `server` | `dude lint`, then ruff, mypy and pytest on the server | every merge request |
 | `renovate` | dependency update merge requests | a pipeline schedule with `SCHEDULED_JOB` = `renovate` |
-| `security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production image{{/if}} | a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
+| `security-scan` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production image{{/if}} | every merge request, and a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
 
 The merge-request jobs need nothing beyond pushing the file; its header says how to
 reproduce each failure locally. Commit `pnpm-lock.yaml` and `fastmcp/uv.lock`
@@ -45,7 +45,7 @@ which keeps `package.json` and `dude.json` in step.
 4. Schedule it: *Build → Pipeline schedules → New schedule*, for example
    `0 4 * * 1-5`, target the default branch, variable `SCHEDULED_JOB` = `renovate`.
 
-## Scheduled security scan
+## Security scan
 
 The `security-scan` job runs `security/scan-all.sh`: `dude security scan` on the
 code and the dependencies (bandit, semgrep, trivy-fs){{#if withIac}}, then on the production
@@ -53,13 +53,21 @@ image, built from `fastmcp/Dockerfile.prod` (trivy-image){{/if}}. The scanners r
 reports are kept as job artifacts for 30 days; the scanners' caches in the job
 cache.
 
+It also runs on every merge request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each job shows what it found at the end of its log, and
+the merge request links its reports (*View exposed artifact*).
+{{#if withIac}}
+The production image is left to the schedule: building it takes minutes.
+{{/if}}
+
 **Setup**
 
 1. Schedule it: *Build → Pipeline schedules → New schedule*, for example
    `17 5 * * 1` (every Monday), target the default branch, variable
    `SCHEDULED_JOB` = `security-scan`.
 2. GitLab.com's hosted runners run Docker-in-Docker. On your own runners, the
-   Docker executor needs `privileged = true`.
+   Docker executor needs `privileged = true`; without it, remove the merge-request rule
+   from the `security-scan` job, or it fails every merge request.
 
 ### When the scan fails
 
@@ -77,7 +85,11 @@ cache.
   belong here: the baseline records where a finding was seen, and an image need
   not carry the same name on your machine and in CI.
 
-To reproduce the scheduled scan locally, with Docker running and the dependencies
+A merge request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every merge request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running and the dependencies
 installed (`pnpm install`):
 
 ```bash

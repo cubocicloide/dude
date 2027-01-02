@@ -6,7 +6,7 @@
 |-----|--------------|------|
 | `checks` | `dude review`, the tests and a build of the app | every merge request |
 | `renovate` | dependency update merge requests | a pipeline schedule with `SCHEDULED_JOB` = `renovate` |
-| `security-scan` | `dude security scan` on the code and the dependencies | a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
+| `security-scan` | `dude security scan` on the code and the dependencies | every merge request, and a pipeline schedule with `SCHEDULED_JOB` = `security-scan` |
 
 The merge-request job needs nothing beyond pushing the file; its header lists what
 it runs, to reproduce a failure locally. Commit `pnpm-lock.yaml` and
@@ -46,12 +46,16 @@ which keeps `package.json` and `dude.json` in step.
 4. Schedule it: *Build → Pipeline schedules → New schedule*, for example
    `0 4 * * 1-5`, target the default branch, variable `SCHEDULED_JOB` = `renovate`.
 
-## Scheduled security scan
+## Security scan
 
 The `security-scan` job runs `dude security scan` on the code and the dependencies
 (semgrep, trivy-fs). The scanners run in containers, so the job uses Docker-in-Docker. Its
 reports are kept as job artifacts for 30 days; the scanners' caches in the job
 cache.
+
+It also runs on every merge request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each job shows what it found at the end of its log, and
+the merge request links its reports (*View exposed artifact*).
 
 **Setup**
 
@@ -59,7 +63,8 @@ cache.
    `17 5 * * 1` (every Monday), target the default branch, variable
    `SCHEDULED_JOB` = `security-scan`.
 2. GitLab.com's hosted runners run Docker-in-Docker. On your own runners, the
-   Docker executor needs `privileged = true`.
+   Docker executor needs `privileged = true`; without it, remove the merge-request rule
+   from the `security-scan` job, or it fails every merge request.
 
 ### When the scan fails
 
@@ -75,7 +80,11 @@ cache.
 - **accept a finding that is correct by design**: add it to
   `security/.trivyignore.yaml`, with a `statement:` saying why.
 
-To reproduce the scheduled scan locally, with Docker running:
+A merge request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every merge request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running:
 
 ```bash
 dude security scan

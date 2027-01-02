@@ -14,7 +14,8 @@
 # SCHEDULED_JOB variable names it, or by hand (Build → Pipelines → New pipeline, with
 # that variable). docs/docs/ci.md says how to create the schedules and the token.
 #   renovate       dependency update merge requests (renovate.json)
-#   security-scan  `dude security scan` on the code and the dependencies
+#   security-scan  `dude security scan` on the code and the dependencies; on every merge
+#                  request too
 
 workflow:
   rules:
@@ -79,6 +80,7 @@ security-scan:
   services:
     - docker:29-dind
   rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $SCHEDULED_JOB == "security-scan"
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
@@ -95,6 +97,8 @@ security-scan:
     - pnpm dude security scan
   artifacts:
     when: always
+    # A link in the merge request. What the scan found is at the end of the job's log.
+    expose_as: Security reports
     expire_in: 30 days
     paths:
       - private/sast-reports/
