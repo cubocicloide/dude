@@ -14,7 +14,7 @@ mobile (iOS, Android) from the same codebase:
   storage in the app data directory.
 - **Optional CI** — `dude init --ci github|gitlab|bitbucket` adds a pull-request
   pipeline (`dude review`, the tests, a build of the app), dependency updates
-  (Dependabot or Renovate), a scheduled `dude security scan`, and a docs page on
+  (Dependabot or Renovate), `dude security scan` on pull requests and scheduled, and a docs page on
   setting them up.
 - **Mobile** — `dude android|ios init` generates the native projects
   (installing the Rust targets), then `dude android|ios dev/build` runs and

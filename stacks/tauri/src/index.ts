@@ -131,8 +131,9 @@ export default defineStack({
       await renderTemplateTree({ src: path.join(templates, 'sqlite'), dest, data })
     }
     // CI overlay — a pull-request pipeline for the chosen host, running the local
-    // verify loop: dude review, the tests, a build of the app; the dependency update
-    // config; a scheduled `dude security scan`; the CI docs page.
+    // verify loop: dude review, the tests, a build of the app; the dependency
+    // update config; `dude security scan`, on pull requests and scheduled; the CI
+    // docs page.
     if (ci) {
       await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
@@ -157,7 +158,7 @@ export default defineStack({
         logger.info(
           'Commit pnpm-lock.yaml and src-tauri/Cargo.lock, so CI installs what you tested.',
         )
-        logger.info('Scheduled checks: dependency updates and a security scan, set up once')
+        logger.info('Dependency updates and a security scan come with it, set up once')
         logger.info('per docs/docs/ci.md (tokens, schedules, how to run them by hand).')
       }
     },

@@ -6,7 +6,7 @@
 |------|--------------|------|
 | `workflows/pull-request.yml` | `dude review`, the tests and a build of the app | every pull request |
 | `dependabot.yml` | dependency update pull requests | weekly |
-| `workflows/security.yml` | `dude security scan` on the code and the dependencies | every Monday, and on demand |
+| `workflows/security.yml` | `dude security scan` on the code and the dependencies | every pull request, every Monday, and on demand |
 
 The pull-request workflow needs nothing beyond pushing it; its header lists what it
 runs, to reproduce a failure locally. Commit `pnpm-lock.yaml` and
@@ -34,11 +34,14 @@ which keeps `package.json` and `dude.json` in step.
    dependencies, whatever the schedule), open *Settings → Advanced Security* and
    enable **Dependabot alerts** and **Dependabot security updates**.
 
-## Scheduled security scan
+## Security scan
 
 `workflows/security.yml` runs `dude security scan` every Monday at 05:17 UTC, on
 the code and the dependencies (semgrep, trivy-fs). The reports are kept for 30 days as
 the run's `security-reports` artifact; the scanners' caches between runs.
+
+It also runs on every pull request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each run shows what it found in its own page (*Summary*).
 
 **Setup**
 
@@ -62,7 +65,11 @@ the run's `security-reports` artifact; the scanners' caches between runs.
 - **accept a finding that is correct by design**: add it to
   `security/.trivyignore.yaml`, with a `statement:` saying why.
 
-To reproduce the scheduled scan locally, with Docker running:
+A pull request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every pull request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running:
 
 ```bash
 dude security scan

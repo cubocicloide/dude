@@ -126,10 +126,11 @@ Results are written to `private/sast-reports/latest/`.
 the dependencies, then, when the project has `fastmcp/Dockerfile.prod` (the deploy
 image), builds it and scans it with trivy-image. It exits with the worst status of
 the scans, so 2 (a scan that did not complete) is never hidden behind a 1.{{#if withCi}} The
-scheduled security scan of the CI runs it; see [CI](ci.md).{{/if}} Two variables adapt it
+security scan of the CI runs it; see [CI](ci.md).{{/if}} Two variables adapt it
 to CI runners: `DUDE_SECURITY_CACHE_DIR` keeps the scanners' caches in a directory
 rather than in Docker volumes, and `SCAN_IMAGES_AS=archive` hands the image to
-trivy as a `docker save` archive rather than through the Docker socket.
+trivy as a `docker save` archive rather than through the Docker socket
+(`none` leaves the images out).
 `TRIVY_TARGET_IMAGE` accepts such an archive too: a path ending in `.tar`.
 
 !!! note "Baseline"

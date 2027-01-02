@@ -52,7 +52,7 @@ jobs:
       - name: Check the agent surface
         run: make agent-surface-check
 
-      # The workflows `dude init --ci github` scaffolds (pull request, scheduled
+      # The workflows `dude init --ci github` scaffolds (pull request,
       # security scan, on the react stacks the tutorial videos) must pass actionlint: on the react stacks with and without
       # service containers, on fastmcp with and without IaC, on tauri. The GitLab and
       # Bitbucket pipelines have no offline linter: ci.test.ts checks their shape.

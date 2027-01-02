@@ -53,10 +53,11 @@ says how to reproduce each failure locally.
 Pin the server's dependencies (`cd fastmcp && uv lock`) and commit `uv.lock` and
 `pnpm-lock.yaml`, so CI installs what you tested.
 
-Two scheduled checks come with it: dependency updates, and `dude security scan`
-on the code{{#if withIac}}, the dependencies and the production image{{else}} and the dependencies{{/if}}. Each needs a one-time
-setup (a token, a schedule), described in `docs/docs/ci.md` — the **CI** page of
-the docs site.
+Dependency updates and a security scan come with it: `dude security scan` on the code
+and the dependencies, on every pull request and on a schedule{{#if withIac}}, and on the production
+image when scheduled{{/if}}.
+`docs/docs/ci.md` (the **CI** page of the docs site) says what needs a one-time setup:
+a token, a schedule.
 
 {{/if}}
 ## Layout

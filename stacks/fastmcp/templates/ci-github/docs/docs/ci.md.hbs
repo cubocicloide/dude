@@ -6,7 +6,7 @@
 |------|--------------|------|
 | `workflows/pull-request.yml` | `dude lint`, then ruff, mypy and pytest on the server | every pull request |
 | `dependabot.yml` | dependency update pull requests | weekly |
-| `workflows/security.yml` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production image{{/if}} | every Monday, and on demand |
+| `workflows/security.yml` | `dude security scan` on the code, the dependencies{{#if withIac}} and the production image{{/if}} | every pull request, every Monday, and on demand |
 
 The pull-request workflow needs nothing beyond pushing it; its header says how to
 reproduce each failure locally. Commit `pnpm-lock.yaml` and `fastmcp/uv.lock`
@@ -33,13 +33,19 @@ which keeps `package.json` and `dude.json` in step.
    dependencies, whatever the schedule), open *Settings → Advanced Security* and
    enable **Dependabot alerts** and **Dependabot security updates**.
 
-## Scheduled security scan
+## Security scan
 
 `workflows/security.yml` runs `security/scan-all.sh` every Monday at 05:17 UTC:
 `dude security scan` on the code and the dependencies (bandit, semgrep,
 trivy-fs){{#if withIac}}, then on the production image, built from `fastmcp/Dockerfile.prod`
 (trivy-image){{/if}}. The reports are kept for 30 days as the run's `security-reports`
 artifact; the scanners' caches between runs.
+
+It also runs on every pull request, on the code and the dependencies: a new finding
+at HIGH or above fails it. Each run shows what it found in its own page (*Summary*).
+{{#if withIac}}
+The production image is left to the schedule: building it takes minutes.
+{{/if}}
 
 **Setup**
 
@@ -65,7 +71,11 @@ artifact; the scanners' caches between runs.
   belong here: the baseline records where a finding was seen, and an image need
   not carry the same name on your machine and in CI.
 
-To reproduce the scheduled scan locally, with Docker running and the dependencies
+A pull request can fail on a dependency it does not touch: an advisory published
+today may name one you have had for months. Every pull request then fails until the
+finding is fixed or accepted on the default branch.
+
+To reproduce the scan locally, with Docker running and the dependencies
 installed (`pnpm install`):
 
 ```bash
