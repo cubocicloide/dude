@@ -38,11 +38,11 @@ rather than in a Docker volume.
 project; the skills add nothing to it. Claude Code applies what it allows once you have
 trusted the folder.
 
-| | |
-|---|---|
-| **Runs without asking** | editing files of the project; the checks (`dude lint`, `dude test`, `dude security scan`, …); branches and commits on your machine; reading issues and pull requests |
-| **Asks first** | everything else: pushing, creating or changing issues and pull requests, deleting files or branches, `docker`, `node`, `python`, installing packages, and the `dude` commands that deploy, start or stop services, or accept findings |
-| **Refused** | reading or changing `.env` files and keys |
+|                         |                                                                                                                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Runs without asking** | editing files of the project; the checks (`dude lint`, `dude test`, `dude security scan`, …); branches and commits on your machine; reading issues and pull requests                                                                  |
+| **Asks first**          | everything else: pushing, creating or changing issues and pull requests, deleting files or branches, `docker`, `node`, `python`, installing packages, and the `dude` commands that deploy, start or stop services, or accept findings |
+| **Refused**             | reading or changing `.env` files and keys                                                                                                                                                                                             |
 
 Claude reads text that anyone may have written (an issue, a scan report): what reaches
 other people, or cannot be undone, should pass through you. The list names whole
