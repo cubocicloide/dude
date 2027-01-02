@@ -2,7 +2,6 @@
 name: create-screen
 description: Add a typed Expo Router route backed by a feature screen.
 disable-model-invocation: false
-allowed-tools: 'Read Glob Grep Write Edit Bash(dude *)'
 ---
 
 # Create an Expo screen

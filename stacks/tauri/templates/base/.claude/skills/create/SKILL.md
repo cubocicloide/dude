@@ -2,7 +2,6 @@
 name: create
 description: Guided scaffolding for this stack. Asks whether you want to create a Tauri command domain (Rust + IPC) or a frontend page, then runs the matching convention-aware flow (create-command or create-page) that inspects existing code and enforces the stack's BE/FE rules. Also routes plugin wiring and mobile releases to their own skills.
 disable-model-invocation: false
-allowed-tools: "Read Glob Grep Bash(find *) Bash(cat *) Bash(ls *)"
 ---
 
 # Create (router)

@@ -2,7 +2,6 @@
 name: create
 description: Guided scaffolding for this stack. Asks whether you want to create an Airflow DAG or wire a connection/variable, then runs the matching convention-aware flow (create-dag or create-connection) that inspects the existing pipelines and enforces the stack's AF rules.
 disable-model-invocation: false
-allowed-tools: "Read Glob Grep Bash(find *) Bash(cat *)"
 ---
 
 # Create (router)

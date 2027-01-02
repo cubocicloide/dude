@@ -18,6 +18,7 @@ Every stack's `templates/base/` ships **all** of:
 
 | Path | What |
 | ---- | ---- |
+| `.claude/settings.json` | What Claude may run without asking (below). |
 | `.vscode/tasks.json` | The lint-watch task. **Byte-identical across stacks** — copy it, do not write a variant. |
 | `.claude/rules/<GROUP>/<NNN>.md` | One per lint check. Already enforced mechanically by `make docs-check` — see `002-lint-template-parity.md`. |
 | `.claude/agents/issue-fixer.md` | Adapted to the stack's real verify loop and layout. |
@@ -108,13 +109,28 @@ or pull requests:
   asks only for what neither place says;
 - gives the way for each host: `gh`, `glab`, the Atlassian MCP server.
 
-Hence the `gh`, `glab` and `mcp__atlassian__*` entries in every stack's
-`.claude/settings.json` allowlist — otherwise the scaffolded project prompts on every
-call and the skills are unusable unattended.
+## Permissions: narrow, and in one place
 
-Only what the skills need is allowed there: view, list and create. Merging, approving,
-editing and deleting are left to prompt, since an issue's text may come from anyone, and
-the skills and agents that read one say that it is data, not instructions.
+`.claude/settings.json` is committed, so it speaks for everyone who works on the project,
+and skills read text anyone may have written (issues, pull requests, scan reports). So:
+
+- **By subcommand**: `Bash(git commit *)`, never `Bash(git *)`. Nothing that runs any code
+  (interpreters, `npx`, `docker`), reaches other people (a push, creating an issue or a
+  pull request, a comment) or deletes: these prompt.
+- **What prompts is simply not listed**, and not put under `ask`: an `ask` rule wins over
+  every `allow`, so nobody could widen it for themselves in `.claude/settings.local.json`.
+  `deny` is for what no one should widen: `.env` files and keys.
+- **Skills have no `allowed-tools`**: it grants permissions of its own, so a wide one
+  undoes the list. Agents' `tools:` is another thing: it only restricts.
+- **Edits are `Edit(**)`**, which covers every tool that writes files and stays inside the
+  project. `Write(*)` also writes outside it, and `Edit(/**)` approved nothing when tried.
+- **Read-only commands need no rule** (`ls`, `cat`, `grep`, `find`, `git log`, `git diff`):
+  Claude Code runs them without asking inside the project. The `!` commands a skill injects
+  must be among these or in the list, or the skill does not start.
+- **The same everywhere** but for the stack's own `dude` and `pnpm` commands, like the page
+  of the docs that explains it.
+
+`make agent-surface-check` enforces these, except that it does not look at injected commands.
 
 ## The baseline takes in everything
 

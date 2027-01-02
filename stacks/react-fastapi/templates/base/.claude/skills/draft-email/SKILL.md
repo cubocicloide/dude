@@ -2,7 +2,6 @@
 name: draft-email
 description: Draft a formal email and save it as a Markdown file in private/messages/. Use when asked to write, draft, or compose an email.
 disable-model-invocation: false
-allowed-tools: "Write Read Bash(date) Bash(ls *) Bash(git *)"
 ---
 
 # Draft Formal Email

@@ -2,7 +2,6 @@
 name: create
 description: Guided scaffolding for this stack. Asks whether you want to create a backend route, a frontend page or a narrated tutorial video, then runs the matching convention-aware flow (create-route, create-page or create-tutorial) that inspects existing code and enforces the stack's BE/FE rules.
 disable-model-invocation: false
-allowed-tools: "Read Glob Grep Bash(find *) Bash(cat *)"
 ---
 
 # Create (router)

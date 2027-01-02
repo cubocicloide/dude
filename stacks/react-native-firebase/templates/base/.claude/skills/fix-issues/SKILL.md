@@ -2,7 +2,6 @@
 name: fix-issues
 description: Fix 1–5 issues of the project's tracker (GitHub, GitLab or Jira). Single-issue uses a standard flow; multiple issues run parallel agents in isolated git worktrees, then consolidate into one branch and open a PR.
 disable-model-invocation: false
-allowed-tools: "Bash(git *) Bash(dude *) Bash(docker *) Bash(cat *) Bash(find *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue create *) Bash(gh pr view *) Bash(gh pr list *) Bash(gh pr create *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab issue create *) Bash(glab mr view *) Bash(glab mr list *) Bash(glab mr create *) Read Write mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources mcp__atlassian__getJiraIssue mcp__atlassian__getTransitionsForJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__addCommentToJiraIssue mcp__atlassian__createPullRequest mcp__atlassian__getRepository PushNotification"
 ---
 
 # Fix Issues (Router + Parallel + Consolidation)

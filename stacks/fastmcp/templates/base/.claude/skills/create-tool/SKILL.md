@@ -2,7 +2,6 @@
 name: create-tool
 description: Add an MCP tool to an existing feature sub-server (FastMCP). Asks which feature, the tool name, parameters and return shape, checks the flat namespace for a name collision, surveys the feature's service and schemas for reuse, then creates the one-tool module, extends utils/service.py, adds any schema and writes the 1-to-1 test — all enforcing the MCP rules.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *) Bash(uv *)"
 ---
 
 # Create Tool

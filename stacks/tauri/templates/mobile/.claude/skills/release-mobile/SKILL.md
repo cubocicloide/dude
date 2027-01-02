@@ -2,7 +2,6 @@
 name: release-mobile
 description: Take this app to Android and/or iOS — preflight the toolchain and the mobile-critical lint rules, run the one-time native init, bump the version, verify on a device, then produce the signed APK/AAB/IPA with dude android build / dude ios build. Use when asked to ship, release, or build the mobile app, or to set the project up for mobile for the first time.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *) Bash(git *)"
 ---
 
 # Release the mobile app

@@ -2,7 +2,6 @@
 name: clean-branches
 description: Identify merged and stale branches, list them, ask for confirmation, then delete selected ones
 disable-model-invocation: false
-allowed-tools: "Bash(git *)"
 ---
 
 # Clean Branches

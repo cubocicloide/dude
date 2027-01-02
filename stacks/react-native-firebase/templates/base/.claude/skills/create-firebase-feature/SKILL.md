@@ -2,7 +2,6 @@
 name: create-firebase-feature
 description: Add a user-scoped Firestore feature with repository, rules, tests, and UI.
 disable-model-invocation: false
-allowed-tools: 'Read Glob Grep Write Edit Bash(dude *)'
 ---
 
 # Create a Firebase feature

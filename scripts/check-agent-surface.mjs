@@ -1,7 +1,7 @@
 /**
  * Enforce `.claude/rules/006-agent-surface.md`.
  *
- * Three checks, all of which were cultural until this script existed:
+ * Four checks, all of which were cultural until this script existed:
  *
  * 1. **The minimum surface.** Every stack ships the same baseline under
  *    `templates/base/` — tasks.json, an issue-fixer agent, the stack-agnostic
@@ -18,6 +18,10 @@
  *
  * 3. **The shared skills are the same file.** A stack-agnostic skill fixed in one
  *    stack and not in the others is a defect that nobody sees.
+ *
+ * 4. **The permissions are narrow, and in one place.** `.claude/settings.json` approves
+ *    commands by subcommand, the same in every stack but for its own `dude` and `pnpm`
+ *    commands; a skill adds none of its own.
  *
  * Run via `make agent-surface-check` (and from `ci.yml`, which already builds).
  */
@@ -44,6 +48,33 @@ const SHARED_SKILLS = [
 
 /** The CLAUDE.md section the issue and pull request skills read, title to next title. */
 const ISSUES_SECTION = /^#+ (Issues and pull requests\n[\s\S]*?)(?=\n(?:#|---)|$(?![\s\S]))/m
+
+/** The page of a project's docs that says what its settings.json allows. */
+const PERMISSIONS_SECTION = /^## (What Claude may run without asking\n[\s\S]*?)(?=\n(?:## |---)|$(?![\s\S]))/m
+
+/** What must ask, however it is narrowed: it runs any code, reaches others, or deletes. */
+const ALWAYS_ASKS = [
+  /^(ba|z)?sh\b/,
+  /^(node|npx|python3?|uv|pip3?|java|docker|rm|sudo|curl)\b/,
+  /^(npm|pnpm) (exec|dlx|run|install|add)\b/,
+  /^git (-|push|reset|clean|rebase|restore|config|worktree|branch|checkout (?!-b ))/,
+  /^(gh|glab) (?!\w+ (view|list|diff|checks)\b)/,
+  /^dude (iac|shell|down|up|db|firebase|upgrade|init|security accept)\b/,
+]
+
+/** What is wrong with an allow rule, or null. */
+function tooWide(rule) {
+  if (/^(Bash|Edit|Write|Read|PowerShell)(\(\*\))?$/.test(rule)) return 'allows everything'
+  if (/^mcp__/.test(rule) && !/^mcp__\w+?__(get|search|atlassianUserInfo)\w*$/.test(rule)) {
+    return 'allows more than reading'
+  }
+  const command = /^Bash\((.*)\)$/.exec(rule)?.[1]
+  if (command === undefined) return null
+  // The words before the first `*` are what limits the rule: program and subcommand.
+  const words = command.split('*')[0].trim().split(/\s+/)
+  if (command.includes('*') && words.length < 2) return 'names no subcommand before its `*`'
+  return ALWAYS_ASKS.some((p) => p.test(command)) ? 'allows what must ask first' : null
+}
 
 function loadRegistry() {
   const { stacks } = JSON.parse(
@@ -213,6 +244,26 @@ for (const id of loadRegistry()) {
   if (!section) note(id, 'CLAUDE.md.hbs has no "Issues and pull requests" section')
   else sameEverywhere(id, 'the "Issues and pull requests" section', section[1].trim())
 
+  // ── 4. The permissions are narrow, and in one place ───────────────────────
+  const settings = path.join(base, '.claude', 'settings.json')
+  if (!existsSync(settings)) note(id, 'missing .claude/settings.json')
+  else {
+    const { allow = [], deny = [] } = JSON.parse(readFileSync(settings, 'utf8')).permissions ?? {}
+    for (const rule of allow) {
+      const wrong = tooWide(rule)
+      if (wrong) note(id, `.claude/settings.json: \`${rule}\` ${wrong}`)
+      const [, cmd, sub] = /^Bash\(dude ([a-z-]+)(?: ([a-z-]+))?/.exec(rule) ?? []
+      const known = core.has(cmd) || flat.has(cmd) || groups.get(cmd)?.has(sub)
+      if (cmd && !known) note(id, `.claude/settings.json: \`${rule}\` names no command of this stack`)
+    }
+    const common = allow.filter((rule) => !/^Bash\((dude|pnpm) /.test(rule))
+    sameEverywhere(id, 'the shared part of .claude/settings.json', JSON.stringify([common, deny]))
+  }
+  const docs = ['dude.md.hbs', 'dude.md'].map((f) => path.join(base, 'docs', 'docs', f)).find(existsSync)
+  const page = docs && PERMISSIONS_SECTION.exec(readFileSync(docs, 'utf8'))
+  if (!page) note(id, 'docs/docs/dude.md has no "What Claude may run without asking" section')
+  else sameEverywhere(id, 'the "What Claude may run without asking" section', page[1].trim())
+
   // ── 2. Skills may only name commands that exist ───────────────────────────
   // In the overlays too: tauri's mobile one ships a skill.
   const templates = path.dirname(base)
@@ -225,6 +276,9 @@ for (const id of loadRegistry()) {
 
   for (const file of surfaceFiles) {
     const rel = path.relative(templates, file)
+    if (/^allowed-tools:/m.test(readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '')) {
+      note(id, `${rel} has \`allowed-tools\`: permissions belong in .claude/settings.json`)
+    }
     const seen = new Set()
     for (const { cmd, sub } of referencedCommands(readFileSync(file, 'utf8'))) {
       const known = core.has(cmd) || flat.has(cmd) || groups.has(cmd)

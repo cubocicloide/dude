@@ -2,7 +2,6 @@
 name: verify-security-fixes
 description: Once security findings recorded in the baseline have been fixed, verify that they are gone, remove them from the baseline, and close the corresponding issues — all in a single scan run.
 disable-model-invocation: false
-allowed-tools: "Bash(git *) Bash(dude *) Bash(docker *) Bash(cat *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue create *) Bash(gh issue close *) Bash(gh pr view *) Bash(gh pr list *) Bash(gh pr create *) Bash(gh pr edit *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab issue create *) Bash(glab issue close *) Bash(glab issue note *) Bash(glab mr view *) Bash(glab mr list *) Bash(glab mr create *) Bash(glab mr update *) Read Write mcp__atlassian__getJiraIssue mcp__atlassian__getTransitionsForJiraIssue mcp__atlassian__transitionJiraIssue mcp__atlassian__addCommentToJiraIssue mcp__atlassian__createPullRequest"
 ---
 
 # Verify Security Fixes
