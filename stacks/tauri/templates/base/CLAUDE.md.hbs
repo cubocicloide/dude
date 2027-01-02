@@ -195,6 +195,25 @@ The Home page (`src/pages/Home/`) is a live demo of 1–4: read it first.
   above and the rule files explain every violation.
 - Use `pnpm`, not `npm`/`yarn`.
 
+## Issues and pull requests
+
+The skills and agents that work on issues, branches and pull requests read this
+section. Change a line where this project differs.
+
+| What | Where |
+| ---- | ----- |
+| Base branch | the repository's default branch |
+| Pull requests | on the host of `origin` |
+| Issues | on the same host; in Jira if that is Bitbucket |
+| Jira project key | none |
+
+- GitHub is reached with `gh`, GitLab with `glab` (its merge requests are the pull
+  requests here), Bitbucket and Jira through the Atlassian MCP server
+  (`mcp__atlassian__*`).
+- The branch of an issue is `issue-52`, or Jira's key in lower case (`proj-52`).
+- A pull request says which issues it closes: `Closes #52` on GitHub and GitLab; with
+  Jira, the key at the start of its title, and the issue is moved to review.
+
 ## What Claude should NOT do
 
 - Do not edit `dude.json` (use `dude upgrade`).

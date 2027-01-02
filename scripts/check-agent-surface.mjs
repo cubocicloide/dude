@@ -1,7 +1,7 @@
 /**
  * Enforce `.claude/rules/006-agent-surface.md`.
  *
- * Two checks, both of which were cultural until this script existed:
+ * Three checks, all of which were cultural until this script existed:
  *
  * 1. **The minimum surface.** Every stack ships the same baseline under
  *    `templates/base/` — tasks.json, an issue-fixer agent, the stack-agnostic
@@ -16,6 +16,9 @@
  *    is supposed to remove. Commands are read from each stack's compiled
  *    `definition.commands`, so this cannot drift from what actually runs.
  *
+ * 3. **The shared skills are the same file.** A stack-agnostic skill fixed in one
+ *    stack and not in the others is a defect that nobody sees.
+ *
  * Run via `make agent-surface-check` (and from `ci.yml`, which already builds).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -29,6 +32,18 @@ const TASKS_REFERENCE = path.join(
   REPO,
   'stacks/react-fastapi/templates/base/.vscode/tasks.json',
 )
+
+/** Skills with nothing of the stack in them: every stack that ships one ships the same file. */
+const SHARED_SKILLS = [
+  'clean-branches',
+  'create-issue',
+  'draft-email',
+  'fix-issues',
+  'verify-security-fixes',
+]
+
+/** The CLAUDE.md section the issue and pull request skills read, title to next title. */
+const ISSUES_SECTION = /^#+ (Issues and pull requests\n[\s\S]*?)(?=\n(?:#|---)|$(?![\s\S]))/m
 
 function loadRegistry() {
   const { stacks } = JSON.parse(
@@ -125,6 +140,13 @@ const note = (stack, message) => problems.push(`${stack}: ${message}`)
 
 const core = await coreCommandNames()
 const reference = existsSync(TASKS_REFERENCE) ? readFileSync(TASKS_REFERENCE, 'utf8') : null
+/** Shared text by name, as the first stack that ships it has it. */
+const shared = new Map()
+function sameEverywhere(id, name, text) {
+  const first = shared.get(name)
+  if (!first) shared.set(name, { id, text })
+  else if (first.text !== text) note(id, `${name} differs from the copy in ${first.id}`)
+}
 
 for (const id of loadRegistry()) {
   const base = path.join(REPO, 'stacks', id, 'templates', 'base')
@@ -141,6 +163,7 @@ for (const id of loadRegistry()) {
     '.vscode/tasks.json',
     '.claude/agents/issue-fixer.md',
     '.claude/skills/clean-branches/SKILL.md',
+    '.claude/skills/create-issue/SKILL.md',
     '.claude/skills/fix-issues/SKILL.md',
     '.dude/lint/checks/PRJ/001.ts',
     '.dude/lint/checks/PRJ/001.md',
@@ -153,7 +176,7 @@ for (const id of loadRegistry()) {
   const skills = existsSync(skillsDir)
     ? readdirSync(skillsDir).filter((s) => existsSync(path.join(skillsDir, s, 'SKILL.md')))
     : []
-  const creates = skills.filter((s) => s.startsWith('create-'))
+  const creates = skills.filter((s) => s.startsWith('create-') && s !== 'create-issue')
   if (creates.length === 0) {
     note(id, 'ships no `create-*` skill — every stack needs at least one per primary artifact')
   }
@@ -180,6 +203,15 @@ for (const id of loadRegistry()) {
   if (reference && existsSync(tasks) && readFileSync(tasks, 'utf8') !== reference) {
     note(id, '.vscode/tasks.json differs from the shared reference copy')
   }
+
+  // ── 3. The shared skills are the same file, and find what they read ───────
+  for (const name of SHARED_SKILLS.filter((s) => skills.includes(s))) {
+    sameEverywhere(id, `the ${name} skill`, readFileSync(path.join(skillsDir, name, 'SKILL.md'), 'utf8'))
+  }
+  const claude = path.join(base, 'CLAUDE.md.hbs')
+  const section = existsSync(claude) && ISSUES_SECTION.exec(readFileSync(claude, 'utf8'))
+  if (!section) note(id, 'CLAUDE.md.hbs has no "Issues and pull requests" section')
+  else sameEverywhere(id, 'the "Issues and pull requests" section', section[1].trim())
 
   // ── 2. Skills may only name commands that exist ───────────────────────────
   const surfaceFiles = [

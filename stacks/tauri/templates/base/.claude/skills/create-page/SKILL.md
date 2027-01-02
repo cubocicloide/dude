@@ -20,7 +20,8 @@ enforces all of them.
 - `src/components/index.tsx` and `src/hooks/index.tsx` — reuse before
   creating; new shared pieces get their own dir + barrel export
   (FE001–FE003, FE006–FE007).
-- An existing page (e.g. `src/pages/Home/index.tsx`) for the idioms.
+- A page that exists for the idioms: `src/pages/Home/index.tsx` in a new project,
+  otherwise the one in `src/pages/` closest to what is asked.
 
 ## 3. Create the page (FE005)
 
@@ -40,8 +41,10 @@ enforces all of them.
 ## 4. Wire it (FE004)
 
 - `src/App.tsx` — import `@/pages/<Name>` and add the `<Route>`.
-- `src/components/Layout/index.tsx` — add the Menu item navigating to the
-  route (pick an `@ant-design/icons` icon).
+- The app's navigation — in a new project the `Menu` in
+  `src/components/Layout/index.tsx`: add the item navigating to the route (pick an
+  `@ant-design/icons` icon). If the project has replaced that menu, find what links
+  to the other routes (`grep -rn "navigate(\|<Link\|<NavLink" src`) and add it there.
 
 ## 5. Validate
 

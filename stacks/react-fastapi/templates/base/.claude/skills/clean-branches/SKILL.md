@@ -24,6 +24,20 @@ For each stale worktree:
 
 If any worktree removal fails, warn the user and skip that branch from deletion.
 
+## Base branch
+
+The branch others are merged into (`<base>` below): the one in "Issues and pull
+requests" in the project's `CLAUDE.md`, else the repository's default branch:
+
+```bash
+git remote set-head origin --auto
+git symbolic-ref --short refs/remotes/origin/HEAD    # origin/<base>
+```
+
+If the project also has a long-lived integration or release branch (`develop`,
+`staging`, …), treat it as a second base: look for what is merged into it too, and
+never list it.
+
 ## Current state
 
 !`git fetch --prune 2>&1 | tail -5`
@@ -34,17 +48,11 @@ If any worktree removal fails, warn the user and skip that branch from deletion.
 Run the following commands and collect results:
 
 ```bash
-# Branches merged into main (local)
-git branch --merged main | grep -v '^\*' | grep -v 'main$' | grep -v 'develop$'
+# Local branches merged into the base
+git branch --format='%(refname:short)' --merged origin/<base> | grep -vx '<base>'
 
-# Branches merged into develop (local)
-git branch --merged develop | grep -v '^\*' | grep -v 'main$' | grep -v 'develop$'
-
-# Remote branches merged into main
-git branch -r --merged main | grep -v 'origin/main$' | grep -v 'origin/develop$' | grep -v 'origin/HEAD'
-
-# Remote branches merged into develop
-git branch -r --merged develop | grep -v 'origin/main$' | grep -v 'origin/develop$' | grep -v 'origin/HEAD'
+# Remote branches merged into the base
+git branch -r --format='%(refname:short)' --merged origin/<base> | grep -vx -e 'origin' -e 'origin/HEAD' -e 'origin/<base>'
 
 # Stale local branches (no upstream, last commit older than 30 days)
 git for-each-ref --format='%(refname:short) %(upstream:short) %(committerdate:iso)' refs/heads \
@@ -60,11 +68,11 @@ After collecting results, deduplicate and present a clear table:
 
 **Types:**
 
-- `merged-local` — local branch merged into main or develop
-- `merged-remote` — remote tracking branch merged into main or develop
+- `merged-local` — local branch merged into a base branch
+- `merged-remote` — remote tracking branch merged into a base branch
 - `stale-local` — local branch with no upstream and no commits in 30+ days
 
-Always **exclude** from the list: `main`, `develop`, `sandbox`, the current branch, and any branch the user is currently on.
+Always **exclude** from the list: every base branch, `main`, `master`, `develop`, `sandbox`, and the branch the user is currently on.
 
 ## Step 3 — Ask for confirmation
 
@@ -94,7 +102,7 @@ Skipped: <list>
 
 ## Rules
 
-- Never delete `main`, `develop`, `dev`, `test`, `staging`, or the currently checked-out branch
+- Never delete a base branch, `main`, `master`, `develop`, `dev`, `test`, `staging`, or the currently checked-out branch
 - Never force-delete (`-D`) without explicit user confirmation per branch
 - Always confirm before any remote deletion — remote deletions are not reversible locally
 - If no candidates are found, report "No stale or merged branches found" and stop

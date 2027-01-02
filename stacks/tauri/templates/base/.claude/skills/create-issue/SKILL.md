@@ -1,22 +1,32 @@
 ---
-name: create-jira-issue
-description: Create a Jira issue. Use whenever the user asks to create, open, log, or file a Jira issue, ticket, or bug report.
+name: create-issue
+description: Create an issue in the project's tracker (GitHub, GitLab or Jira). Use whenever the user asks to create, open, log, or file an issue, ticket, or bug report.
 disable-model-invocation: false
-allowed-tools: "Bash(git *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__getJiraIssue mcp__atlassian__lookupJiraAccountId mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources Write Read"
+allowed-tools: "Bash(git *) Bash(gh issue *) Bash(gh label list *) Bash(glab issue *) Bash(glab label list *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__getJiraIssue mcp__atlassian__lookupJiraAccountId mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources Write Read"
 ---
 
-# Create Jira Issue
+# Create an issue
 
-## Step 0 — Load configuration
+## Step 0 — Where the issues are
 
-Read the `## Saved configuration` section at the bottom of this file.
+Read "Issues and pull requests" in the project's `CLAUDE.md`: the base branch, the
+host of the pull requests, where the issues are, how each is reached. Where it says
+nothing, or is not there:
 
-- If a `project` key is present, use it as the Jira project key. Skip to Step 1.
-- If absent, ask the user: **"What is the Jira project key? (e.g. MYPROJ)"** and proceed with the answer.
+- **Base branch** (`<base>` below): the repository's default branch —
+  `git remote set-head origin --auto`, then `git symbolic-ref --short refs/remotes/origin/HEAD`.
+- **Host**: the one in `git remote get-url origin`. GitHub: `gh`; GitLab: `glab`
+  (its merge request is the pull request here); Bitbucket: the Atlassian MCP server,
+  with the workspace and the repository taken from that address.
+- **Issues**: on the same host; in Jira, through the Atlassian MCP server, when the
+  ids given look like `PROJ-52` or the host is Bitbucket.
 
-Resolve the reporter and Jira site automatically — do not ask the user:
-- **Reporter**: call `atlassianUserInfo` → use the returned account ID
-- **Jira URL**: call `getAccessibleAtlassianResources` → use the first site's URL
+Ask only for what is still missing (a Jira project key, for instance), and offer to
+write the answer in that section of `CLAUDE.md`, where every skill reads it. If the
+CLI or the MCP server needed is not there or not signed in, say so and stop.
+
+In Jira, resolve the reporter (`atlassianUserInfo` → account ID) and the site
+(`getAccessibleAtlassianResources` → first site's URL) without asking.
 
 ## Git context
 
@@ -82,7 +92,7 @@ If unknown, write "Under investigation.">
 ```
 
 **Labels**: `bug` + component label (e.g. `backend`, `frontend`) + any of: `security`, `e2e`, `ux`, `performance`
-**Priority**: infer from impact — Blocker if production is broken, High if a core flow is broken, Medium otherwise, Low for cosmetic issues.
+**Priority** (Jira): infer from impact — Blocker if production is broken, High if a core flow is broken, Medium otherwise, Low for cosmetic issues.
 
 ---
 
@@ -127,48 +137,33 @@ If speculative, mark clearly as "suggestion, not requirement.">
 ```
 
 **Labels**: component label (e.g. `backend`, `frontend`) + type label: `feature`, `refactor`, `infra`, `docs`, `test`
-**Priority**: High if blocking other work or sprint goal, Medium for planned work, Low for nice-to-have.
+**Priority** (Jira): High if blocking other work or sprint goal, Medium for planned work, Low for nice-to-have.
 
 ---
 
 ## Step 3 — Check for duplicates
 
-Before creating, search for existing open issues:
+Before creating, search the open issues for 3-4 key words of the summary:
 
-```jql
-project = <PROJECT_KEY> AND statusCategory != Done AND summary ~ "<3-4 key words from the summary>"
-```
+- GitHub: `gh issue list --state open --search "<key words>"`
+- GitLab: `glab issue list --search "<key words>"`
+- Jira: `project = <PROJECT_KEY> AND statusCategory != Done AND summary ~ "<key words>"`
 
 If a close match exists, show it to the user and ask whether to proceed with a new issue or link to the existing one.
 
 ## Step 4 — Create the issue
 
-Use the `createJiraIssue` MCP tool with the fields built above.
+On GitHub and GitLab, use the labels the repository has (`gh label list`,
+`glab label list`): leave out one that is missing, or ask before creating it. The
+priority goes in the description when it matters, since these have no such field.
+
+- GitHub: `gh issue create --title … --body-file … --label …`
+- GitLab: `glab issue create --title … --description … --label …`
+- Jira: the `createJiraIssue` MCP tool
 
 ## Step 5 — Confirm
 
 After creation, show:
-- Issue key and URL
+- Issue key or number, and URL
 - Summary
-- One-line recap: type, priority, labels
-
-## Step 6 — Save configuration (first run only)
-
-If no `## Saved configuration` section existed at the start (Step 0), ask the user:
-
-> "Should I remember the project key **<KEY>** for future use? I'll save it in this skill file."
-
-If the user confirms, append the following to the end of this file:
-
-```
-## Saved configuration
-
-project: <KEY>
-```
-
----
-
-<!-- ------------------------------------------------------------------ -->
-<!-- Everything below this line is written automatically by the skill.   -->
-<!-- Do not edit manually.                                               -->
-<!-- ------------------------------------------------------------------ -->
+- One-line recap: type, labels, and the priority if set
