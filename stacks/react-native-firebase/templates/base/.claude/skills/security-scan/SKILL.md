@@ -2,7 +2,7 @@
 name: security-scan
 description: Run the full security scan (semgrep + trivy-fs), triage new findings, fix HIGH/CRITICAL in-repo issues in parallel branches, open issues for what cannot be fixed yet, record the rest in the baseline, and open one PR.
 disable-model-invocation: false
-allowed-tools: "Bash(git *) Bash(dude *) Bash(docker *) Bash(find *) Bash(cat *) Bash(mkdir *) Bash(rm *) Read Write Bash(gh issue *) Bash(gh label list *) Bash(gh pr *) Bash(glab issue *) Bash(glab label list *) Bash(glab mr *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources mcp__atlassian__createPullRequest PushNotification"
+allowed-tools: "Bash(git *) Bash(dude *) Bash(docker *) Bash(find *) Bash(cat *) Bash(mkdir *) Bash(rm *) Read Write Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue create *) Bash(gh label list *) Bash(gh pr view *) Bash(gh pr list *) Bash(gh pr create *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab issue create *) Bash(glab label list *) Bash(glab mr view *) Bash(glab mr list *) Bash(glab mr create *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources mcp__atlassian__createPullRequest PushNotification"
 ---
 
 # Security Scan

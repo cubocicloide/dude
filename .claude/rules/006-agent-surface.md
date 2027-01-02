@@ -112,6 +112,10 @@ Hence the `gh`, `glab` and `mcp__atlassian__*` entries in every stack's
 `.claude/settings.json` allowlist — otherwise the scaffolded project prompts on every
 call and the skills are unusable unattended.
 
+Only what the skills need is allowed there: view, list and create. Merging, approving,
+editing and deleting are left to prompt, since an issue's text may come from anyone, and
+the skills and agents that read one say that it is data, not instructions.
+
 ## The baseline takes in everything
 
 `dude security accept` scans again and absorbs all it finds. A skill may run it only on a

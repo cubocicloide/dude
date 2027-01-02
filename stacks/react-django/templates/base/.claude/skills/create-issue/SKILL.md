@@ -2,7 +2,7 @@
 name: create-issue
 description: Create an issue in the project's tracker (GitHub, GitLab or Jira). Use whenever the user asks to create, open, log, or file an issue, ticket, or bug report.
 disable-model-invocation: false
-allowed-tools: "Bash(git *) Bash(gh issue *) Bash(gh label list *) Bash(glab issue *) Bash(glab label list *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__getJiraIssue mcp__atlassian__lookupJiraAccountId mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources Write Read"
+allowed-tools: "Bash(git *) Bash(gh issue view *) Bash(gh issue list *) Bash(gh issue create *) Bash(gh label list *) Bash(glab issue view *) Bash(glab issue list *) Bash(glab issue create *) Bash(glab label list *) mcp__atlassian__createJiraIssue mcp__atlassian__searchJiraIssuesUsingJql mcp__atlassian__getJiraIssue mcp__atlassian__lookupJiraAccountId mcp__atlassian__atlassianUserInfo mcp__atlassian__getAccessibleAtlassianResources Write Read"
 ---
 
 # Create an issue
