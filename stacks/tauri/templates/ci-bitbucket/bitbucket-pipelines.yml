@@ -33,7 +33,7 @@ pipelines:
       - step:
           name: Review, tests and build
           image: node:26-bookworm
-          # Compiling Tauri on the default size runs out of memory or time.
+          # Twice the memory and the CPUs: the step compiles Tauri for clippy, the tests and the app.
           size: 2x
           caches:
             - pnpm-store
