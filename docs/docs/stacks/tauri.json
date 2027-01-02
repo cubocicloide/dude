@@ -41,6 +41,20 @@
           "sqlite"
         ],
         "hidden": false
+      },
+      {
+        "name": "ci",
+        "flag": "--ci",
+        "type": "select",
+        "prompt": "CI/CD pull-request pipeline (lint, tests, build)",
+        "default": "none",
+        "choices": [
+          "none",
+          "github",
+          "gitlab",
+          "bitbucket"
+        ],
+        "hidden": false
       }
     ],
     "flagsAreCaseAndDashInsensitive": true
@@ -75,6 +89,11 @@
     {
       "file": "distribute.md",
       "title": "Distributing"
+    },
+    {
+      "file": "ci.md",
+      "title": "CI",
+      "when": "withCi"
     },
     {
       "file": "dude.md",

@@ -122,7 +122,7 @@ conflict.
 - **Boolean context variables** available in every `.hbs` file:
   `withPostgres`, `withCelery`, `withCeleryBeat`, `withRedis`, `withIac`
   (true when `--iac aws-eks`). `projectName` is also available. react-fastapi and
-  react-django add `withServices` (Postgres or Redis); they and fastmcp add `withCi`
+  react-django add `withServices` (Postgres or Redis); they, fastmcp and tauri add `withCi`
   and `ciFile` (the pipeline `--ci` scaffolds) for the CI overlays.
 
 Overlays live under `stacks/<stack>/templates/` (`base`, `postgres`, `celery`,
@@ -132,10 +132,11 @@ To add a new file to the base scaffold, drop it in
 `stacks/react-fastapi/templates/base/`. To add a file that only appears when
 Celery is enabled, drop it in `templates/celery/`; for IaC-only files, use
 `templates/aws-eks/` (or guard a base `.hbs` file with `{{#if withIac}}`).
-On react-fastapi, react-django and fastmcp, `--ci github|gitlab|bitbucket` applies one
+On react-fastapi, react-django, fastmcp and tauri, `--ci github|gitlab|bitbucket` applies one
 `ci-<provider>` overlay last: the pull-request pipeline, the dependency update
 config (Dependabot on GitHub, Renovate on GitLab and Bitbucket), a scheduled
-`dude security scan` (`security/scan-all.sh`, shipped by `base`), on the React
+`dude security scan` (`security/scan-all.sh`, shipped by `base`; on tauri, which has no
+production image, the command itself), on the React
 stacks an opt-in job that builds the tutorial videos (`dude tutorials`) as an
 artifact, and the `docs/docs/ci.md` page with each provider's one-time setup. `ci.test.ts` covers
 their shape, and `ci.yml` runs actionlint on the GitHub workflows.

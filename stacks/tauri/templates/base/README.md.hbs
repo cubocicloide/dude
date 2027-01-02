@@ -39,6 +39,19 @@ dude dev      # run the desktop app with hot-reload
 "damaged"/SmartScreen elsewhere). See `docs/docs/distribute.md` for Developer
 ID signing + notarization.
 
+{{#if withCi}}
+## Pull-request checks
+
+`{{ciFile}}` runs on every pull request what you run locally: `dude review`, the
+tests, and a build of the app. Its header says how to reproduce a failure locally.
+
+Commit `pnpm-lock.yaml` and `src-tauri/Cargo.lock`, so CI installs what you tested.
+
+Two scheduled checks come with it: dependency updates, and `dude security scan` on
+the code and the dependencies. Each needs a one-time setup, described in
+`docs/docs/ci.md` — the **CI** page of the docs site.
+
+{{/if}}
 ## Where things live
 
 - `src/` — React frontend (pages, components, hooks, typed IPC in `src/ipc/`).

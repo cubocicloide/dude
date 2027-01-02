@@ -26,6 +26,26 @@ import {
 } from './commands/security/index.js'
 import { testCommand } from './commands/test/index.js'
 
+// The pull-request pipeline `dude init --ci <provider>` scaffolds: the overlay
+// that renders it and the file it lands in. `none` scaffolds nothing.
+const CI_PROVIDERS: Record<string, { overlay: string; file: string } | null> = {
+  none: null,
+  github: { overlay: 'ci-github', file: '.github/workflows/pull-request.yml' },
+  gitlab: { overlay: 'ci-gitlab', file: '.gitlab-ci.yml' },
+  bitbucket: { overlay: 'ci-bitbucket', file: 'bitbucket-pipelines.yml' },
+}
+
+function ciProvider(answer: unknown): { overlay: string; file: string } | null {
+  const name = String(answer ?? 'none')
+  // Own keys only: `in` would let `--ci toString` through.
+  if (!Object.hasOwn(CI_PROVIDERS, name)) {
+    throw new Error(
+      `Unknown CI provider "${name}": choose one of ${Object.keys(CI_PROVIDERS).join(', ')}.`,
+    )
+  }
+  return CI_PROVIDERS[name] ?? null
+}
+
 export default defineStack({
   name: 'tauri',
   version: '0.1.0',
@@ -47,6 +67,13 @@ export default defineStack({
       choices: ['none', 'sqlite'],
       default: 'none',
     },
+    {
+      name: 'ci',
+      type: 'select',
+      prompt: 'CI/CD pull-request pipeline (lint, tests, build)',
+      choices: Object.keys(CI_PROVIDERS),
+      default: 'none',
+    },
   ],
 
   docs: {
@@ -64,6 +91,7 @@ export default defineStack({
       { file: 'architecture.md', title: 'Architecture' },
       { file: 'mobile.md', title: 'Mobile (iOS/Android)' },
       { file: 'distribute.md', title: 'Distributing' },
+      { file: 'ci.md', title: 'CI', when: 'withCi' },
       { file: 'dude.md', title: 'Working with dude' },
       { file: 'api.md', title: 'Command reference' },
       { file: 'cheatsheet.md', title: 'Cheatsheet' },
@@ -75,6 +103,7 @@ export default defineStack({
     const { answers, dest, stackRoot, dudeVersion, stackVersion } = ctx
 
     const withSqlite = answers.database === 'sqlite'
+    const ci = ciProvider(answers.ci)
 
     // Bundle identifier segments must be alphanumeric on every platform we
     // target: Android package names forbid dashes, Apple bundle IDs forbid
@@ -85,6 +114,8 @@ export default defineStack({
     const data: Record<string, unknown> = {
       ...answers,
       withSqlite,
+      withCi: ci !== null,
+      ciFile: ci?.file ?? '',
       bundleIdentifier,
       dudeVersion,
       stackVersion,
@@ -98,6 +129,12 @@ export default defineStack({
     // SQLite overlay — adds the notes domain (Rust commands + ipc + page).
     if (withSqlite) {
       await renderTemplateTree({ src: path.join(templates, 'sqlite'), dest, data })
+    }
+    // CI overlay — a pull-request pipeline for the chosen host, running the local
+    // verify loop: dude review, the tests, a build of the app; the dependency update
+    // config; a scheduled `dude security scan`; the CI docs page.
+    if (ci) {
+      await renderTemplateTree({ src: path.join(templates, ci.overlay), dest, data })
     }
   },
 
@@ -113,6 +150,16 @@ export default defineStack({
       logger.info('  4. dude dev      # run the desktop app with hot-reload')
       logger.info('')
       logger.info('Useful commands: dude lint · dude test · dude build · dude docs · dude help')
+      const ci = ciProvider(ctx.answers.ci)
+      if (ci) {
+        logger.info('')
+        logger.info(`Pull-request checks: ${ci.file} runs dude review, the tests and a build.`)
+        logger.info(
+          'Commit pnpm-lock.yaml and src-tauri/Cargo.lock, so CI installs what you tested.',
+        )
+        logger.info('Scheduled checks: dependency updates and a security scan, set up once')
+        logger.info('per docs/docs/ci.md (tokens, schedules, how to run them by hand).')
+      }
     },
   },
 
