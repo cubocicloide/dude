@@ -349,10 +349,10 @@ Invoke skills from the Claude chat panel with `/skill-name`.
 | `/create-route` | Scaffold a backend API route (router + model/query/schema + tests), enforcing the BE rules |
 | `/create-page` | Scaffold a frontend page (React + antd), wire the route, reuse shared components/hooks, enforcing the FE rules |
 | `/create-tutorial` | Turn a user flow into a narrated tutorial video: `@tutorial` e2e scenario grounded in the code → `dude tutorials` → `.mp4` + `.vtt` in the docs site |
-| `/security-scan` | Full SAST scan → parallel fix agents per finding → PR + Jira issues |
-| `/verify-security-fixes` | Re-scan, confirm resolved findings, close Jira issues, update baseline |
-| `/fix-issues` | Fetch open Jira issues → route to `issue-fixer` or `security-fixer` agents → PR |
-| `/create-jira-issue` | Guided Jira issue creation with type/priority/labels |
+| `/security-scan` | Full SAST scan → parallel fix agents per finding → one PR + issues for the rest |
+| `/verify-security-fixes` | Re-scan, confirm resolved findings, update baseline, close their issues |
+| `/fix-issues` | Read the issues given → route to `issue-fixer` or `security-fixer` agents → PR |
+| `/create-issue` | Guided issue creation (GitHub, GitLab or Jira) with type/labels |
 | `/clean-branches` | Prune merged and stale local/remote branches |
 | `/draft-email` | Draft a professional email from a brief |
 
@@ -360,30 +360,37 @@ Invoke skills from the Claude chat panel with `/skill-name`.
 
 | Agent | What it does |
 |-------|--------------|
-| `issue-fixer` | Implements a single Jira issue in its own git worktree; opens PR; transitions issue to Done |
+| `issue-fixer` | Implements a single issue in its own git worktree; opens PR, which closes the issue (Jira: moves it to review) |
 | `security-fixer` | Fixes a single SAST finding in its own worktree; handles suppressions and CVE updates |
 
 Agents run in isolated git worktrees (one branch per task) and can operate in
 parallel when orchestrated by `/fix-issues` or `/security-scan`.
 
-### Saved config (autodiscovery)
+### Issues and pull requests
 
-Skills read Atlassian/Bitbucket connection details from `.claude/config.json`
-(gitignored). Create it on first use:
+The skills and agents that work on issues, branches and pull requests read this
+section. Change a line where this project differs.
 
-```json
-{
-  "jira": { "projectKey": "PROJ" },
-  "bitbucket": { "workspace": "my-org", "repo": "{{projectName}}" }
-}
-```
+| What             | Where                                          |
+| ---------------- | ---------------------------------------------- |
+| Base branch      | the repository's default branch                |
+| Pull requests    | on the host of `origin`                        |
+| Issues           | on the same host; in Jira if that is Bitbucket |
+| Jira project key | none                                           |
+
+- GitHub is reached with `gh`, GitLab with `glab` (its merge requests are the pull
+  requests here), Bitbucket and Jira through the Atlassian MCP server
+  (`mcp__atlassian__*`).
+- The branch of an issue is `issue-52`, or Jira's key in lower case (`proj-52`).
+- A pull request says which issues it closes: `Closes #52` on GitHub and GitLab; with
+  Jira, the key at the start of its title, and the issue is moved to review.
 
 ---
 
 ## What Claude should NOT do
 
 - Edit anything under `frontend/src/openapi/` — it is auto-generated. Run `dude api sync` instead.
-- Edit `security/baseline.json` by hand — use `dude security accept` or `dude security verify --remove-resolved`.
+- Edit `security/baseline.json` by hand, except an entry's `notes` — use `dude security accept` or `dude security verify --remove-resolved`.
 - Add files to `private/` to version control — it is gitignored.
 - Use `pip install` — always `uv add <package>` for backend dependencies.
 - Use `npm` or `yarn` — always `pnpm` for frontend dependencies.

@@ -61,7 +61,7 @@ const CORE_FILES = [
   '.claude/agents/security-fixer.md',
   '.claude/skills/security-scan/SKILL.md',
   '.claude/skills/verify-security-fixes/SKILL.md',
-  '.claude/skills/create-jira-issue/SKILL.md',
+  '.claude/skills/create-issue/SKILL.md',
 ]
 
 const VARIANTS: Variant[] = [

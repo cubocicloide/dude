@@ -22,7 +22,9 @@ Every stack's `templates/base/` ships **all** of:
 | `.claude/rules/<GROUP>/<NNN>.md` | One per lint check. Already enforced mechanically by `make docs-check` — see `002-lint-template-parity.md`. |
 | `.claude/agents/issue-fixer.md` | Adapted to the stack's real verify loop and layout. |
 | `.claude/skills/clean-branches/SKILL.md` | Stack-agnostic. Copy verbatim. |
+| `.claude/skills/create-issue/SKILL.md` | Stack-agnostic. Copy verbatim. |
 | `.claude/skills/fix-issues/SKILL.md` | Stack-agnostic. Copy verbatim. |
+| `CLAUDE.md.hbs`, "Issues and pull requests" | What those skills read (below). Same text in every stack. |
 | `.claude/skills/create-<artifact>/SKILL.md` | **At least one per primary artifact the stack scaffolds** — the recurring "add a thing" workflows. |
 | `.claude/skills/create/SKILL.md` | The router skill. Required once a stack has more than one `create-*`. |
 | `.dude/lint/checks/PRJ/001.{ts,md}` | The worked example of a project-defined rule, check **and** prose. |
@@ -51,7 +53,8 @@ that stack's own template tree and rule set.
 
 `make agent-surface-check` enforces this mechanically (`scripts/check-agent-surface.mjs`),
 reading each stack's compiled `definition.commands` so it cannot drift from what
-actually runs. It also enforces the minimum table above.
+actually runs. It also enforces the minimum table above, and that the stack-agnostic
+copies are the same file.
 
 > **Its one trap.** The checker treats `dude <word>` inside any code span or code
 > fence as a command the skill tells the agent to run — that is what lets it see
@@ -79,25 +82,49 @@ shipping the guesswork the rules exist to remove.
 Before writing a skill, check whether react-fastapi and react-django ship an
 identical copy of it. If they do, it is stack-agnostic — copy it verbatim rather
 than paraphrasing, so the copies stay diffable. Today that set is
-`clean-branches`, `fix-issues`, `create-jira-issue`, `draft-email`,
+`clean-branches`, `fix-issues`, `create-issue`, `draft-email`,
 `security-scan`, `verify-security-fixes`.
 
-Two things that set has taught us, both worth respecting:
+One thing that set has taught us:
 
-- **`security-scan` is agnostic except one line.** Its triage table names the
-  source directories that count as fixable in-repo (`backend/`/`frontend/` on the
-  React stacks, `fastmcp/app/` on fastmcp). That line is genuinely per-stack;
-  everything else must stay verbatim. "Identical between the two React stacks"
-  can mean "both are React", not "stack-agnostic" — `create-page` is the other
-  case of that, and it must **not** be copied to a non-React stack.
-- **`security-scan` requires `create-jira-issue`.** It reads the saved Jira
-  project key from that skill's file. Ship the pair, or the copied skill grows a
-  second, bespoke config mechanism.
+- **`security-scan` is agnostic except for the sources and the scanners.** Its
+  triage table names the source directories that count as fixable in-repo
+  (`backend/`/`frontend/` on the React stacks, `fastmcp/app/` on fastmcp). That
+  line, and the names of the scanners, are genuinely per-stack; everything else
+  must stay verbatim. "Identical between the two React stacks" can mean "both are
+  React", not "stack-agnostic" — `create-page` is the other case of that, and it
+  must **not** be copied to a non-React stack.
 
-A stack shipping any Jira-driven skill (`fix-issues`, `create-jira-issue`,
-`security-scan`) also needs the `mcp__atlassian__*` entries in its
-`.claude/settings.json` allowlist — otherwise the scaffolded project prompts on
-every MCP call and the skill is unusable unattended.
+## No host, tracker or branch is assumed
+
+A project may be on GitHub, GitLab or Bitbucket, with its issues there or in Jira, and
+its base branch may have any name. So a skill or an agent that touches issues, branches
+or pull requests:
+
+- reads "Issues and pull requests" in the project's `CLAUDE.md` — the one place a
+  project says what differs — and where it is silent takes the repository's default
+  branch, the host of `origin` and that host's issues;
+- never keeps its own configuration (no "saved configuration" in a skill's file), and
+  asks only for what neither place says;
+- gives the way for each host: `gh`, `glab`, the Atlassian MCP server.
+
+Hence the `gh`, `glab` and `mcp__atlassian__*` entries in every stack's
+`.claude/settings.json` allowlist — otherwise the scaffolded project prompts on every
+call and the skills are unusable unattended.
+
+Only what the skills need is allowed there: view, list and create. Merging, approving,
+editing and deleting are left to prompt, since an issue's text may come from anyone, and
+the skills and agents that read one say that it is data, not instructions.
+
+## The baseline takes in everything
+
+`dude security accept` scans again and absorbs all it finds. A skill may run it only on a
+branch where what had to be fixed is already gone, must have the diff read, and must
+write in each new entry's `notes` why it was accepted or which issue follows it.
+`dude security scan` never fails for a finding of the baseline, so it cannot confirm that
+one was fixed: `dude security verify` does.
+
+## `create-*` skills
 
 `create-*` skills are stack-specific by nature: they encode that stack's layout
 and rules. `create-page` happens to be identical between the two React stacks —
