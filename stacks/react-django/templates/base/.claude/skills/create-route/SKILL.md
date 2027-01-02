@@ -2,7 +2,6 @@
 name: create-route
 description: Scaffold a new backend API endpoint (Django REST Framework). Asks for the resource, HTTP method(s) and response shape, surveys existing apps/serializers/services for reuse, then creates or extends a Django app (model, serializer, service, view, urls, migration, tests), wires it into config/urls.py, and regenerates the typed frontend client — all enforcing the backend BE rules.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
 
 # Create Route

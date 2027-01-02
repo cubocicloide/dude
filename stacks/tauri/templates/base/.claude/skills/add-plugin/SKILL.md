@@ -2,7 +2,6 @@
 name: add-plugin
 description: Wire a Tauri 2 plugin into this app end-to-end — Rust crate in src-tauri/Cargo.toml, .plugin(…) in lib.rs, the JS package in package.json, and the exact permission in src-tauri/capabilities/. Use when asked to add a plugin (fs, dialog, store, shell, notification, http, updater, …) or when a feature fails at runtime with a "not allowed"/"permission" error.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *) Bash(pnpm *) Bash(cargo *)"
 ---
 
 # Add a Tauri plugin

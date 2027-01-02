@@ -16,3 +16,6 @@ ui-debug.log
 
 .DS_Store
 private/
+
+# Each person's own Claude Code permissions
+.claude/settings.local.json

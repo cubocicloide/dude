@@ -2,7 +2,6 @@
 name: create-connection
 description: Add an Airflow connection or variable to this project. Asks what the DAGs need and whether the value is secret, surveys what is already wired, then configures it the project's way — AIRFLOW_CONN_*/AIRFLOW_VAR_* env vars through docker-compose and .env.example locally, terraform app_environment or dude iac secrets in AWS — and verifies with dude lint and the Airflow CLI.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(docker *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *) Bash(test *)"
 ---
 
 # Create Connection (or Variable)
@@ -144,7 +143,8 @@ AIRFLOW_CONN_WAREHOUSE_POSTGRES=postgresql://airflow:airflow@postgres:5432/airfl
 AIRFLOW_VAR_TARGET_BUCKET=local-dev-bucket
 ```
 
-**3. `.env`** — the real local value. `.env` is gitignored; never commit it.
+**3. `.env`** — the real local value. You can neither read nor write this file: give the
+user the line to add, with the value left for them. `.env` is gitignored; never commit it.
 
 Then recreate the containers so they pick up the new environment (an env change
 is not applied by a plain restart):

@@ -31,3 +31,31 @@ once triaged, `dude security accept` records them in `security/baseline.json`.
 A finding accepted by design goes into `security/.trivyignore.yaml`, with the
 reason next to it. `DUDE_SECURITY_CACHE_DIR` keeps trivy's cache in a directory
 rather than in a Docker volume.
+
+## What Claude may run without asking
+
+`.claude/settings.json` is the one place that says so, for everyone who works on the
+project; the skills add nothing to it. Claude Code applies what it allows once you have
+trusted the folder.
+
+|                         |                                                                                                                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Runs without asking** | editing files of the project; the checks (`dude lint`, `dude test`, `dude security scan`, …); branches and commits on your machine; reading issues and pull requests                                                                  |
+| **Asks first**          | everything else: pushing, creating or changing issues and pull requests, deleting files or branches, `docker`, `node`, `python`, installing packages, and the `dude` commands that deploy, start or stop services, or accept findings |
+| **Refused**             | reading or changing `.env` files and keys                                                                                                                                                                                             |
+
+Claude reads text that anyone may have written (an issue, a scan report): what reaches
+other people, or cannot be undone, should pass through you. The list names whole
+commands, subcommand included: `Bash(git *)` or `Bash(python *)` would allow anything.
+
+To stop being asked about a command on your machine only, allow it in
+`.claude/settings.local.json`, which git ignores:
+
+```json
+{ "permissions": { "allow": ["Bash(git push -u origin *)"] } }
+```
+
+What is refused stays refused there. The list is not a sandbox: `dude lint` and
+`dude test` run the project's own code, which Claude can edit, and a command can reach a
+file without reading it openly (`git commit -F .env`). To work on text you do not trust,
+turn on Claude Code's sandbox as well.

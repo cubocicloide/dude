@@ -2,7 +2,6 @@
 name: create-feature
 description: Scaffold a new MCP feature sub-server (FastMCP). Asks what the feature exposes, surveys the existing features for reusable services, schemas and name collisions, then creates features/<name>/ with _server.py, the package __init__, the component modules, utils/service.py, any schema and the 1-to-1 tests — all enforcing the MCP rules. server.py is never edited; the loader discovers the feature.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *) Bash(mkdir *) Bash(uv *)"
 ---
 
 # Create Feature

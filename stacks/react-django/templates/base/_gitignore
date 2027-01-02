@@ -33,3 +33,6 @@ private/
 
 # Generated API reference — rebuilt from the live command catalog by `dude docs`
 docs/docs/api.md
+
+# Each person's own Claude Code permissions
+.claude/settings.local.json

@@ -25,3 +25,6 @@ private/
 
 # OS
 .DS_Store
+
+# Each person's own Claude Code permissions
+.claude/settings.local.json

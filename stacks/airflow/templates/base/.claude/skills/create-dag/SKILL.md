@@ -2,7 +2,6 @@
 name: create-dag
 description: Scaffold a new Airflow DAG. Asks for the dag_id, schedule, tags and the steps it performs, surveys existing DAGs and airflow/dags/lib/ for reuse, then creates the one-DAG-per-file module following the AF rules, adds any shared helper, and verifies with dude format, dude lint and dude test.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
 
 # Create DAG

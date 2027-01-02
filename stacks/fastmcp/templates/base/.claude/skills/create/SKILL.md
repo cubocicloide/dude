@@ -2,7 +2,6 @@
 name: create
 description: Guided scaffolding for this stack. Asks whether you want to create a new MCP feature sub-server or add a tool/resource/prompt to an existing one, then runs the matching convention-aware flow (create-feature or create-tool) that inspects existing code and enforces the stack's MCP rules.
 disable-model-invocation: false
-allowed-tools: "Read Glob Grep Bash(find *) Bash(cat *) Bash(ls *)"
 ---
 
 # Create (router)

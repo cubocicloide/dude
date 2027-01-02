@@ -2,7 +2,6 @@
 name: create-route
 description: Scaffold a new backend API route (FastAPI). Asks for the path, HTTP method(s) and response shape, surveys existing schemas/queries/routers for reuse, then creates the router file, registers it in main.py, adds any model/query/schema, writes the 1-to-1 tests, and regenerates the typed frontend client — all enforcing the backend BE rules.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
 
 # Create Route

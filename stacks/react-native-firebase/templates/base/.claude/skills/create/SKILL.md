@@ -2,7 +2,6 @@
 name: create
 description: Route creation work to the Expo screen or Firebase feature workflow.
 disable-model-invocation: false
-allowed-tools: 'Read Glob Grep Bash(dude *)'
 ---
 
 # Create

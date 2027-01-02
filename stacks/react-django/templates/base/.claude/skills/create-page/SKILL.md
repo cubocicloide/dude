@@ -2,7 +2,6 @@
 name: create-page
 description: Scaffold a new frontend page (React + Vite + Ant Design). Asks for the route path and what the page should display, surveys existing shared components/hooks and the generated API client for reuse, then creates the page directory, wires the route into App.tsx, and adds any new components/hooks following the frontend FE rules.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
 
 # Create Page

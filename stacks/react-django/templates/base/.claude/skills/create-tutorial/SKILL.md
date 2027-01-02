@@ -2,7 +2,6 @@
 name: create-tutorial
 description: Turn a user flow of this app into a narrated tutorial video. Reads the frontend and backend code behind the flow, writes an @tutorial Cucumber scenario whose narration is grounded in that code (plus any steps/page objects it needs), runs it as a normal e2e test, then builds the .mp4 (ElevenLabs voice-over) and .vtt captions into the docs site with dude tutorials.
 disable-model-invocation: false
-allowed-tools: "Read Write Edit Glob Grep Bash(dude *) Bash(pnpm *) Bash(find *) Bash(cat *) Bash(grep *) Bash(ls *)"
 ---
 
 # Create Tutorial
